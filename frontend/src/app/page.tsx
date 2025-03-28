@@ -54,7 +54,7 @@ export default function Home() {
         {/* Botón Iniciar Sesión */}
         <div className="flex justify-end">
           <button
-            onClick={() => (window.location.href = "/login.php")}
+            onClick={() => (window.location.href = "/login")}
             className="bg-[#4FA2D4] text-white px-6 py-2 rounded hover:bg-[#3b90c3] transition font-bold"
           >
             Iniciar Sesión
