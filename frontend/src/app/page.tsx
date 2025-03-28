@@ -1,103 +1,84 @@
-import Image from "next/image";
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [active, setActive] = useState("inicio");
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+  return (
+    <div className="flex h-screen">
+      {/* Sidebar */}
+      <aside className="bg-[#0D1D52] text-white w-48 flex flex-col justify-between py-4">
+        <div>
+          <div className="text-center mb-6">
+            <img src="/logo.png" alt="Logo" className="w-16 mx-auto" />
+            <h1 className="text-sm mt-1 font-semibold">ProjeXus</h1>
+          </div>
+          <nav>
+            <ul>
+              <li>
+                <Link href="/" onClick={() => setActive("inicio")}
+                  className={`flex items-center px-4 py-2 rounded transition duration-200 hover:bg-[#4FA2D4] ${active === "inicio" ? "bg-[#4FA2D4]" : ""}`}
+                >
+                  <span className="mr-2">🏠</span> Inicio
+                </Link>
+              </li>
+              <li>
+                <Link href="/convocatorias" onClick={() => setActive("convocatorias")}
+                  className={`flex items-center px-4 py-2 rounded transition duration-200 hover:bg-[#4FA2D4] ${active === "convocatorias" ? "bg-[#4FA2D4]" : ""}`}
+                >
+                  <span className="mr-2">⚙️</span> Convocatorias
+                </Link>
+              </li>
+            </ul>
+          </nav>
+        </div>
+
+        <button
+          onClick={() => (window.location.href = "/soporte.html")}
+          className="bg-[#0D1D52] hover:bg-[#1e3a8a] text-white px-4 py-2 rounded-full mx-4 flex items-center justify-between"
+        >
+          <span className="text-sm">🛟 Soporte</span>
+          <span className="ml-2">⌃</span>
+        </button>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 bg-[#fdfbfb] relative">
+        <div className="flex justify-end p-4">
+          <button
+            onClick={() => (window.location.href = "/login.php")}
+            className="bg-[#4FA2D4] text-white px-4 py-2 rounded hover:bg-[#3b90c3] transition"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+            Iniciar Sesión
+          </button>
+        </div>
+
+        <div className="p-8 max-w-4xl mx-auto border border-[#4FA2D4] rounded">
+          <h2 className="text-3xl font-bold mb-6">Bienvenido a ProjeXus</h2>
+
+          <section className="mb-8">
+            <h3 className="text-xl font-semibold mb-2">¿Quiénes somos?</h3>
+            <p className="text-gray-700 text-sm">
+              ProjeXus es una empresa dedicada a la administración de proyectos para concursos. <br /><br />
+              Nuestra plataforma permite organizar, gestionar y monitorear competencias en diversas categorías,
+              ofreciendo herramientas para inscripción, evaluación y resultados en tiempo real. <br /><br />
+              ProjeXus facilita la participación de usuarios y la transparencia en los procesos, asegurando una experiencia
+              eficiente tanto para organizadores como para concursantes.
+            </p>
+          </section>
+
+          <section>
+            <h3 className="text-xl font-semibold flex items-center mb-2">
+              <span className="mr-2">⚙️</span> Convocatorias
+            </h3>
+            <p className="text-sm text-gray-700">
+              Revisa la convocatoria actual haciendo clic en el icono
+            </p>
+          </section>
         </div>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
     </div>
   );
 }
