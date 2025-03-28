@@ -32,7 +32,7 @@ export default function RootLayout({
 
           {/* Botón de Soporte flotante */}
           <a
-            href="/soporte.html"
+            href="/soporte"
             className="fixed bottom-6 right-6 bg-[#0F2C60] text-white rounded-full px-6 py-3 shadow-lg flex items-center gap-2 hover:bg-[#3b90c3] transition duration-200"
           >
             <span className="text-lg">🎧</span>
