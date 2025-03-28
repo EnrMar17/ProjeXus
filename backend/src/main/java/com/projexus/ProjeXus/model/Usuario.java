@@ -22,8 +22,12 @@ public class Usuario {
 
     @Column(name = "fecha_nacimiento")
     private Date fechaNacimiento;
+    private String direccion;
+    private String pais;
+    private String estado;
+    private String ciudad;
+    private String codigoPostal;
 
-    private String nacionalidad;
     private String telefono;
     private String cargo;
 
@@ -44,26 +48,26 @@ public class Usuario {
     public String getNombres() {
         return nombres;
     }
-    
+
     public void setNombres(String nombres) {
         this.nombres = nombres;
     }
-    
+
     public String getApellidoPaterno() {
         return apellidoPaterno;
     }
-    
+
     public void setApellidoPaterno(String apellidoPaterno) {
         this.apellidoPaterno = apellidoPaterno;
     }
-    
+
     public String getApellidoMaterno() {
         return apellidoMaterno;
     }
-    
+
     public void setApellidoMaterno(String apellidoMaterno) {
         this.apellidoMaterno = apellidoMaterno;
-    }    
+    }
 
     public String getCorreo() {
         return correo;
@@ -113,13 +117,46 @@ public class Usuario {
         this.fechaNacimiento = fechaNacimiento;
     }
 
-    public String getNacionalidad() {
-        return nacionalidad;
+    public String getDireccion() {
+        return direccion;
     }
-
-    public void setNacionalidad(String nacionalidad) {
-        this.nacionalidad = nacionalidad;
+    
+    public void setDireccion(String direccion) {
+        this.direccion = direccion;
     }
+    
+    public String getPais() {
+        return pais;
+    }
+    
+    public void setPais(String pais) {
+        this.pais = pais;
+    }
+    
+    public String getEstado() {
+        return estado;
+    }
+    
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+    
+    public String getCiudad() {
+        return ciudad;
+    }
+    
+    public void setCiudad(String ciudad) {
+        this.ciudad = ciudad;
+    }
+    
+    public String getCodigoPostal() {
+        return codigoPostal;
+    }
+    
+    public void setCodigoPostal(String codigoPostal) {
+        this.codigoPostal = codigoPostal;
+    }
+    
 
     public String getTelefono() {
         return telefono;

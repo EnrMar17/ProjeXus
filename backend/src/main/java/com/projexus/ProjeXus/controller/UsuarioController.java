@@ -1,7 +1,8 @@
 package com.projexus.ProjeXus.controller;
 
-import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.dto.LoginRequest;
+import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
+import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -13,7 +14,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@CrossOrigin(origins = "*") // permite que el frontend acceda
+@CrossOrigin(origins = "*")
 public class UsuarioController {
 
     @Autowired
@@ -22,22 +23,33 @@ public class UsuarioController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @PostMapping
-    public ResponseEntity<?> registrarUsuario(@RequestBody Usuario usuario) {
-        // Verificar si ya existe un usuario con el mismo correo
-        Optional<Usuario> existente = usuarioRepository.findByCorreo(usuario.getCorreo());
+    @PostMapping("/registro")
+    public ResponseEntity<?> registrarUsuario(@RequestBody UsuarioRegistroRequest request) {
+        Optional<Usuario> existente = usuarioRepository.findByCorreo(request.getCorreo());
 
         if (existente.isPresent()) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body("El correo ya está registrado.");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("El correo ya está registrado.");
         }
 
-        // Encriptar contraseña
-        String contrasenaEncriptada = passwordEncoder.encode(usuario.getContrasena());
-        usuario.setContrasena(contrasenaEncriptada);
+        Usuario usuario = new Usuario();
+        usuario.setNombres(request.getNombres());
+        usuario.setApellidoPaterno(request.getApellidoPaterno());
+        usuario.setApellidoMaterno(request.getApellidoMaterno());
+        usuario.setCorreo(request.getCorreo());
+        usuario.setRol(request.getRol());
+        usuario.setContrasena(passwordEncoder.encode(request.getContrasena()));
+        usuario.setCurp(request.getCurp());
+        usuario.setSexo(request.getSexo());
+        usuario.setFechaNacimiento(java.sql.Date.valueOf(request.getFechaNacimiento()));
+        usuario.setTelefono(request.getTelefono());
+        usuario.setDireccion(request.getDireccion());
+        usuario.setPais(request.getPais());
+        usuario.setEstado(request.getEstado());
+        usuario.setCiudad(request.getCiudad());
+        usuario.setCodigoPostal(request.getCodigoPostal());
+        usuario.setInstitucionId(request.getInstitucionId());
+        usuario.setImagenUrl(request.getImagenUrl());
 
-        // Guardar nuevo usuario
         Usuario guardado = usuarioRepository.save(usuario);
         return ResponseEntity.ok(guardado);
     }
@@ -52,15 +64,12 @@ public class UsuarioController {
 
         Usuario usuario = usuarioOpt.get();
 
-        // Validar contraseña con BCrypt
         if (!passwordEncoder.matches(loginRequest.getContrasena(), usuario.getContrasena())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Contraseña incorrecta");
         }
 
-        // Evitar enviar la contraseña al frontend
-        usuario.setContrasena(null);
+        usuario.setContrasena(null); // Para no devolverla al frontend
 
         return ResponseEntity.ok(usuario);
     }
-
 }
