@@ -1,20 +1,25 @@
 package com.projexus.ProjeXus.controller;
 
-import com.projexus.ProjeXus.dto.LoginRequest;
 import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import jakarta.mail.internet.MimeMessage;
+import org.springframework.mail.javamail.MimeMessageHelper;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@CrossOrigin(origins = "*") // Permite solicitudes desde cualquier dominio
+@CrossOrigin(origins = "*")
 public class UsuarioController {
 
     @Autowired
@@ -23,54 +28,110 @@ public class UsuarioController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    // Endpoint para registrar un usuario con contraseña encriptada
+    @Autowired
+    private JavaMailSender mailSender;
+
+    // REGISTRO CON VERIFICACIÓN
     @PostMapping(consumes = "application/json", produces = "application/json")
-public ResponseEntity<Usuario> registrarUsuario(@RequestBody UsuarioRegistroRequest request) {
-    Usuario usuario = new Usuario();
+    public ResponseEntity<Usuario> registrarUsuario(@RequestBody UsuarioRegistroRequest request) {
+        Usuario usuario = new Usuario();
 
-    usuario.setNombres(request.getNombres());
-    usuario.setApellidoPaterno(request.getApellidoPaterno());
-    usuario.setApellidoMaterno(request.getApellidoMaterno());
-    usuario.setCorreo(request.getCorreo());
+        usuario.setNombres(request.getNombres());
+        usuario.setApellidoPaterno(request.getApellidoPaterno());
+        usuario.setApellidoMaterno(request.getApellidoMaterno());
+        usuario.setCorreo(request.getCorreo());
 
-    // Encriptar la contraseña (puedes quitar si aún no configuras seguridad)
-    // String contrasenaEncriptada = passwordEncoder.encode(request.getContrasena());
-    // usuario.setContrasena(contrasenaEncriptada);
-    usuario.setContrasena(request.getContrasena());
-
-    usuario.setRol(request.getRol());
-    usuario.setSexo(request.getSexo());
-    usuario.setFechaNacimiento(request.getFechaNacimiento());
-    usuario.setTelefono(request.getTelefono());
-    usuario.setDireccion(request.getDireccion());
-    usuario.setCurp(request.getCurp());
-    usuario.setPais(request.getPais());
-    usuario.setEstado(request.getEstado());
-    usuario.setCiudad(request.getCiudad());
-    usuario.setCodigoPostal(request.getCodigoPostal());
-    usuario.setInstitucionId(request.getInstitucionId());
-    usuario.setImagenUrl(request.getImagenUrl());
-
-    Usuario guardado = usuarioRepository.save(usuario);
-    return ResponseEntity.ok(guardado);
-}
-
-    @PutMapping("/actualizarContraseña/{correo}")
-    public Usuario actualizarContraseña(@PathVariable String correo, @RequestBody String nuevaContraseña) {
-        // Usar el nuevo método findByCorreo para buscar por correo
-        Usuario usuario = usuarioRepository.findByCorreo(correo);
-        
-        if (usuario == null) {
-            throw new RuntimeException("Usuario no encontrado");
-        }
-
-        // Actualizar la contraseña
-        String contrasenaEncriptada = passwordEncoder.encode(nuevaContraseña);
+        // Encriptar contraseña
+        String contrasenaEncriptada = passwordEncoder.encode(request.getContrasena());
         usuario.setContrasena(contrasenaEncriptada);
-        return usuarioRepository.save(usuario);  // Guardar el cambio en la base de datos
+
+        usuario.setRol(request.getRol());
+        usuario.setSexo(request.getSexo());
+        usuario.setFechaNacimiento(request.getFechaNacimiento());
+        usuario.setTelefono(request.getTelefono());
+        usuario.setDireccion(request.getDireccion());
+        usuario.setCurp(request.getCurp());
+        usuario.setPais(request.getPais());
+        usuario.setEstado(request.getEstado());
+        usuario.setCiudad(request.getCiudad());
+        usuario.setCodigoPostal(request.getCodigoPostal());
+        usuario.setInstitucionId(request.getInstitucionId());
+        usuario.setImagenUrl(request.getImagenUrl());
+
+        // Agregar verificación por correo
+        usuario.setVerificado(false);
+        usuario.setTokenVerificacion(UUID.randomUUID().toString());
+        usuario.setExpiracionToken(LocalDateTime.now().plusHours(24));
+
+        Usuario guardado = usuarioRepository.save(usuario);
+
+        // Enviar correo con link
+        enviarCorreoVerificacion(guardado);
+
+        return ResponseEntity.ok(guardado);
     }
 
-    // Endpoint para obtener todos los usuarios
+    private void enviarCorreoVerificacion(Usuario usuario) {
+        String enlace = "http://localhost:8080/api/usuarios/verificar?token=" + usuario.getTokenVerificacion();
+
+        String html = "<div style='font-family: sans-serif; padding: 20px;'>"
+                + "<h2 style='color: #2e6da4;'>¡Bienvenido a ProjeXus, " + usuario.getNombres() + "!</h2>"
+                + "<p>Gracias por registrarte. Por favor verifica tu correo haciendo clic en el siguiente botón:</p>"
+                + "<a href='" + enlace
+                + "' style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; color: white; text-decoration: none; border-radius: 5px;'>Verificar cuenta</a>"
+                + "<p style='margin-top: 20px;'>Este enlace expira en 24 horas.</p>"
+                + "<p style='color: #888;'>Si no solicitaste esta cuenta, puedes ignorar este correo.</p>"
+                + "</div>";
+
+        try {
+            MimeMessage mensaje = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");
+
+            helper.setTo(usuario.getCorreo());
+            helper.setSubject("Verificación de correo - ProjeXus");
+            helper.setFrom("ProjeXus <noreply.projexus@gmail.com>");
+            helper.setText(html, true); // true para que interprete HTML
+
+            mailSender.send(mensaje);
+            System.out.println("✅ Correo de verificación enviado (HTML) a: " + usuario.getCorreo());
+        } catch (Exception e) {
+            System.out.println("❌ Error al enviar correo HTML:");
+            e.printStackTrace();
+        }
+    }
+
+    // VERIFICACIÓN DE CUENTA
+    @GetMapping("/verificar")
+    public void verificarCuenta(@RequestParam String token, HttpServletResponse response) throws Exception {
+        Usuario usuario = usuarioRepository.findByTokenVerificacion(token);
+
+        if (usuario == null || usuario.getExpiracionToken().isBefore(LocalDateTime.now())) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Token inválido o expirado");
+            return;
+        }
+
+        usuario.setVerificado(true);
+        usuario.setTokenVerificacion(null);
+        usuario.setExpiracionToken(null);
+        usuarioRepository.save(usuario);
+
+        // Puedes redirigirlo a una página de confirmación
+        response.sendRedirect("https://tupagina.com/verificado");
+    }
+
+    // CONTRASEÑA
+    @PutMapping("/actualizarContraseña/{correo}")
+    public Usuario actualizarContraseña(@PathVariable String correo, @RequestBody String nuevaContraseña) {
+        Usuario usuario = usuarioRepository.findByCorreo(correo);
+        if (usuario == null)
+            throw new RuntimeException("Usuario no encontrado");
+
+        String contrasenaEncriptada = passwordEncoder.encode(nuevaContraseña);
+        usuario.setContrasena(contrasenaEncriptada);
+        return usuarioRepository.save(usuario);
+    }
+
+    // LISTADO DE USUARIOS
     @GetMapping
     public List<Usuario> listarUsuarios() {
         return usuarioRepository.findAll();
