@@ -6,7 +6,7 @@ export default function SeleccionEquipoPage() {
 
     return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-[#fdfbfb] px-4 font-sans text-center">
-            <img src="/logo.png" alt="Logo" className="w-20 mb-4" />
+            <img src="/logo.png" alt="Logo" className="w-32 mb-4" />
             <h1 className="text-2xl font-bold text-gray-800">ProjeXus</h1>
             <h2 className="text-xl font-semibold text-gray-700 mt-1 mb-6">
                 Crea un equipo o ingresa a uno existente
@@ -28,29 +28,44 @@ export default function SeleccionEquipoPage() {
 
             </div>
 
-            {/* Línea de progreso */}
-            <div className="mt-12 flex justify-center items-center gap-8 text-sm text-gray-600">
-                <div className="flex flex-col items-center">
-                    <div className="w-4 h-4 bg-[#4FA2D4] rounded-full mb-1"></div>
-                    <p className="text-xs text-center leading-4">
-                        Datos Principales <br /> Nombre y correo
-                    </p>
-                </div>
-                <div className="w-8 h-1 bg-gray-300 rounded"></div>
-                <div className="flex flex-col items-center">
-                    <div className="w-4 h-4 bg-[#4FA2D4] rounded-full mb-1"></div>
-                    <p className="text-xs text-center leading-4">
-                        Escoge una contraseña <br /> segura
-                    </p>
-                </div>
-                <div className="w-8 h-1 bg-gray-300 rounded"></div>
-                <div className="flex flex-col items-center">
-                    <div className="w-4 h-4 bg-[#4FA2D4] rounded-full mb-1"></div>
-                    <p className="text-xs text-center leading-4">
-                        Únete o crea tu equipo <br /> Comienza a colaborar
-                    </p>
-                </div>
+            {/* Barra de Progreso */}
+      <div className="mt-12 w-full max-w-4xl px-6">
+        <div className="flex items-center justify-between relative">
+          {/* Línea gris de fondo */}
+          <div className="absolute top-[14px] left-0 right-0 h-0.5 bg-gray-200 z-0" />
+
+          {/* Paso 1 - completado */}
+          <div className="z-10 flex flex-col items-center w-1/3">
+            <div className="bg-[#4FA2D4] text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold shadow-md">
+              ✓
             </div>
+            <p className="text-sm font-semibold mt-2">Datos Principales</p>
+            <p className="text-xs text-gray-600">Nombre y correo electrónico</p>
+          </div>
+
+          {/* Paso 2 - completado */}
+          <div className="z-10 flex flex-col items-center w-1/3">
+            <div className="w-7 h-7 bg-[#4FA2D4] rounded-full flex items-center justify-center text-white text-sm font-bold">
+              ✓
+            </div>
+            <p className="text-sm font-semibold mt-2 text-[#2E2E2E]"></p>
+            <p className="text-sm font-semibold mt-2">Escoge una contraseña</p>
+            <p className="text-xs text-gray-600">Escoge una contraseña segura</p>
+          </div>
+
+          {/* Paso 3 - actual */}
+          <div className="z-10 flex flex-col items-center w-1/3">
+          <div className="relative w-7 h-7 flex items-center justify-center">
+              <div className="absolute w-7 h-7 bg-[#b3e5fc] rounded-full" />
+              <div className="w-3.5 h-3.5 bg-[#4FA2D4] rounded-full z-10 border-2 border-white" />
+            </div>
+            <p className="text-sm font-semibold mt-2 text-[#2E2E2E]">
+              Únete o crea tu equipo
+            </p>
+            <p className="text-xs text-gray-600">Comienza a colaborar</p>
+          </div>
+        </div>
+      </div>
         </div>
     );
 }

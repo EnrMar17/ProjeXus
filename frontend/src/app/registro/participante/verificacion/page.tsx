@@ -24,7 +24,7 @@ export default function VerificacionPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-white font-sans text-center">
-      <img src="/logo.png" alt="Logo" className="w-20 mb-4" />
+      <img src="/logo.png" alt="Logo" className="w-32 mb-4" />
       <h1 className="text-xl font-bold text-[#333]">ProjeXus</h1>
       <p className="text-lg font-semibold mb-2">Valida tu Identidad</p>
       <p className="text-sm text-gray-600 max-w-xl mb-6">

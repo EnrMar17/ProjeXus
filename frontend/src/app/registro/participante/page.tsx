@@ -51,7 +51,7 @@ export default function RegistroParticipante() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-white font-sans">
       <div className="text-center mb-6">
-        <img src="/logo.png" alt="Logo" className="w-20 mx-auto mb-2" />
+        <img src="/logo.png" alt="Logo" className="w-32 mx-auto mb-2" />
         <h1 className="text-xl font-bold text-gray-800">ProjeXus</h1>
         <p className="text-sm font-medium text-gray-600">
           Completa tu registro como Usuario
