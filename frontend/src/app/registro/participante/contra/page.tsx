@@ -1,76 +1,87 @@
-"use client"; // Esto marca el archivo como un componente de cliente
+"use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useUser } from "@/context/UserContext";
 
 export default function RegistroContraseña() {
   const router = useRouter();
+  const {
+    nombres,
+    apellidoPaterno,
+    apellidoMaterno,
+    correo,
+    sexo,
+    fechaNacimiento,
+    telefono,
+    direccion,
+    pais,
+    estado,
+    ciudad,
+    codigoPostal,
+    institucionId,
+    imagenUrl,
+    setContrasena,
+  } = useUser();
 
-  // Estado para la contraseña
-  const [contrasena, setContrasena] = useState("");
+  const [contrasena, setContrasenaLocal] = useState("");
   const [confirmarContrasena, setConfirmarContrasena] = useState("");
-  const [usuarioId, setUsuarioId] = useState<string | null>(null);
-
-  // Obtener el id del usuario desde el localStorage
-  useEffect(() => {
-    const id = localStorage.getItem("usuarioId");
-    if (id) {
-      setUsuarioId(id);
-    }
-  }, []);
-
-  // Verificar si el usuarioId no existe
-  if (!usuarioId) {
-    alert("No se ha encontrado el ID de usuario.");
-    router.push("/login"); // Redirigir al login o a la página de error
-    return null;
-  }
 
   const handleContinuar = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Verificar si las contraseñas coinciden
     if (contrasena !== confirmarContrasena) {
       alert("Las contraseñas no coinciden");
       return;
     }
 
-    const usuarioData = {
-      contrasena, // La nueva contraseña
-    };
+    // Guardar contraseña en el contexto
+    setContrasena(contrasena);
 
-    console.log("Datos que se enviarán:", usuarioData);
+    const usuarioData = {
+      nombres,
+      apellidoPaterno,
+      apellidoMaterno,
+      correo,
+      contrasena,
+      rol: "participante",
+      sexo,
+      fechaNacimiento,
+      telefono,
+      direccion,
+      pais,
+      estado,
+      ciudad,
+      codigoPostal,
+      institucionId,
+      imagenUrl: null, // 👈 cambio temporal para probar
+    };
+    
 
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/usuarios/${usuarioId}`,
-        {
-          method: "PUT", // Usamos PUT para actualizar
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(usuarioData), // Convertir los datos del formulario en JSON
-        }
-      );
+      const response = await fetch("http://localhost:8080/api/usuarios", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(usuarioData),
+      });
 
       if (response.ok) {
         const data = await response.json();
-        console.log("Respuesta del servidor:", data);
-        alert("Contraseña actualizada correctamente");
-        router.push("/registro/confirmacion"); // Redirigir a la página de confirmación
+        console.log("Usuario registrado:", data);
+        alert("Usuario registrado correctamente.");
+        router.push("/registro/confirmacion");
       } else {
-        // Si la respuesta no es exitosa, se puede capturar el cuerpo del error
         const errorData = await response.json();
-        console.error("Error al actualizar la contraseña:", errorData);
+        console.error("Error:", errorData);
         alert(
-          `Error: ${errorData.message || "No se pudo actualizar la contraseña"}`
+          `Error: ${errorData.message || "No se pudo registrar el usuario"}`
         );
       }
     } catch (error) {
-      console.error("Error al actualizar la contraseña", error);
-      alert(
-        "Hubo un error al actualizar la contraseña. Por favor, intenta nuevamente."
-      );
+      console.error("Error al registrar el usuario", error);
+      alert("Error en el registro. Intenta más tarde.");
     }
   };
 
@@ -80,36 +91,38 @@ export default function RegistroContraseña() {
         <img src="/logo.png" alt="Logo" className="w-20 mx-auto mb-2" />
         <h1 className="text-xl font-bold text-gray-800">ProjeXus</h1>
         <p className="text-sm font-medium text-gray-600">
-          Completa tu registro como Usuario
+          Establece tu contraseña para completar tu registro
         </p>
       </div>
 
-      <div className="bg-white shadow-md border border-gray-200 rounded-xl px-8 py-10 max-w-5xl w-full">
+      <div className="bg-white shadow-md border border-gray-200 rounded-xl px-8 py-10 max-w-4xl w-full">
         <form
           onSubmit={handleContinuar}
-          className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center"
+          className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center"
         >
           <input
             type="password"
             placeholder="Nueva Contraseña"
-            className="col-span-1 md:col-span-1 border rounded px-3 py-2"
+            className="border rounded px-3 py-2"
             value={contrasena}
-            onChange={(e) => setContrasena(e.target.value)}
+            onChange={(e) => setContrasenaLocal(e.target.value)}
+            required
           />
           <input
             type="password"
             placeholder="Confirmar Contraseña"
-            className="col-span-1 md:col-span-1 border rounded px-3 py-2"
+            className="border rounded px-3 py-2"
             value={confirmarContrasena}
             onChange={(e) => setConfirmarContrasena(e.target.value)}
+            required
           />
 
-          <div className="col-span-4 text-center pt-6">
+          <div className="col-span-2 text-center pt-6">
             <button
               type="submit"
               className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition"
             >
-              Continuar
+              Finalizar Registro
             </button>
           </div>
         </form>

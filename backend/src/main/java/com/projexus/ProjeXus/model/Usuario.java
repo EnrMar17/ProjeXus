@@ -1,7 +1,10 @@
 package com.projexus.ProjeXus.model;
 
 import jakarta.persistence.*;
-import java.util.Date;
+//import java.util.Date;
+import java.time.LocalDate;
+
+//import org.springframework.cglib.core.Local;
 
 @Entity
 @Table(name = "usuario")
@@ -21,7 +24,7 @@ public class Usuario {
     private String sexo;
 
     @Column(name = "fecha_nacimiento")
-    private Date fechaNacimiento;
+    private LocalDate fechaNacimiento;
     private String direccion;
     private String pais;
     private String estado;
@@ -34,7 +37,7 @@ public class Usuario {
     @Column(name = "institucion_id")
     private Long institucionId;
 
-    @Column(name = "imagen_url")
+    @Column(name = "imagen_url", length = 10000)
     private String imagenUrl;
 
     public Long getId() {
@@ -109,54 +112,53 @@ public class Usuario {
         this.sexo = sexo;
     }
 
-    public Date getFechaNacimiento() {
+    public LocalDate getFechaNacimiento() {
         return fechaNacimiento;
     }
 
-    public void setFechaNacimiento(Date fechaNacimiento) {
+    public void setFechaNacimiento(LocalDate fechaNacimiento) {
         this.fechaNacimiento = fechaNacimiento;
     }
 
     public String getDireccion() {
         return direccion;
     }
-    
+
     public void setDireccion(String direccion) {
         this.direccion = direccion;
     }
-    
+
     public String getPais() {
         return pais;
     }
-    
+
     public void setPais(String pais) {
         this.pais = pais;
     }
-    
+
     public String getEstado() {
         return estado;
     }
-    
+
     public void setEstado(String estado) {
         this.estado = estado;
     }
-    
+
     public String getCiudad() {
         return ciudad;
     }
-    
+
     public void setCiudad(String ciudad) {
         this.ciudad = ciudad;
     }
-    
+
     public String getCodigoPostal() {
         return codigoPostal;
     }
-    
+
     public void setCodigoPostal(String codigoPostal) {
         this.codigoPostal = codigoPostal;
     }
-    
 
     public String getTelefono() {
         return telefono;
