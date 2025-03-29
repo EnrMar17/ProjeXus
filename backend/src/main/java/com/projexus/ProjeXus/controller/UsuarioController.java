@@ -12,6 +12,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.web.client.RestTemplate;
+import com.projexus.ProjeXus.dto.RecaptchaResponse;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,15 +35,28 @@ public class UsuarioController {
 
     // REGISTRO CON VERIFICACIÓN
     @PostMapping(consumes = "application/json", produces = "application/json")
-    public ResponseEntity<Usuario> registrarUsuario(@RequestBody UsuarioRegistroRequest request) {
-        Usuario usuario = new Usuario();
+    public ResponseEntity<?> registrarUsuario(@RequestBody UsuarioRegistroRequest request,
+            @RequestParam("recaptchaToken") String recaptchaToken) {
+        // Validar reCAPTCHA
+        String secretKey = "6LdhZQMrAAAAAPJFIskw-bj-QxTkOhSqpMB218EM";
+        String verifyUrl = "https://www.google.com/recaptcha/api/siteverify"
+                + "?secret=" + secretKey
+                + "&response=" + recaptchaToken;
 
+        RestTemplate restTemplate = new RestTemplate();
+        RecaptchaResponse recaptchaResponse = restTemplate.postForObject(verifyUrl, null, RecaptchaResponse.class);
+
+        if (recaptchaResponse == null || !recaptchaResponse.isSuccess()) {
+            return ResponseEntity.badRequest().body("❌ reCAPTCHA no válido. Intenta nuevamente.");
+        }
+
+        // Si reCAPTCHA es válido, continuar con el registro
+        Usuario usuario = new Usuario();
         usuario.setNombres(request.getNombres());
         usuario.setApellidoPaterno(request.getApellidoPaterno());
         usuario.setApellidoMaterno(request.getApellidoMaterno());
         usuario.setCorreo(request.getCorreo());
 
-        // Encriptar contraseña
         String contrasenaEncriptada = passwordEncoder.encode(request.getContrasena());
         usuario.setContrasena(contrasenaEncriptada);
 
@@ -58,14 +73,11 @@ public class UsuarioController {
         usuario.setInstitucionId(request.getInstitucionId());
         usuario.setImagenUrl(request.getImagenUrl());
 
-        // Agregar verificación por correo
         usuario.setVerificado(false);
         usuario.setTokenVerificacion(UUID.randomUUID().toString());
         usuario.setExpiracionToken(LocalDateTime.now().plusHours(24));
 
         Usuario guardado = usuarioRepository.save(usuario);
-
-        // Enviar correo con link
         enviarCorreoVerificacion(guardado);
 
         return ResponseEntity.ok(guardado);
@@ -116,7 +128,7 @@ public class UsuarioController {
         usuarioRepository.save(usuario);
 
         // Puedes redirigirlo a una página de confirmación
-        response.sendRedirect("https://tupagina.com/verificado");
+        response.sendRedirect("http://localhost:3000/registro/participante/equipo");
     }
 
     // CONTRASEÑA

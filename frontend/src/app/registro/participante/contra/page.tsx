@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
+import ReCAPTCHA from "react-google-recaptcha";
 
 export default function RegistroContraseña() {
   const router = useRouter();
@@ -26,12 +27,22 @@ export default function RegistroContraseña() {
 
   const [contrasena, setContrasenaLocal] = useState("");
   const [confirmarContrasena, setConfirmarContrasena] = useState("");
+  const recaptchaRef = useRef<ReCAPTCHA>(null); // reCAPTCHA ref
 
   const handleContinuar = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (contrasena !== confirmarContrasena) {
       alert("Las contraseñas no coinciden");
+      return;
+    }
+
+    // Ejecutar reCAPTCHA
+    const token = await recaptchaRef.current?.executeAsync();
+    recaptchaRef.current?.reset();
+
+    if (!token) {
+      alert("Error al verificar el reCAPTCHA. Intenta de nuevo.");
       return;
     }
 
@@ -57,13 +68,14 @@ export default function RegistroContraseña() {
     };
 
     try {
-      const response = await fetch("http://localhost:8080/api/usuarios", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(usuarioData),
-      });
+      const response = await fetch(
+        `http://localhost:8080/api/usuarios?recaptchaToken=${token}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(usuarioData),
+        }
+      );
 
       if (response.ok) {
         const data = await response.json();
@@ -112,6 +124,13 @@ export default function RegistroContraseña() {
             required
           />
 
+          {/* reCAPTCHA invisible */}
+          <ReCAPTCHA
+            sitekey="6LdhZQMrAAAAAIP8EEzlZEX2RY9cBpv_QrWV3ibm"
+            size="invisible"
+            ref={recaptchaRef}
+          />
+
           <div className="text-center pt-4">
             <button
               type="submit"
@@ -122,39 +141,35 @@ export default function RegistroContraseña() {
           </div>
         </form>
       </div>
-{/* Barra de progreso */}
-<div className="mt-10 w-full max-w-4xl px-6">
-  <div className="flex items-center justify-between relative">
-    {/* Línea de fondo */}
-    <div className="absolute top-[14px] left-0 right-0 h-0.5 bg-gray-200 z-0" />
 
-    {/* Paso 1: Completado */}
-    <div className="z-10 flex flex-col items-center w-1/3">
-      <div className="bg-[#4FA2D4] text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold shadow-md">
-        ✓
+      {/* Barra de progreso */}
+      <div className="mt-10 w-full max-w-4xl px-6">
+        <div className="flex items-center justify-between relative">
+          <div className="absolute top-[14px] left-0 right-0 h-0.5 bg-gray-200 z-0" />
+          <div className="z-10 flex flex-col items-center w-1/3">
+            <div className="bg-[#4FA2D4] text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold shadow-md">
+              ✓
+            </div>
+            <p className="text-sm font-semibold mt-2">Datos Principales</p>
+            <p className="text-xs text-gray-600">Nombre y correo electrónico</p>
+          </div>
+          <div className="z-10 flex flex-col items-center w-1/3">
+            <div className="relative w-7 h-7 flex items-center justify-center">
+              <div className="absolute w-7 h-7 bg-[#4FA2D4] rounded-full" />
+              <div className="w-3.5 h-3.5 bg-[white] rounded-full z-10" />
+            </div>
+            <p className="text-sm font-semibold mt-2">Escoge una contraseña</p>
+            <p className="text-xs text-gray-600">
+              Escoge una contraseña segura
+            </p>
+          </div>
+          <div className="z-10 flex flex-col items-center w-1/3">
+            <div className="w-7 h-7 bg-gray-300 rounded-full shadow-sm" />
+            <p className="text-sm font-semibold mt-2">Únete o crea tu equipo</p>
+            <p className="text-xs text-gray-600">Comienza a colaborar</p>
+          </div>
+        </div>
       </div>
-      <p className="text-sm font-semibold mt-2">Datos Principales</p>
-      <p className="text-xs text-gray-600">Nombre y correo electrónico</p>
-    </div>
-
-    {/* Paso 2: Actual */}
-    <div className="z-10 flex flex-col items-center w-1/3">
-      <div className="relative w-7 h-7 flex items-center justify-center">
-        <div className="absolute w-7 h-7 bg-[#4FA2D4] rounded-full" />
-        <div className="w-3.5 h-3.5 bg-[white] rounded-full z-10" />
-      </div>
-      <p className="text-sm font-semibold mt-2">Escoge una contraseña</p>
-      <p className="text-xs text-gray-600">Escoge una contraseña segura</p>
-    </div>
-
-    {/* Paso 3: Pendiente */}
-    <div className="z-10 flex flex-col items-center w-1/3">
-      <div className="w-7 h-7 bg-gray-300 rounded-full shadow-sm" />
-      <p className="text-sm font-semibold mt-2">Únete o crea tu equipo</p>
-      <p className="text-xs text-gray-600">Comienza a colaborar</p>
-    </div>
-  </div>
-</div>
     </div>
   );
 }

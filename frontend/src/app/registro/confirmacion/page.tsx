@@ -20,7 +20,7 @@ export default function VerificacionCorreoPage() {
 
       <div className="mt-8">
         <p className="text-sm text-gray-500 mb-4">
-          Una vez que hayas verificado tu correo, haz clic en el siguiente botón:
+          Una vez que hayas verificado tu correo, continuarás el proceso en el link que hayas recibido:
         </p>
         <button
           onClick={handleVerificado}
