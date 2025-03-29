@@ -25,7 +25,7 @@ export default function RegistroPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-white px-4">
       <div className="text-center mb-6">
-        <img src="/logo.png" alt="Logo" className="w-24 mx-auto mb-4" />
+        <img src="/logo.png" alt="Logo" className="w-32 mx-auto mb-2" />
         <h1 className="text-2xl font-bold text-gray-800">Bienvenido</h1>
         <p className="text-gray-600 font-medium">Crea tu cuenta</p>
       </div>

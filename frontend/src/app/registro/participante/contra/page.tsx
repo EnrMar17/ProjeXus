@@ -35,7 +35,6 @@ export default function RegistroContraseña() {
       return;
     }
 
-    // Guardar contraseña en el contexto
     setContrasena(contrasena);
 
     const usuarioData = {
@@ -54,9 +53,8 @@ export default function RegistroContraseña() {
       ciudad,
       codigoPostal,
       institucionId,
-      imagenUrl: null, // 👈 cambio temporal para probar
+      imagenUrl: null,
     };
-    
 
     try {
       const response = await fetch("http://localhost:8080/api/usuarios", {
@@ -88,22 +86,19 @@ export default function RegistroContraseña() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-white font-sans">
       <div className="text-center mb-6">
-        <img src="/logo.png" alt="Logo" className="w-20 mx-auto mb-2" />
+        <img src="/logo.png" alt="Logo" className="w-32 mx-auto mb-2" />
         <h1 className="text-xl font-bold text-gray-800">ProjeXus</h1>
         <p className="text-sm font-medium text-gray-600">
           Establece tu contraseña para completar tu registro
         </p>
       </div>
 
-      <div className="bg-white shadow-md border border-gray-200 rounded-xl px-8 py-10 max-w-4xl w-full">
-        <form
-          onSubmit={handleContinuar}
-          className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center"
-        >
+      <div className="bg-white shadow-md border border-gray-200 rounded-xl px-8 py-10 max-w-md w-full">
+        <form onSubmit={handleContinuar} className="space-y-4">
           <input
             type="password"
             placeholder="Nueva Contraseña"
-            className="border rounded px-3 py-2"
+            className="w-full border rounded px-3 py-2"
             value={contrasena}
             onChange={(e) => setContrasenaLocal(e.target.value)}
             required
@@ -111,13 +106,13 @@ export default function RegistroContraseña() {
           <input
             type="password"
             placeholder="Confirmar Contraseña"
-            className="border rounded px-3 py-2"
+            className="w-full border rounded px-3 py-2"
             value={confirmarContrasena}
             onChange={(e) => setConfirmarContrasena(e.target.value)}
             required
           />
 
-          <div className="col-span-2 text-center pt-6">
+          <div className="text-center pt-4">
             <button
               type="submit"
               className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition"
@@ -127,6 +122,39 @@ export default function RegistroContraseña() {
           </div>
         </form>
       </div>
+{/* Barra de progreso */}
+<div className="mt-10 w-full max-w-4xl px-6">
+  <div className="flex items-center justify-between relative">
+    {/* Línea de fondo */}
+    <div className="absolute top-[14px] left-0 right-0 h-0.5 bg-gray-200 z-0" />
+
+    {/* Paso 1: Completado */}
+    <div className="z-10 flex flex-col items-center w-1/3">
+      <div className="bg-[#4FA2D4] text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold shadow-md">
+        ✓
+      </div>
+      <p className="text-sm font-semibold mt-2">Datos Principales</p>
+      <p className="text-xs text-gray-600">Nombre y correo electrónico</p>
+    </div>
+
+    {/* Paso 2: Actual */}
+    <div className="z-10 flex flex-col items-center w-1/3">
+      <div className="relative w-7 h-7 flex items-center justify-center">
+        <div className="absolute w-7 h-7 bg-[#4FA2D4] rounded-full" />
+        <div className="w-3.5 h-3.5 bg-[white] rounded-full z-10" />
+      </div>
+      <p className="text-sm font-semibold mt-2">Escoge una contraseña</p>
+      <p className="text-xs text-gray-600">Escoge una contraseña segura</p>
+    </div>
+
+    {/* Paso 3: Pendiente */}
+    <div className="z-10 flex flex-col items-center w-1/3">
+      <div className="w-7 h-7 bg-gray-300 rounded-full shadow-sm" />
+      <p className="text-sm font-semibold mt-2">Únete o crea tu equipo</p>
+      <p className="text-xs text-gray-600">Comienza a colaborar</p>
+    </div>
+  </div>
+</div>
     </div>
   );
 }
