@@ -4,11 +4,88 @@ import { useRouter } from "next/navigation";
 
 export default function RegistroParticipante() {
   const router = useRouter();
-  const [profileImage, setProfileImage] = useState("/avatar.png");
 
-  const handleContinuar = (e: React.FormEvent) => {
+  // Estados para los datos del formulario
+  const [nombre, setNombre] = useState("");
+  const [institucion, setInstitucion] = useState("");
+  const [correo, setCorreo] = useState("");
+  const [sexo, setSexo] = useState("");
+  const [fechaNacimiento, setFechaNacimiento] = useState("");
+  const [telefono, setTelefono] = useState("");
+  const [direccion, setDireccion] = useState("");
+  const [pais, setPais] = useState("");
+  const [estado, setEstado] = useState("");
+  const [ciudad, setCiudad] = useState("");
+  const [codigoPostal, setCodigoPostal] = useState("");
+  const [profileImage, setProfileImage] = useState("");
+  
+
+  // Definir un valor temporal para la contraseña
+  const [contrasena, setContrasena] = useState("temporaryPassword");
+
+  const handleContinuar = async (e: React.FormEvent) => {
     e.preventDefault();
-    router.push("/registro/participante/contra");
+
+    // Crear un objeto con los datos del formulario
+    const usuarioData = {
+      nombre,
+      correo,
+      institucion,
+      sexo,
+      fechaNacimiento,
+      telefono,
+      direccion,
+      pais,
+      estado,
+      ciudad,
+      codigoPostal,
+      imagenUrl: profileImage, // Puedes agregar la imagen si es necesario
+      contrasena, // Enviamos la contraseña temporal
+      rol: "participante", // Nuevo campo
+      curp: null, // Nuevo campo (puedes actualizarlo si es necesario)
+      nacionalidad: "Mexicana", // Nuevo campo
+      cargo: "Estudiante", // Nuevo campo
+    };
+
+    console.log("Datos que se enviarán:", JSON.stringify(usuarioData, null, 2));
+
+    try {
+      // Realizar la solicitud POST al backend
+      const response = await fetch("http://localhost:8080/api/usuarios", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(usuarioData), // Convertir los datos del formulario a JSON
+      });
+
+      if (response.ok) {
+        // Si la respuesta es exitosa, redirigir a la página de cambio de contraseña
+        alert(
+          "Usuario registrado correctamente. Ahora puedes establecer tu contraseña."
+        );
+
+        const data = await response.json();
+
+        // Asumiendo que el backend responde con el usuarioId
+        const usuarioId = data.id; // Aquí el id del usuario debería ser parte de la respuesta del servidor
+
+        // Guardar el usuarioId en localStorage
+        localStorage.setItem("usuarioId", usuarioId);
+
+        // Redirigir a la siguiente página (Contraseña)
+
+        router.push("/registro/participante/contra"); // Redirigir al siguiente paso
+      } else {
+        const errorData = await response.json();
+        console.log(errorData); // Revisa qué está devolviendo el servidor
+        alert(
+          `Error: ${errorData.message || "No se pudo registrar el usuario"}`
+        );
+      }
+    } catch (error) {
+      console.error("Error al registrar el usuario", error);
+    }
   };
 
   return (
@@ -30,37 +107,53 @@ export default function RegistroParticipante() {
             type="text"
             placeholder="Nombre Completo"
             className="col-span-1 md:col-span-1 border rounded px-3 py-2"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
           />
           <input
             type="text"
             placeholder="Institución"
             className="col-span-1 md:col-span-1 border rounded px-3 py-2"
+            value={institucion}
+            onChange={(e) => setInstitucion(e.target.value)}
           />
           <input
             type="email"
             placeholder="Correo institucional"
             className="col-span-1 md:col-span-1 border rounded px-3 py-2"
+            value={correo}
+            onChange={(e) => setCorreo(e.target.value)}
           />
-          <select className="col-span-1 md:col-span-1 border rounded px-3 py-2">
+          <select
+            className="col-span-1 md:col-span-1 border rounded px-3 py-2"
+            value={sexo}
+            onChange={(e) => setSexo(e.target.value)}
+          >
             <option value="">Género</option>
-            <option>Masculino</option>
-            <option>Femenino</option>
-            <option>Otro</option>
+            <option value="Masculino">Masculino</option>
+            <option value="Femenino">Femenino</option>
+            <option value="Otro">Otro</option>
           </select>
 
           <input
             type="date"
             className="col-span-1 md:col-span-1 border rounded px-3 py-2"
+            value={fechaNacimiento}
+            onChange={(e) => setFechaNacimiento(e.target.value)}
           />
           <input
             type="tel"
             placeholder="Número telefónico"
             className="col-span-1 md:col-span-1 border rounded px-3 py-2"
+            value={telefono}
+            onChange={(e) => setTelefono(e.target.value)}
           />
           <input
             type="text"
             placeholder="Dirección"
             className="col-span-2 md:col-span-1 border rounded px-3 py-2"
+            value={direccion}
+            onChange={(e) => setDireccion(e.target.value)}
           />
 
           <div className="col-span-1 text-center">
@@ -69,7 +162,7 @@ export default function RegistroParticipante() {
             </h2>
             <div className="relative w-24 h-24 mx-auto mt-2">
               <img
-                src="/default-avatar.png"
+                src={profileImage}
                 alt="Avatar"
                 className="w-full h-full object-cover rounded-full border border-gray-300"
               />
@@ -95,23 +188,33 @@ export default function RegistroParticipante() {
             </div>
           </div>
 
-          <select className="col-span-1 border rounded px-3 py-2">
-            <option>País</option>
+          <select
+            className="col-span-1 border rounded px-3 py-2"
+            value={pais}
+            onChange={(e) => setPais(e.target.value)}
+          >
+            <option value="">País</option>
           </select>
           <input
             type="text"
             placeholder="Estado"
             className="col-span-1 border rounded px-3 py-2"
+            value={estado}
+            onChange={(e) => setEstado(e.target.value)}
           />
           <input
             type="text"
             placeholder="Ciudad"
             className="col-span-1 border rounded px-3 py-2"
+            value={ciudad}
+            onChange={(e) => setCiudad(e.target.value)}
           />
           <input
             type="text"
             placeholder="Código Postal"
             className="col-span-1 border rounded px-3 py-2"
+            value={codigoPostal}
+            onChange={(e) => setCodigoPostal(e.target.value)}
           />
 
           <div className="col-span-4 text-center pt-6">

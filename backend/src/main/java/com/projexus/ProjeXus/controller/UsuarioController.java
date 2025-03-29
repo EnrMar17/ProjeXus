@@ -10,11 +10,19 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+<<<<<<< Updated upstream
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/usuarios")
 @CrossOrigin(origins = "*")
+=======
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/usuarios")
+@CrossOrigin(origins = "*") // Permite solicitudes desde cualquier dominio
+>>>>>>> Stashed changes
 public class UsuarioController {
 
     @Autowired
@@ -23,6 +31,7 @@ public class UsuarioController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+<<<<<<< Updated upstream
     @PostMapping("/registro")
     public ResponseEntity<?> registrarUsuario(@RequestBody UsuarioRegistroRequest request) {
         Optional<Usuario> existente = usuarioRepository.findByCorreo(request.getCorreo());
@@ -72,4 +81,36 @@ public class UsuarioController {
 
         return ResponseEntity.ok(usuario);
     }
+=======
+    // Endpoint para registrar un usuario con contraseña encriptada
+    @PostMapping
+    public Usuario registrarUsuario(@RequestBody Usuario usuario) {
+        // Encriptar la contraseña antes de guardar
+        //String contrasenaEncriptada = passwordEncoder.encode(usuario.getContrasena());
+        //usuario.setContrasena(contrasenaEncriptada);
+        usuario.setContrasena("temp123");
+        return usuarioRepository.save(usuario);
+    }
+
+    @PutMapping("/actualizarContraseña/{correo}")
+    public Usuario actualizarContraseña(@PathVariable String correo, @RequestBody String nuevaContraseña) {
+        // Usar el nuevo método findByCorreo para buscar por correo
+        Usuario usuario = usuarioRepository.findByCorreo(correo);
+        
+        if (usuario == null) {
+            throw new RuntimeException("Usuario no encontrado");
+        }
+
+        // Actualizar la contraseña
+        String contrasenaEncriptada = passwordEncoder.encode(nuevaContraseña);
+        usuario.setContrasena(contrasenaEncriptada);
+        return usuarioRepository.save(usuario);  // Guardar el cambio en la base de datos
+    }
+
+    // Endpoint para obtener todos los usuarios
+    @GetMapping
+    public List<Usuario> listarUsuarios() {
+        return usuarioRepository.findAll();
+    }
+>>>>>>> Stashed changes
 }
