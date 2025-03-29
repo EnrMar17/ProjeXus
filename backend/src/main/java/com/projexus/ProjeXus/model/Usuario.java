@@ -3,6 +3,7 @@ package com.projexus.ProjeXus.model;
 import jakarta.persistence.*;
 //import java.util.Date;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 //import org.springframework.cglib.core.Local;
 
@@ -39,6 +40,15 @@ public class Usuario {
 
     @Column(name = "imagen_url", length = 10000)
     private String imagenUrl;
+
+    @Column(name = "verificado")
+    private boolean verificado = false;
+
+    @Column(name = "token_verificacion")
+    private String tokenVerificacion;
+
+    @Column(name = "expiracion_token")
+    private LocalDateTime expiracionToken;
 
     public Long getId() {
         return id;
@@ -190,6 +200,30 @@ public class Usuario {
 
     public void setImagenUrl(String imagenUrl) {
         this.imagenUrl = imagenUrl;
+    }
+
+    public boolean isVerificado() {
+        return verificado;
+    }
+    
+    public void setVerificado(boolean verificado) {
+        this.verificado = verificado;
+    }
+    
+    public String getTokenVerificacion() {
+        return tokenVerificacion;
+    }
+    
+    public void setTokenVerificacion(String tokenVerificacion) {
+        this.tokenVerificacion = tokenVerificacion;
+    }
+    
+    public LocalDateTime getExpiracionToken() {
+        return expiracionToken;
+    }
+    
+    public void setExpiracionToken(LocalDateTime expiracionToken) {
+        this.expiracionToken = expiracionToken;
     }
 
 }
