@@ -3,6 +3,8 @@ package com.projexus.ProjeXus.controller;
 import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
+import com.projexus.ProjeXus.util.JwtUtil;
+
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,10 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.client.RestTemplate;
+import com.projexus.ProjeXus.util.JwtUtil;
+
+
+import com.projexus.ProjeXus.dto.LoginRequest;
 import com.projexus.ProjeXus.dto.RecaptchaResponse;
 
 import java.time.LocalDateTime;
@@ -32,6 +38,9 @@ public class UsuarioController {
 
     @Autowired
     private JavaMailSender mailSender;
+
+    @Autowired
+    private JwtUtil jwtUtil;
 
     // REGISTRO CON VERIFICACIÓN
     @PostMapping(consumes = "application/json", produces = "application/json")
@@ -148,4 +157,23 @@ public class UsuarioController {
     public List<Usuario> listarUsuarios() {
         return usuarioRepository.findAll();
     }
+
+    // LOGIN
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest login) {
+        Usuario usuario = usuarioRepository.findByCorreo(login.getCorreo());
+
+        if (usuario == null || !passwordEncoder.matches(login.getContrasena(), usuario.getContrasena())) {
+            return ResponseEntity.status(401).body("❌ Credenciales incorrectas");
+        }
+
+        if (!usuario.isVerificado()) {
+            return ResponseEntity.status(403).body("⚠️ Cuenta no verificada. Revisa tu correo.");
+        }
+
+        String token = jwtUtil.generarToken(usuario.getCorreo());
+
+        return ResponseEntity.ok().body(token);
+    }
+
 }
