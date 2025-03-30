@@ -1,15 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 
 export default function RegistroParticipante() {
   const router = useRouter();
   const {
-    nombres,
-    apellidoPaterno,
-    apellidoMaterno,
-    correo,
     setInstitucionId,
     setSexo,
     setFechaNacimiento,
@@ -20,16 +17,41 @@ export default function RegistroParticipante() {
     setCiudad,
     setCodigoPostal,
     setImagenUrl,
+    setNombres,
+    setApellidoPaterno,
+    setApellidoMaterno,
+    setCorreo,
+    nombres,
+    apellidoPaterno,
+    apellidoMaterno,
+    correo,
   } = useUser();
+
+  const { data: session } = useSession();
 
   const [profileImage, setProfileImage] = useState("");
   const [institucionSeleccionada, setInstitucionSeleccionada] = useState("");
+
+  useEffect(() => {
+    if (session?.user) {
+      const nombre = session.user.name?.split(" ") || [];
+      const paterno = nombre[0] || "";
+      const materno = nombre[1] || "";
+      const nombresResto = nombre.slice(2).join(" ") || "";
+
+      setCorreo(session.user.email || "");
+      setImagenUrl(session.user.image || "");
+      setProfileImage(session.user.image || "");
+      setApellidoPaterno(paterno);
+      setApellidoMaterno(materno);
+      setNombres(nombresResto);
+    }
+  }, [session]);
 
   const handleContinuar = (e: React.FormEvent) => {
     e.preventDefault();
     setImagenUrl(profileImage);
 
-    // Simulamos ID de institución según selección
     const instituciones = {
       "Instituto Tecnológico de Morelia": 1,
       "Universidad Michoacana de San Nicolás de Hidalgo": 2,
@@ -63,7 +85,6 @@ export default function RegistroParticipante() {
           onSubmit={handleContinuar}
           className="grid grid-cols-1 md:grid-cols-4 gap-4"
         >
-          {/* Nombre completo */}
           <input
             type="text"
             placeholder="Nombre completo"
@@ -72,7 +93,6 @@ export default function RegistroParticipante() {
             className="col-span-2 border rounded px-3 py-2 bg-gray-100"
           />
 
-          {/* Correo institucional */}
           <input
             type="email"
             placeholder="Correo institucional"
@@ -81,7 +101,6 @@ export default function RegistroParticipante() {
             className="col-span-2 border rounded px-3 py-2 bg-gray-100"
           />
 
-          {/* Institución */}
           <select
             className="col-span-2 border rounded px-3 py-2"
             required
@@ -96,7 +115,6 @@ export default function RegistroParticipante() {
             <option value="Instituto Tecnológico de Estudios Superiores de Zamora">Instituto Tecnológico de Estudios Superiores de Zamora</option>
           </select>
 
-          {/* Género */}
           <select
             className="col-span-2 border rounded px-3 py-2"
             required
@@ -108,7 +126,6 @@ export default function RegistroParticipante() {
             <option value="Otro">Otro</option>
           </select>
 
-          {/* Fecha de nacimiento */}
           <input
             type="date"
             className="col-span-2 border rounded px-3 py-2"
@@ -116,7 +133,6 @@ export default function RegistroParticipante() {
             onChange={(e) => setFechaNacimiento(e.target.value)}
           />
 
-          {/* Teléfono */}
           <input
             type="tel"
             placeholder="Número telefónico"
@@ -125,7 +141,6 @@ export default function RegistroParticipante() {
             onChange={(e) => setTelefono(e.target.value)}
           />
 
-          {/* Dirección */}
           <input
             type="text"
             placeholder="Dirección"
@@ -134,7 +149,6 @@ export default function RegistroParticipante() {
             onChange={(e) => setDireccion(e.target.value)}
           />
 
-          {/* País, Estado, Ciudad, CP */}
           <select
             className="col-span-1 border rounded px-3 py-2"
             required
@@ -165,7 +179,6 @@ export default function RegistroParticipante() {
             onChange={(e) => setCodigoPostal(e.target.value)}
           />
 
-          {/* Imagen */}
           <div className="col-span-4 text-center pt-6">
             <div className="flex justify-center items-center flex-col">
               <h2 className="text-sm font-medium text-gray-700 mb-2">Foto de Perfil</h2>
@@ -198,7 +211,6 @@ export default function RegistroParticipante() {
             </div>
           </div>
 
-          {/* Botón */}
           <div className="col-span-4 text-center pt-6">
             <button
               type="submit"
