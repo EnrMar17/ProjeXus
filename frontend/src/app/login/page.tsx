@@ -54,19 +54,19 @@ export default function LoginPage() {
         </form>
 
         {/* Google Login Button */}
-        <div className="mt-6">
+        <div className="mt-3">
           <button
             onClick={() =>
               signIn("google", { callbackUrl: "/registro/participante" })
             }
-            className="w-full bg-white border border-gray-300 hover:border-gray-400 text-[#2E2E2E] font-semibold py-2 px-4 rounded-md flex items-center justify-center gap-2 transition duration-200 mt-4"
+            className="w-full bg-white border border-gray-300 hover:border-gray-400 text-[#2E2E2E] font-semibold py-2 px-4 rounded-md flex items-center justify-center gap-2 transition duration-200 mt-1"
           >
             <img src="/google-icon.png" alt="Google" className="w-5 h-5" />
             Iniciar sesión con Google
           </button>
         </div>
 
-        <p className="mt-4 text-sm text-center text-gray-600">
+        <p className="mt-6 text-sm text-center text-gray-600">
           ¿No tienes cuenta?{" "}
           <Link
             href="/registro"

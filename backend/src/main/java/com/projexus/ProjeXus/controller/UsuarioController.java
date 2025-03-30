@@ -17,7 +17,6 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.client.RestTemplate;
 import com.projexus.ProjeXus.util.JwtUtil;
 
-
 import com.projexus.ProjeXus.dto.LoginRequest;
 import com.projexus.ProjeXus.dto.RecaptchaResponse;
 
@@ -174,6 +173,36 @@ public class UsuarioController {
         String token = jwtUtil.generarToken(usuario.getCorreo());
 
         return ResponseEntity.ok().body(token);
+    }
+
+    // VERIFICACION DE OAUTH
+    @GetMapping("/verificar-registro")
+    public ResponseEntity<String> verificarRegistro(@RequestParam String correo) {
+        Usuario usuario = usuarioRepository.findByCorreo(correo);
+
+        if (usuario == null) {
+            System.out.println("🔎 Usuario NO REGISTRADO: " + correo);
+            return ResponseEntity.ok("NO_REGISTRADO");
+        }
+
+        boolean datosCompletos = usuario.getInstitucionId() != null &&
+                usuario.getSexo() != null &&
+                usuario.getFechaNacimiento() != null &&
+                usuario.getTelefono() != null &&
+                usuario.getDireccion() != null &&
+                usuario.getPais() != null &&
+                usuario.getEstado() != null &&
+                usuario.getCiudad() != null &&
+                usuario.getCodigoPostal() != null &&
+                usuario.isVerificado();
+
+        if (datosCompletos) {
+            System.out.println("✅ Usuario REGISTRADO: " + correo);
+            return ResponseEntity.ok("REGISTRADO");
+        } else {
+            System.out.println("🟡 Usuario INCOMPLETO: " + correo);
+            return ResponseEntity.ok("INCOMPLETO");
+        }
     }
 
 }

@@ -45,6 +45,20 @@ export default function RegistroParticipante() {
       setApellidoPaterno(paterno);
       setApellidoMaterno(materno);
       setNombres(nombresResto);
+
+      // Verificamos si el usuario ya está registrado
+      fetch(
+        `http://localhost:8080/api/usuarios/verificar-registro?correo=${session.user.email}`
+      )
+        .then((res) => res.text())
+        .then((estado) => {
+          if (estado === "REGISTRADO") {
+            router.push("/ya-registrado");
+          }
+        })
+        .catch((error) => {
+          console.error("Error al verificar estado de registro:", error);
+        });
     }
   }, [session]);
 
@@ -60,7 +74,8 @@ export default function RegistroParticipante() {
       "Instituto Tecnológico de Estudios Superiores de Zamora": 5,
     };
 
-    const id = instituciones[institucionSeleccionada as keyof typeof instituciones];
+    const id =
+      instituciones[institucionSeleccionada as keyof typeof instituciones];
     if (id) {
       setInstitucionId(id);
     }
@@ -68,7 +83,8 @@ export default function RegistroParticipante() {
     router.push("/registro/participante/contra");
   };
 
-  const nombreCompleto = `${apellidoPaterno} ${apellidoMaterno} ${nombres}`.trim();
+  const nombreCompleto =
+    `${apellidoPaterno} ${apellidoMaterno} ${nombres}`.trim();
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-white font-sans">
@@ -108,11 +124,21 @@ export default function RegistroParticipante() {
             onChange={(e) => setInstitucionSeleccionada(e.target.value)}
           >
             <option value="">Selecciona tu institución</option>
-            <option value="Instituto Tecnológico de Morelia">Instituto Tecnológico de Morelia</option>
-            <option value="Universidad Michoacana de San Nicolás de Hidalgo">Universidad Michoacana de San Nicolás de Hidalgo</option>
-            <option value="Universidad Vasco de Quiroga">Universidad Vasco de Quiroga</option>
-            <option value="Universidad Latina de América">Universidad Latina de América</option>
-            <option value="Instituto Tecnológico de Estudios Superiores de Zamora">Instituto Tecnológico de Estudios Superiores de Zamora</option>
+            <option value="Instituto Tecnológico de Morelia">
+              Instituto Tecnológico de Morelia
+            </option>
+            <option value="Universidad Michoacana de San Nicolás de Hidalgo">
+              Universidad Michoacana de San Nicolás de Hidalgo
+            </option>
+            <option value="Universidad Vasco de Quiroga">
+              Universidad Vasco de Quiroga
+            </option>
+            <option value="Universidad Latina de América">
+              Universidad Latina de América
+            </option>
+            <option value="Instituto Tecnológico de Estudios Superiores de Zamora">
+              Instituto Tecnológico de Estudios Superiores de Zamora
+            </option>
           </select>
 
           <select
@@ -181,7 +207,9 @@ export default function RegistroParticipante() {
 
           <div className="col-span-4 text-center pt-6">
             <div className="flex justify-center items-center flex-col">
-              <h2 className="text-sm font-medium text-gray-700 mb-2">Foto de Perfil</h2>
+              <h2 className="text-sm font-medium text-gray-700 mb-2">
+                Foto de Perfil
+              </h2>
               <div className="relative w-24 h-24">
                 <img
                   src={profileImage || "/placeholder.png"}
