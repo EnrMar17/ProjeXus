@@ -1,8 +1,11 @@
 package com.projexus.ProjeXus.controller;
 
 import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
+import com.projexus.ProjeXus.dto.VerificarCodigoDTO;
 import com.projexus.ProjeXus.model.Usuario;
+import com.projexus.ProjeXus.model.Verificacion2FA;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
+import com.projexus.ProjeXus.repository.Verificacion2FARepository;
 import com.projexus.ProjeXus.util.JwtUtil;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,6 +29,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 
 @RestController
@@ -44,6 +48,9 @@ public class UsuarioController {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private Verificacion2FARepository verificacion2FARepository;
 
     // REGISTRO CON VERIFICACIÓN
     @PostMapping(consumes = "application/json", produces = "application/json")
@@ -181,6 +188,47 @@ public class UsuarioController {
             return ResponseEntity.status(403).body("⚠️ Cuenta no verificada. Revisa tu correo.");
         }
 
+        // Generar código de 6 dígitos
+        String codigo = String.format("%06d", new Random().nextInt(999999));
+
+        Verificacion2FA verificacion = new Verificacion2FA();
+        verificacion.setUsuario(usuario);
+        verificacion.setCodigo(codigo);
+        verificacion.setFechaGeneracion(LocalDateTime.now());
+        verificacion.setValido(true);
+        verificacion2FARepository.save(verificacion);
+
+        // Enviar por correo
+        SimpleMailMessage mensaje = new SimpleMailMessage();
+        mensaje.setTo(usuario.getCorreo());
+        mensaje.setSubject("Código de verificación - ProjeXus");
+        mensaje.setText("Tu código de verificación es: " + codigo);
+        mailSender.send(mensaje);
+
+        return ResponseEntity.ok("✅ Código de verificación enviado al correo");
+    }
+
+    @PostMapping("/verificar-codigo")
+    public ResponseEntity<?> verificarCodigo(@RequestBody VerificarCodigoDTO dto) {
+        Usuario usuario = usuarioRepository.findByCorreo(dto.getCorreo());
+
+        if (usuario == null) {
+            return ResponseEntity.status(404).body("Usuario no encontrado");
+        }
+
+        Verificacion2FA verificacion = verificacion2FARepository.findByUsuarioAndValidoTrue(usuario)
+                .orElse(null);
+
+        if (verificacion == null || !verificacion.getCodigo().equals(dto.getCodigo())
+                || verificacion.getFechaGeneracion().isBefore(LocalDateTime.now().minusMinutes(10))) {
+            return ResponseEntity.status(401).body("❌ Código inválido o expirado");
+        }
+
+        // Código válido, marcar como usado
+        verificacion.setValido(false);
+        verificacion2FARepository.save(verificacion);
+
+        // Generar JWT
         String token = jwtUtil.generarToken(usuario.getCorreo());
 
         return ResponseEntity.ok().body(token);
