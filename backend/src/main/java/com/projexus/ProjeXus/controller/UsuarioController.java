@@ -18,9 +18,13 @@ import org.springframework.web.client.RestTemplate;
 import com.projexus.ProjeXus.util.JwtUtil;
 
 import com.projexus.ProjeXus.dto.LoginRequest;
+import com.projexus.ProjeXus.dto.NuevaContrasenaDTO;
 import com.projexus.ProjeXus.dto.RecaptchaResponse;
+import com.projexus.ProjeXus.dto.UsuarioDTO;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.util.List;
 import java.util.UUID;
 
@@ -141,14 +145,21 @@ public class UsuarioController {
 
     // CONTRASEÑA
     @PutMapping("/actualizarContraseña/{correo}")
-    public Usuario actualizarContraseña(@PathVariable String correo, @RequestBody String nuevaContraseña) {
-        Usuario usuario = usuarioRepository.findByCorreo(correo);
-        if (usuario == null)
-            throw new RuntimeException("Usuario no encontrado");
+    public ResponseEntity<?> actualizarContraseña(
+            @PathVariable String correo,
+            @RequestBody NuevaContrasenaDTO dto) {
 
-        String contrasenaEncriptada = passwordEncoder.encode(nuevaContraseña);
+        Usuario usuario = usuarioRepository.findByCorreo(correo);
+        if (usuario == null) {
+            return ResponseEntity.status(404).body("Usuario no encontrado");
+        }
+
+        // Aquí se encripta la nueva contraseña antes de guardarla
+        String contrasenaEncriptada = passwordEncoder.encode(dto.getNuevaContrasena());
         usuario.setContrasena(contrasenaEncriptada);
-        return usuarioRepository.save(usuario);
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok("✅ Contraseña actualizada correctamente");
     }
 
     // LISTADO DE USUARIOS
@@ -205,4 +216,28 @@ public class UsuarioController {
         }
     }
 
+    @GetMapping("/estudiantes")
+    public ResponseEntity<List<UsuarioDTO>> obtenerSoloEstudiantes() {
+        List<UsuarioDTO> estudiantes = usuarioRepository.findAll().stream()
+                .filter(usuario -> "participante".equalsIgnoreCase(usuario.getRol()))
+                .map(usuario -> {
+                    int edad = Period.between(usuario.getFechaNacimiento(), LocalDate.now()).getYears();
+                    String apellidos = usuario.getApellidoPaterno() + " " + usuario.getApellidoMaterno();
+                    String rolCapitalizado = usuario.getRol().substring(0, 1).toUpperCase()
+                            + usuario.getRol().substring(1).toLowerCase(); // 👉 capitaliza
+                    return new UsuarioDTO(
+                            usuario.getId(),
+                            usuario.getNombres(),
+                            apellidos,
+                            usuario.getCorreo(),
+                            usuario.getTelefono(),
+                            edad,
+                            rolCapitalizado,
+                            usuario.getSexo());
+                })
+                .sorted((a, b) -> a.getNombres().compareToIgnoreCase(b.getNombres()))
+                .toList();
+
+        return ResponseEntity.ok(estudiantes);
+    }
 }
