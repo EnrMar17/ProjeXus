@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import {useRouter} from "next/navigation";
-import { useRef } from "react";
+import {useRef} from "react";
 import {useState, useEffect} from "react";
 import {
     User,
@@ -33,7 +33,6 @@ export default function UsuariosPage() {
     const [showPopup, setShowPopup] = useState(false);
     const profileRef = useRef(null);
     const [showUserMenu, setShowUserMenu] = useState(false);
-
 
     const fetchUsuarios = async () => {
         try {
@@ -83,6 +82,9 @@ export default function UsuariosPage() {
                         </button>
                         <button className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left">
                             <FileText size={18} /> Proyectos
+                        </button>
+                        <button className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left">
+                            <Users2 size={18} /> Equipos
                         </button>
                         <button className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left">
                             <ClipboardList size={18} /> Convocatorias

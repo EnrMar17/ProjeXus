@@ -1,8 +1,34 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import axios from "axios";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const [correo, setCorreo] = useState("");
+  const [contrasena, setContrasena] = useState("");
+  const [error, setError] = useState("");
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const response = await axios.post("http://localhost:8080/api/usuarios/login", {
+        correo,
+        contrasena,
+      });
+
+      // ✅ Guardar el correo para la siguiente pantalla
+      localStorage.setItem("correoPendienteVerificacion", correo);
+
+      // ✅ Redirigir al método de confirmación
+      router.push("/login/metodo-confirmacion");
+    } catch (err: any) {
+      setError(err.response?.data || "Error al iniciar sesión");
+    }
+  };
+
   const handleGoogleLogin = async () => {
     await signIn("google", {
       callbackUrl: "/registro/participante/completar",
@@ -12,9 +38,7 @@ export default function LoginPage() {
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center bg-cover bg-center px-4"
-      style={{
-        backgroundImage: "url(/waves2.png)",
-      }}
+      style={{ backgroundImage: "url(/waves2.png)" }}
     >
       <div className="mb-6 text-center">
         <img src="/logo.png" alt="Logo" className="w-28 mx-auto mb-4" />
@@ -32,18 +56,26 @@ export default function LoginPage() {
           Es un placer tenerte aquí
         </p>
 
-        <form className="space-y-4">
+        {error && (
+          <div className="text-red-600 text-sm text-center mb-4">{error}</div>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-4">
           <input
             type="email"
             placeholder="Correo electrónico"
             className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]"
             required
+            value={correo}
+            onChange={(e) => setCorreo(e.target.value)}
           />
           <input
             type="password"
             placeholder="Contraseña"
             className="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]"
             required
+            value={contrasena}
+            onChange={(e) => setContrasena(e.target.value)}
           />
           <button
             type="submit"
@@ -56,9 +88,7 @@ export default function LoginPage() {
         {/* Google Login Button */}
         <div className="mt-3">
           <button
-            onClick={() =>
-              signIn("google", { callbackUrl: "/registro/participante" })
-            }
+            onClick={handleGoogleLogin}
             className="w-full bg-white border border-gray-300 hover:border-gray-400 text-[#2E2E2E] font-semibold py-2 px-4 rounded-md flex items-center justify-center gap-2 transition duration-200 mt-1"
           >
             <img src="/google-icon.png" alt="Google" className="w-5 h-5" />
