@@ -240,4 +240,16 @@ public class UsuarioController {
 
         return ResponseEntity.ok(estudiantes);
     }
+
+    @DeleteMapping("/eliminar/{id}")
+    public ResponseEntity<?> eliminarUsuario(@PathVariable Long id) {
+        Usuario usuario = usuarioRepository.findById(id).orElse(null);
+        if (usuario == null) {
+            return ResponseEntity.status(404).body("Usuario no encontrado");
+        }
+
+        usuarioRepository.delete(usuario);
+        return ResponseEntity.ok("✅ Usuario eliminado correctamente");
+    }
+
 }
