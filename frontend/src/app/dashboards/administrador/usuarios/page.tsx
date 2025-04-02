@@ -102,6 +102,74 @@ export default function UsuariosPage() {
                 </div>
             </aside>
 
+            {mostrarModal && (
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-md border border-gray-200">
+                        <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">Modificar contraseña</h3>
+
+                        <input
+                            type="password"
+                            placeholder="Nueva contraseña"
+                            className="w-full border px-3 py-2 mb-3 rounded"
+                            value={nuevaContrasena}
+                            onChange={(e) => setNuevaContrasena(e.target.value)}
+                        />
+                        <input
+                            type="password"
+                            placeholder="Confirmar nueva contraseña"
+                            className="w-full border px-3 py-2 mb-3 rounded"
+                            value={confirmarContrasena}
+                            onChange={(e) => setConfirmarContrasena(e.target.value)}
+                        />
+                        {mensaje && <p className="text-sm text-center mb-2 text-red-600">{mensaje}</p>}
+
+                        <div className="flex justify-end gap-2 mt-4">
+                            <button
+                                onClick={() => setMostrarModal(false)}
+                                className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                onClick={async () => {
+                                    if (nuevaContrasena !== confirmarContrasena) {
+                                        setMensaje("❌ Las contraseñas no coinciden");
+                                        return;
+                                    }
+
+                                    try {
+                                        const res = await fetch(
+                                            `http://localhost:8080/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
+                                            {
+                                                method: "PUT",
+                                                headers: {"Content-Type": "application/json"},
+                                                body: JSON.stringify({
+                                                    nuevaContrasena: nuevaContrasena,
+                                                }),
+                                            }
+                                        );
+
+                                        if (res.ok) {
+                                            setMensaje("✅ Contraseña actualizada correctamente");
+                                            setMostrarModal(false);
+                                        } else {
+                                            const errorText = await res.text();
+                                            setMensaje("❌ " + errorText);
+                                        }
+                                    } catch (err) {
+                                        console.error("Error al actualizar contraseña", err);
+                                        setMensaje("❌ Error de red");
+                                    }
+                                }}
+                                className="px-4 py-2 bg-[#4FA2D4] text-white rounded hover:bg-[#3b90c3]"
+                            >
+                                Guardar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Contenido */}
             <main className="flex-1 p-10 relative">
                 {/* Botón Usuario */}

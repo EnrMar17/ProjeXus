@@ -3,6 +3,7 @@
 import {useState, useEffect} from "react";
 import {useRouter} from "next/navigation";
 import axios from "axios";
+import {jwtDecode} from "jwt-decode";
 
 export default function VerificarCodigoPage() {
     const router = useRouter();
@@ -30,13 +31,23 @@ export default function VerificarCodigoPage() {
 
             const token = response.data;
 
-            // ✅ Guardar el token (por ejemplo en localStorage)
+            // ✅ Guardar el token
             localStorage.setItem("token", token);
 
-            // ✅ Redirigir al dashboard o página principal
-            router.push("/dashboard"); // cámbialo por tu ruta principal
+            // 🔍 Decodificar el token para obtener el rol
+            const decoded: any = jwtDecode(token);
+            const rol = decoded.rol;
+
+            // 🚀 Redirigir según el rol
+            if (rol === "administrador") {
+                router.push("/dashboards/administrador");
+            } else if (rol === "juez") {
+                router.push("/dashboards/juez");
+            } else {
+                router.push("/dashboards/");
+            }
         } catch (err: any) {
-            setError(err.response?.data || "Código incorrecto o expirado");
+            setError(err.response?.data?.message || "Código incorrecto o expirado");
         }
     };
 
