@@ -1,15 +1,18 @@
 package com.projexus.ProjeXus.controller;
 
 import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
+import com.projexus.ProjeXus.dto.VerificacionDosPasosDTO;
 import com.projexus.ProjeXus.dto.VerificarCodigoDTO;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.model.Verificacion2FA;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.repository.Verificacion2FARepository;
+import com.projexus.ProjeXus.service.AutenticacionService;
 import com.projexus.ProjeXus.util.JwtUtil;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -19,15 +22,18 @@ import jakarta.mail.internet.MimeMessage;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.client.RestTemplate;
 import com.projexus.ProjeXus.util.JwtUtil;
-
+import com.projexus.ProjeXus.dto.CambioContrasenaDTO;
 import com.projexus.ProjeXus.dto.LoginRequest;
 import com.projexus.ProjeXus.dto.NuevaContrasenaDTO;
 import com.projexus.ProjeXus.dto.RecaptchaResponse;
 import com.projexus.ProjeXus.dto.UsuarioDTO;
+import com.projexus.ProjeXus.dto.UsuarioPerfilDTO;
+import java.util.Map;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
@@ -50,7 +56,7 @@ public class UsuarioController {
     private JwtUtil jwtUtil;
 
     @Autowired
-    private Verificacion2FARepository verificacion2FARepository;
+    private AutenticacionService autenticacionService;
 
     // REGISTRO CON VERIFICACIÓN
     @PostMapping(consumes = "application/json", produces = "application/json")
@@ -150,7 +156,7 @@ public class UsuarioController {
         response.sendRedirect("http://localhost:3000/registro/participante/equipo");
     }
 
-    // CONTRASEÑA
+    // CONTRASEÑA ADMIN
     @PutMapping("/actualizarContraseña/{correo}")
     public ResponseEntity<?> actualizarContraseña(
             @PathVariable String correo,
@@ -164,6 +170,27 @@ public class UsuarioController {
         // Aquí se encripta la nueva contraseña antes de guardarla
         String contrasenaEncriptada = passwordEncoder.encode(dto.getNuevaContrasena());
         usuario.setContrasena(contrasenaEncriptada);
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok("✅ Contraseña actualizada correctamente");
+    }
+
+    // SOLO EL USUARIO LOGEADO
+    @PutMapping("/cambiar-contrasena")
+    public ResponseEntity<?> cambiarContrasena(@RequestBody CambioContrasenaDTO dto) {
+        Usuario usuario = usuarioRepository.findByCorreo(dto.getCorreo());
+
+        if (usuario == null) {
+            return ResponseEntity.status(404).body("Usuario no encontrado");
+        }
+
+        // Verificar que la contraseña actual sea correcta
+        if (!passwordEncoder.matches(dto.getContrasenaActual(), usuario.getContrasena())) {
+            return ResponseEntity.status(401).body("❌ Contraseña actual incorrecta");
+        }
+
+        // Cambiar a la nueva contraseña encriptada
+        usuario.setContrasena(passwordEncoder.encode(dto.getNuevaContrasena()));
         usuarioRepository.save(usuario);
 
         return ResponseEntity.ok("✅ Contraseña actualizada correctamente");
@@ -188,48 +215,28 @@ public class UsuarioController {
             return ResponseEntity.status(403).body("⚠️ Cuenta no verificada. Revisa tu correo.");
         }
 
-        // Generar código de 6 dígitos
-        String codigo = String.format("%06d", new Random().nextInt(999999));
+        if (usuario.isVerificacion2FAActivada()) {
+            autenticacionService.enviarCodigoVerificacion(usuario);
 
-        Verificacion2FA verificacion = new Verificacion2FA();
-        verificacion.setUsuario(usuario);
-        verificacion.setCodigo(codigo);
-        verificacion.setFechaGeneracion(LocalDateTime.now());
-        verificacion.setValido(true);
-        verificacion2FARepository.save(verificacion);
+            Map<String, Object> respuesta = new HashMap<>();
+            respuesta.put("verificacionDosPasos", true);
+            return ResponseEntity.ok(respuesta);
+        }
 
-        // Enviar por correo
-        SimpleMailMessage mensaje = new SimpleMailMessage();
-        mensaje.setTo(usuario.getCorreo());
-        mensaje.setSubject("Código de verificación - ProjeXus");
-        mensaje.setText("Tu código de verificación es: " + codigo);
-        mailSender.send(mensaje);
-
-        return ResponseEntity.ok("✅ Código de verificación enviado al correo");
+        String token = jwtUtil.generarTokenConDatos(usuario);
+        return ResponseEntity.ok(token);
     }
 
     @PostMapping("/verificar-codigo")
     public ResponseEntity<?> verificarCodigo(@RequestBody VerificarCodigoDTO dto) {
-        Usuario usuario = usuarioRepository.findByCorreo(dto.getCorreo());
+        boolean resultado = autenticacionService.verificarCodigo(dto.getCorreo(), dto.getCodigo());
 
-        if (usuario == null) {
-            return ResponseEntity.status(404).body("Usuario no encontrado");
-        }
-
-        Verificacion2FA verificacion = verificacion2FARepository.findByUsuarioAndValidoTrue(usuario)
-                .orElse(null);
-
-        if (verificacion == null || !verificacion.getCodigo().equals(dto.getCodigo())
-                || verificacion.getFechaGeneracion().isBefore(LocalDateTime.now().minusMinutes(10))) {
+        if (!resultado) {
             return ResponseEntity.status(401).body("❌ Código inválido o expirado");
         }
 
-        // Código válido, marcar como usado
-        verificacion.setValido(false);
-        verificacion2FARepository.save(verificacion);
-
-        // Generar JWT
-        String token = jwtUtil.generarToken(usuario.getCorreo());
+        Usuario usuario = usuarioRepository.findByCorreo(dto.getCorreo());
+        String token = jwtUtil.generarTokenConDatos(usuario);
 
         return ResponseEntity.ok().body(token);
     }
@@ -300,4 +307,78 @@ public class UsuarioController {
         return ResponseEntity.ok("✅ Usuario eliminado correctamente");
     }
 
+    @GetMapping("/perfil")
+    public ResponseEntity<UsuarioPerfilDTO> obtenerPerfil(@RequestParam String correo) {
+        Usuario usuario = usuarioRepository.findByCorreo(correo);
+
+        if (usuario == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        int edad = 0;
+        if (usuario.getFechaNacimiento() != null) {
+            edad = Period.between(usuario.getFechaNacimiento(), LocalDate.now()).getYears();
+        }
+
+        String rolCapitalizado = usuario.getRol().substring(0, 1).toUpperCase()
+                + usuario.getRol().substring(1).toLowerCase();
+
+        UsuarioPerfilDTO dto = new UsuarioPerfilDTO(
+                usuario.getId(),
+                usuario.getNombres(),
+                usuario.getApellidoPaterno(),
+                usuario.getApellidoMaterno(),
+                usuario.getCorreo(),
+                usuario.getTelefono(),
+                edad,
+                rolCapitalizado,
+                usuario.getSexo(),
+                usuario.getDireccion(),
+                usuario.getPais(),
+                usuario.getEstado(),
+                usuario.getCiudad(),
+                usuario.getCodigoPostal(),
+                usuario.isVerificacion2FAActivada() // ✅ este campo estaba fuera
+        );
+
+        return ResponseEntity.ok(dto);
+    }
+
+    @PutMapping("/verificacion-dos-pasos/{correo}")
+    public ResponseEntity<?> actualizarVerificacionDosPasos(
+            @PathVariable String correo,
+            @RequestBody VerificacionDosPasosDTO dto) {
+
+        Usuario usuario = usuarioRepository.findByCorreo(correo);
+        if (usuario == null) {
+            return ResponseEntity.status(404).body("Usuario no encontrado");
+        }
+
+        usuario.setVerificacion2FAActivada(dto.isActivo());
+        usuarioRepository.save(usuario);
+
+        String estado = dto.isActivo() ? "activada" : "desactivada";
+        return ResponseEntity.ok("✅ Verificación en dos pasos " + estado + " correctamente");
+    }
+
+    @PostMapping("/verificar-codigo-directo")
+    public ResponseEntity<?> verificarCodigoDirecto(@RequestBody LoginRequest login) {
+        Usuario usuario = usuarioRepository.findByCorreo(login.getCorreo());
+
+        if (usuario == null || !passwordEncoder.matches(login.getContrasena(), usuario.getContrasena())) {
+            return ResponseEntity.status(401).body("❌ Credenciales incorrectas");
+        }
+
+        if (!usuario.isVerificado()) {
+            return ResponseEntity.status(403).body("⚠️ Cuenta no verificada. Revisa tu correo.");
+        }
+
+        // Si no tiene verificación en dos pasos, generar token directo
+        if (!usuario.isVerificacion2FAActivada()) {
+            String token = jwtUtil.generarTokenConClaims(usuario);
+            return ResponseEntity.ok(token);
+        }
+
+        return ResponseEntity.status(403).body("🔒 Este usuario requiere verificación en dos pasos");
+    }
 }

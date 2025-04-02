@@ -1,11 +1,8 @@
 package com.projexus.ProjeXus.model;
 
 import jakarta.persistence.*;
-//import java.util.Date;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-
-//import org.springframework.cglib.core.Local;
 
 @Entity
 @Table(name = "usuario")
@@ -31,7 +28,6 @@ public class Usuario {
     private String estado;
     private String ciudad;
     private String codigoPostal;
-
     private String telefono;
     private String cargo;
 
@@ -49,6 +45,12 @@ public class Usuario {
 
     @Column(name = "expiracion_token")
     private LocalDateTime expiracionToken;
+
+    // 👉 Nuevo campo para verificación 2FA
+    @Column(name = "verificacion_2fa_activada")
+    private boolean verificacion2FAActivada = false;
+
+    // Getters y Setters
 
     public Long getId() {
         return id;
@@ -205,25 +207,32 @@ public class Usuario {
     public boolean isVerificado() {
         return verificado;
     }
-    
+
     public void setVerificado(boolean verificado) {
         this.verificado = verificado;
     }
-    
+
     public String getTokenVerificacion() {
         return tokenVerificacion;
     }
-    
+
     public void setTokenVerificacion(String tokenVerificacion) {
         this.tokenVerificacion = tokenVerificacion;
     }
-    
+
     public LocalDateTime getExpiracionToken() {
         return expiracionToken;
     }
-    
+
     public void setExpiracionToken(LocalDateTime expiracionToken) {
         this.expiracionToken = expiracionToken;
     }
 
+    public boolean isVerificacion2FAActivada() {
+        return verificacion2FAActivada;
+    }
+
+    public void setVerificacion2FAActivada(boolean verificacion2FAActivada) {
+        this.verificacion2FAActivada = verificacion2FAActivada;
+    }
 }
