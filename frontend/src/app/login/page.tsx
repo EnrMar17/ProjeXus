@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import {useState} from "react";
-import {useRouter} from "next/navigation";
-import {signIn} from "next-auth/react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import axios from "axios";
-import {jwtDecode} from "jwt-decode";
+import { jwtDecode } from "jwt-decode";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -17,20 +17,17 @@ export default function LoginPage() {
         setError("");
 
         try {
-            // Intentar inicio de sesión para obtener info sobre 2FA
             const response = await axios.post("http://localhost:8080/api/usuarios/login", {
                 correo,
                 contrasena,
             });
 
-            const {verificacionDosPasos} = response.data;
+            const { verificacionDosPasos } = response.data;
 
             if (verificacionDosPasos) {
-                // Si tiene activado 2FA, guardar correo y redirigir
                 localStorage.setItem("correoPendienteVerificacion", correo);
                 router.push("/login/metodo-confirmacion");
             } else {
-                // Si no tiene 2FA, pedir el token directamente
                 const tokenResponse = await axios.post("http://localhost:8080/api/usuarios/verificar-codigo-directo", {
                     correo,
                     contrasena,
@@ -39,7 +36,6 @@ export default function LoginPage() {
                 const token = tokenResponse.data;
                 localStorage.setItem("token", token);
 
-                // Decodificar y redirigir según el rol
                 const decoded: any = jwtDecode(token);
                 const rol = decoded.rol;
 
@@ -72,7 +68,7 @@ export default function LoginPage() {
     return (
         <div
             className="min-h-screen flex flex-col items-center justify-center bg-cover bg-center px-4"
-            style={{backgroundImage: "url(/waves2.png)"}}
+            style={{ backgroundImage: "url(/waves2.png)" }}
         >
             <div className="mb-6 text-center">
                 <img src="/logo.png" alt="Logo" className="w-28 mx-auto mb-4" />
@@ -111,6 +107,13 @@ export default function LoginPage() {
                     >
                         Iniciar Sesión
                     </button>
+
+                    <p className="text-sm text-center text-gray-600 mt-2">
+                        ¿Olvidaste tu contraseña?{" "}
+                        <Link href="/login/recuperar_contra" className="text-[#4FA2D4] font-medium hover:underline">
+                            Recuperarla aquí
+                        </Link>
+                    </p>
                 </form>
 
                 <div className="mt-3">

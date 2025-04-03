@@ -50,6 +50,12 @@ public class Usuario {
     @Column(name = "verificacion_2fa_activada")
     private boolean verificacion2FAActivada = false;
 
+    @Column(name = "token_recuperacion")
+    private String tokenRecuperacion;
+    
+    @Column(name = "expiracion_token_recuperacion")
+    private LocalDateTime expiracionTokenRecuperacion;
+    
     // Getters y Setters
 
     public Long getId() {
@@ -235,4 +241,21 @@ public class Usuario {
     public void setVerificacion2FAActivada(boolean verificacion2FAActivada) {
         this.verificacion2FAActivada = verificacion2FAActivada;
     }
+
+    public String getTokenRecuperacion() {
+        return tokenRecuperacion;
+    }
+    
+    public void setTokenRecuperacion(String tokenRecuperacion) {
+        this.tokenRecuperacion = tokenRecuperacion;
+    }
+    
+    public LocalDateTime getExpiracionTokenRecuperacion() {
+        return expiracionTokenRecuperacion;
+    }
+    
+    public void setExpiracionTokenRecuperacion(LocalDateTime expiracionTokenRecuperacion) {
+        this.expiracionTokenRecuperacion = expiracionTokenRecuperacion;
+    }
+    
 }
