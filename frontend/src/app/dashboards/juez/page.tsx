@@ -1,12 +1,67 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Home, ClipboardList, FileText, Bell } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Home, ClipboardList, FileText, Bell, Settings, UserCircle, X } from "lucide-react";
+import { jwtDecode } from "jwt-decode";
+
+interface UsuarioInfo {
+  correo: string;
+  rol: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+}
 
 export default function JuezDashboard() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("Inicio");
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const [user, setUser] = useState<UsuarioInfo | null>(null);
+
+  const logout = () => {
+    localStorage.removeItem("token");
+    router.push("/login");
+  };
+
+  const handleNavigate = (tab: string, path: string) => {
+    setActiveTab(tab);
+    router.push(path);
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setShowProfileMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      try {
+        const decoded: any = jwtDecode(token);
+        setUser({
+          correo: decoded.sub,
+          rol: decoded.rol,
+          nombres: decoded.nombres,
+          apellidoPaterno: decoded.apellidoPaterno,
+          apellidoMaterno: decoded.apellidoMaterno,
+        });
+      } catch (err) {
+        console.error("Token inválido", err);
+        logout();
+      }
+    } else {
+      logout();
+    }
+  }, []);
 
   return (
     <div className="min-h-screen flex font-sans">
@@ -19,37 +74,78 @@ export default function JuezDashboard() {
 
         <nav className="flex flex-col space-y-2">
           <button
-            onClick={() => setActiveTab("Inicio")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
-              activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-            }`}
+            onClick={() => handleNavigate("Inicio", "/dashboards/juez")}
+            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <Home size={18} /> Inicio
           </button>
 
           <button
-            onClick={() => router.push("/dashboards/juez/proyectos")}
-            className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A]"
+            onClick={() => handleNavigate("Convocatorias", "/dashboards/juez/proyectos")}
+            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyetos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <FileText size={18} /> Proyectos
           </button>
 
           <button
-            onClick={() => router.push("/dashboards/juez/evaluaciones")}
-            className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A]"
+            onClick={() => handleNavigate("Convocatorias", "/dashboards/juez/evaluaciones")}
+            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Evaluaciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <ClipboardList size={18} /> Evaluaciones
+          </button>
+
+          <button
+            onClick={() => handleNavigate("Convocatorias", "/dashboards/juez/convocatorias")}
+            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+              }`}
+          >
+            <Settings size={18} /> Convocatorias
           </button>
         </nav>
       </aside>
 
       {/* Contenido principal */}
       <div className="flex-1 p-8">
-        <div className="flex justify-end mb-4">
+        <div className="flex justify-end mb-4 relative" ref={profileRef}>
           <Bell size={24} className="text-[#4FA2D4] mr-4 cursor-pointer" />
-          <button className="bg-[#4FA2D4] text-white px-4 py-2 rounded hover:bg-[#3b90c3]">
-            Cerrar Sesión
+          <button
+            onClick={() => setShowProfileMenu(!showProfileMenu)}
+            className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
+          >
+            <UserCircle size={24} className="text-white" />
           </button>
+
+          {showProfileMenu && user && (
+            <div className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg z-10 border border-gray-200">
+              <div className="flex flex-col items-center p-4">
+                <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl">
+                  <UserCircle size={32} />
+                </div>
+                <p className="mt-2 font-semibold text-[#2E2E2E]">{user.nombres}</p>
+                <p className="text-sm text-gray-500">{user.correo}</p>
+              </div>
+              <div className="border-t border-gray-200">
+                <button
+                  onClick={() => {
+                    setShowProfileMenu(false);
+                    router.push("/perfil");
+                  }}
+                  className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
+                >
+                  Mi perfil
+                </button>
+                <button
+                  onClick={logout}
+                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                >
+                  Cerrar sesión
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col justify-start mt-12 ml-40">

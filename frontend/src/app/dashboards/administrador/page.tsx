@@ -3,7 +3,7 @@
 import {useRouter} from "next/navigation";
 import {useEffect, useRef, useState} from "react";
 import {jwtDecode} from "jwt-decode";
-import {Users, FileText, BarChart2, Settings, Bell, Users2, UserCircle, X} from "lucide-react";
+import {Users, FileText, BarChart2, Home, Settings, Bell, Users2, UserCircle, X} from "lucide-react";
 
 interface UsuarioInfo {
     correo: string;
@@ -78,7 +78,7 @@ export default function AdminDashboard() {
                             activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
                         }`}
                     >
-                        <Users size={18} /> Inicio
+                        <Home size={18} /> Inicio
                     </button>
 
                     <button
