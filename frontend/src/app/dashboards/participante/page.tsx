@@ -63,7 +63,7 @@ export default function UsuarioDashboard() {
 
                 <nav className="flex flex-col space-y-2">
                     <button
-                        onClick={() => handleNavigate("Inicio", "/dashboards")}
+                        onClick={() => handleNavigate("Inicio", "/dashboards/participante")}
                         className={`flex items-center gap-2 px-4 py-2 rounded ${
                             activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
                         }`}
@@ -72,7 +72,7 @@ export default function UsuarioDashboard() {
                     </button>
 
                     <button
-                        onClick={() => handleNavigate("Equipo", "/dahsboards/equipo")}
+                        onClick={() => handleNavigate("Equipo", "/dashboards/participante/equipo")}
                         className={`flex items-center gap-2 px-4 py-2 rounded ${
                             activeTab === "Equipo" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
                         }`}
@@ -81,7 +81,7 @@ export default function UsuarioDashboard() {
                     </button>
 
                     <button
-                        onClick={() => handleNavigate("Proyecto", "/dahsboards/proyecto")}
+                        onClick={() => handleNavigate("Proyecto", "/dashboards/participante/proyecto")}
                         className={`flex items-center gap-2 px-4 py-2 rounded ${
                             activeTab === "Proyecto" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
                         }`}
@@ -90,12 +90,21 @@ export default function UsuarioDashboard() {
                     </button>
 
                     <button
-                        onClick={() => handleNavigate("Evaluaciones", "/dahsboards/evaluaciones")}
+                        onClick={() => handleNavigate("Evaluaciones", "/dashboards/participante/evaluaciones")}
                         className={`flex items-center gap-2 px-4 py-2 rounded ${
                             activeTab === "Evaluaciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
                         }`}
                     >
                         <ClipboardList size={20} /> Evaluaciones
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Convocatorias", "/dashboards/participante/convocatorias")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <ClipboardList size={20} /> Convocatorias
                     </button>
                 </nav>
             </aside>
@@ -140,13 +149,7 @@ export default function UsuarioDashboard() {
                             </div>
                         </div>
                     )}
-                </div>
-                <div className="flex justify-end mb-4">
-                    <Bell size={24} className="text-[#4FA2D4] mr-4 cursor-pointer" />
-                    <button className="bg-[#4FA2D4] text-white px-4 py-2 rounded hover:bg-[#3b90c3]">
-                        Cerrar Sesión
-                    </button>
-                </div>
+                </div>                
 
                 <div className="flex flex-col items-start justify-start w-full mt-16 ml-40">
                     <h1 className="text-4xl font-bold text-[#2E2E2E] mb-12">Bienvenido a ProjeXus</h1>

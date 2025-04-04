@@ -1,21 +1,30 @@
 "use client";
 
 import Image from "next/image";
-import {useRouter} from "next/navigation";
-import {useRef} from "react";
-import {useState, useEffect} from "react";
+import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { jwtDecode } from "jwt-decode";
+import { useState, useEffect } from "react";
 import {
-    User,
+    User, Home,
     Pencil,
     Trash2,
     LogOut,
     BarChart2,
     ClipboardList,
     FileText,
-    Users2,
+    Users2, Settings,
     SlidersHorizontal,
     UserCircle,
 } from "lucide-react";
+
+interface UsuarioInfo {
+    correo: string;
+    rol: string;
+    nombres: string;
+    apellidoPaterno: string;
+    apellidoMaterno: string;
+}
 
 export default function UsuariosPage() {
     const router = useRouter();
@@ -29,10 +38,14 @@ export default function UsuariosPage() {
     const [mensaje, setMensaje] = useState("");
     const [search, setSearch] = useState("");
     const [ordenAsc, setOrdenAsc] = useState(true);
-    const [filtros, setFiltros] = useState({edadMin: "", edadMax: ""});
+    const [filtros, setFiltros] = useState({ edadMin: "", edadMax: "" });
     const [showPopup, setShowPopup] = useState(false);
-    const profileRef = useRef(null);
     const [showUserMenu, setShowUserMenu] = useState(false);
+    const [showProfileMenu, setShowProfileMenu] = useState(false);
+    const [showProfileModal, setShowProfileModal] = useState(false);
+    const profileRef = useRef<HTMLDivElement>(null);
+    const [user, setUser] = useState<UsuarioInfo | null>(null);
+    const [activeTab, setActiveTab] = useState("Usuarios");
 
     const fetchUsuarios = async () => {
         try {
@@ -45,21 +58,59 @@ export default function UsuariosPage() {
             setLoading(false);
         }
     };
+    const logout = () => {
+        localStorage.removeItem("token");
+        router.push("/login");
+    };
 
     useEffect(() => {
         fetchUsuarios();
+        const handleClickOutside = (event: MouseEvent) => {
+            if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+                setShowProfileMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+
     }, []);
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        if (token) {
+            try {
+                const decoded: any = jwtDecode(token);
+                setUser({
+                    correo: decoded.sub,
+                    rol: decoded.rol,
+                    nombres: decoded.nombres,
+                    apellidoPaterno: decoded.apellidoPaterno,
+                    apellidoMaterno: decoded.apellidoMaterno,
+                });
+            } catch (err) {
+                console.error("Token inválido", err);
+                logout();
+            }
+        } else {
+            logout();
+        }
+    }, []);
+    const handleNavigate = (tab: string, path: string) => {
+        setActiveTab(tab);
+        router.push(path);
+    };
 
     const usuariosFiltrados = usuarios
-    .filter((user) => {
-        const matchBusqueda =
-            user.nombres.toLowerCase().includes(search.toLowerCase()) ||
-            user.correo.toLowerCase().includes(search.toLowerCase());
-        const matchEdadMin = filtros.edadMin ? user.edad >= parseInt(filtros.edadMin) : true;
-        const matchEdadMax = filtros.edadMax ? user.edad <= parseInt(filtros.edadMax) : true;
-        return matchBusqueda && matchEdadMin && matchEdadMax;
-    })
-    .sort((a, b) => (ordenAsc ? a.nombres.localeCompare(b.nombres) : b.nombres.localeCompare(a.nombres)));
+        .filter((user) => {
+            const matchBusqueda =
+                user.nombres.toLowerCase().includes(search.toLowerCase()) ||
+                user.correo.toLowerCase().includes(search.toLowerCase());
+            const matchEdadMin = filtros.edadMin ? user.edad >= parseInt(filtros.edadMin) : true;
+            const matchEdadMax = filtros.edadMax ? user.edad <= parseInt(filtros.edadMax) : true;
+            return matchBusqueda && matchEdadMin && matchEdadMax;
+        })
+        .sort((a, b) => (ordenAsc ? a.nombres.localeCompare(b.nombres) : b.nombres.localeCompare(a.nombres)));
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -72,31 +123,59 @@ export default function UsuariosPage() {
                     </div>
                     <nav className="flex flex-col space-y-2">
                         <button
-                            onClick={() => router.push("/dashboards/admin")}
-                            className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left"
+                            onClick={() => handleNavigate("Inicio", "/dashboards/administrador")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                                }`}
                         >
-                            <User size={18} /> Inicio
+                            <Home size={18} /> Inicio
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left">
+
+                        <button
+                            onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                                }`}
+                        >
                             <Users2 size={18} /> Jueces
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left">
+
+                        <button
+                            onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                                }`}
+                        >
                             <FileText size={18} /> Proyectos
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left">
+
+                        <button
+                            onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                                }`}
+                        >
                             <Users2 size={18} /> Equipos
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left">
-                            <ClipboardList size={18} /> Convocatorias
+
+                        <button
+                            onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                                }`}
+                        >
+                            <Settings size={18} /> Convocatorias
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] text-left">
+
+                        <button
+                            onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                                }`}
+                        >
                             <BarChart2 size={18} /> Estadísticas
                         </button>
+
                         <button
-                            onClick={() => router.push("/dashboards/admin/usuarios")}
-                            className="flex items-center gap-2 px-4 py-2 rounded bg-[#4FA2D4] text-white"
+                            onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")}
+                            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                                }`}
                         >
-                            <User size={18} /> Usuarios
+                            <UserCircle size={18} /> Usuarios
                         </button>
                     </nav>
                 </div>
@@ -142,7 +221,7 @@ export default function UsuariosPage() {
                                             `http://localhost:8080/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
                                             {
                                                 method: "PUT",
-                                                headers: {"Content-Type": "application/json"},
+                                                headers: { "Content-Type": "application/json" },
                                                 body: JSON.stringify({
                                                     nuevaContrasena: nuevaContrasena,
                                                 }),
@@ -175,31 +254,32 @@ export default function UsuariosPage() {
                 {/* Botón Usuario */}
                 <div className="absolute top-6 right-6 z-20" ref={profileRef}>
                     <button
-                        onClick={() => setShowUserMenu(!showUserMenu)}
-                        className="bg-[#4FA2D4] p-2 rounded-full hover:bg-[#3b90c3] transition text-white"
+                        onClick={() => setShowProfileMenu(!showProfileMenu)}
+                        className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
                     >
-                        <UserCircle size={28} />
+                        <UserCircle size={24} className="text-white" />
                     </button>
-                    {showUserMenu && (
-                        <div className="absolute right-0 mt-2 w-64 bg-white shadow-lg rounded-lg border z-20 p-4">
-                            <div className="flex items-center gap-3 mb-3">
-                                <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                                    <UserCircle size={24} className="text-gray-600" />
+                    {showProfileMenu && user && (
+                        <div className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg z-10 border border-gray-200">
+                            <div className="flex flex-col items-center p-4">
+                                <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl">
+                                    <UserCircle size={32} />
                                 </div>
-                                <div>
-                                    <p className="text-sm font-semibold text-gray-800">Nombre del Usuario</p>
-                                    <p className="text-xs text-gray-500">usuario@email.com</p>
-                                </div>
+                                <p className="mt-2 font-semibold text-[#2E2E2E]">{user.nombres}</p>
+                                <p className="text-sm text-gray-500">{user.correo}</p>
                             </div>
-                            <div className="border-t border-gray-200 pt-2">
+                            <div className="border-t border-gray-200">
                                 <button
-                                    onClick={() => router.push("/cambiar-contra")}
+                                    onClick={() => {
+                                        setShowProfileMenu(false);
+                                        router.push("/perfil");
+                                    }}
                                     className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
                                 >
-                                    Cambiar contraseña
+                                    Mi perfil
                                 </button>
                                 <button
-                                    onClick={() => console.log("Cerrar sesión")}
+                                    onClick={logout}
                                     className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                                 >
                                     Cerrar sesión
@@ -243,7 +323,7 @@ export default function UsuariosPage() {
                                 min="0"
                                 className="border px-3 py-1 rounded w-full"
                                 value={filtros.edadMin}
-                                onChange={(e) => setFiltros({...filtros, edadMin: e.target.value})}
+                                onChange={(e) => setFiltros({ ...filtros, edadMin: e.target.value })}
                             />
                         </div>
                         <div className="mb-4">
@@ -253,12 +333,12 @@ export default function UsuariosPage() {
                                 min="0"
                                 className="border px-3 py-1 rounded w-full"
                                 value={filtros.edadMax}
-                                onChange={(e) => setFiltros({...filtros, edadMax: e.target.value})}
+                                onChange={(e) => setFiltros({ ...filtros, edadMax: e.target.value })}
                             />
                         </div>
                         <div className="flex justify-end">
                             <button
-                                onClick={() => setFiltros({edadMin: "", edadMax: ""})}
+                                onClick={() => setFiltros({ edadMin: "", edadMax: "" })}
                                 className="text-sm text-[#4FA2D4] hover:underline"
                             >
                                 Limpiar filtros
@@ -290,9 +370,8 @@ export default function UsuariosPage() {
                                     {usuariosFiltrados.map((user) => (
                                         <tr
                                             key={user.id}
-                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${
-                                                selectedUser?.id === user.id ? "ring-2 ring-[#4FA2D4]" : ""
-                                            }`}
+                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${selectedUser?.id === user.id ? "ring-2 ring-[#4FA2D4]" : ""
+                                                }`}
                                             onClick={() => setSelectedUser(user)}
                                         >
                                             <td className="px-4 py-3 rounded-l-md">{user.nombres}</td>

@@ -1,0 +1,674 @@
+"use client";
+
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { useState, useEffect } from "react";
+import { jwtDecode } from "jwt-decode";
+import {
+    User,
+    Pencil,
+    Trash2,
+    LogOut,
+    Bell,
+    BarChart2,
+    ClipboardList,
+    Home,
+    Users,
+    Settings,
+    FileText,
+    Users2,
+    SlidersHorizontal,
+    UserCircle,
+} from "lucide-react";
+
+interface Convocatoria {
+    id: number;
+    nombre: string;
+    emisor: string;
+    fechaInicio: string;
+    fechaFin: string;
+    descripcion?: string;
+    modalidad?: string;
+    anioEdicion?: number;
+    estado?: string;
+    institucionOrganizadora?: string;
+    correoContacto?: string;
+    telefonoContacto?: string;
+}
+
+
+export default function ConcocatoriasPage() {
+    const router = useRouter();
+
+    const [convocatorias, setConvocatorias] = useState<Convocatoria[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [selectedConvocatoria, setSelectedConvocatoria] = useState<Convocatoria | null>(null);
+    const [mostrarModal, setMostrarModal] = useState(false);
+    const [nuevaContrasena, setNuevaContrasena] = useState("");
+    const [confirmarContrasena, setConfirmarContrasena] = useState("");
+    const [mensaje, setMensaje] = useState("");
+    const [search, setSearch] = useState("");
+    const [ordenAsc, setOrdenAsc] = useState(true);
+    const [filtros, setFiltros] = useState({
+        modalidad: "",
+        estado: "",
+        anioEdicion: "",
+    });
+    const [showPopup, setShowPopup] = useState(false);
+    const [showProfileMenu, setShowProfileMenu] = useState(false);
+    const profileRef = useRef<HTMLDivElement>(null);
+    const [user, setUser] = useState<UsuarioInfo | null>(null);
+    const [showUserMenu, setShowUserMenu] = useState(false);
+    const [activeTab, setActiveTab] = useState("Convocatorias");
+    const [mostrarModalAgregar, setMostrarModalAgregar] = useState(false);
+    const [nuevaConvocatoria, setNuevaConvocatoria] = useState<Partial<Convocatoria>>({});
+    const [mensajeError, setMensajeError] = useState("");
+    const [modoEdicion, setModoEdicion] = useState(false);
+
+
+
+    const logout = () => {
+        localStorage.removeItem("token");
+        router.push("/login");
+    };
+
+    const fetchConvocatorias = async () => {
+        try {
+            const res = await fetch("http://localhost:8080/api/convocatorias");
+            const data = await res.json();
+            setConvocatorias(data);
+        } catch (err) {
+            console.error("❌ Error al obtener convocatorias:", err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchConvocatorias();
+        const token = localStorage.getItem("token");
+        if (token) {
+            try {
+                const decoded: any = jwtDecode(token);
+                setUser({
+                    correo: decoded.sub,
+                    rol: decoded.rol,
+                    nombres: decoded.nombres,
+                    apellidoPaterno: decoded.apellidoPaterno,
+                    apellidoMaterno: decoded.apellidoMaterno,
+                });
+            } catch (err) {
+                console.error("Token inválido", err);
+                logout();
+            }
+        } else {
+            logout();
+        }
+    }, []);
+
+    const handleNavigate = (tab: string, path: string) => {
+        setActiveTab(tab);
+        router.push(path);
+    };
+
+    const convocatoriasFiltradas = convocatorias
+    .filter((conv) => {
+      const matchBusqueda =
+        conv.nombre.toLowerCase().includes(search.toLowerCase()) ||
+        conv.emisor.toLowerCase().includes(search.toLowerCase());
+      const matchModalidad = filtros.modalidad
+        ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
+        : true;
+      const matchEstado = filtros.estado
+        ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase())
+        : true;
+      const matchAnio = filtros.anioEdicion
+        ? conv.anioEdicion === parseInt(filtros.anioEdicion)
+        : true;
+      return matchBusqueda && matchModalidad && matchEstado && matchAnio;
+    })
+    .sort((a, b) => ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre));
+
+    return (
+        <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
+            {/* Sidebar */}
+            <aside className="w-60 bg-[#0A2E5C] text-white flex flex-col py-6 px-4">
+                <div className="flex flex-col items-center mb-6">
+                    <img src="/logo.png" alt="Logo" className="w-16 mt-2 mb-1" />
+                    <h1 className="text-lg font-bold">ProjeXus</h1>
+                </div>
+                <nav className="flex flex-col space-y-2">
+                    <button
+                        onClick={() => handleNavigate("Inicio", "/dashboards/administrador")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <Home size={18} /> Inicio
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <Users2 size={18} /> Jueces
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <FileText size={18} /> Proyectos
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <Users2 size={18} /> Equipos
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <Settings size={18} /> Convocatorias
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <BarChart2 size={18} /> Estadísticas
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <UserCircle size={18} /> Usuarios
+                    </button>
+                </nav>
+            </aside>
+
+            {/* Contenido */}
+            <main className="flex-1 p-10 relative">
+                {/* Botón Usuario */}
+                <div className="flex justify-end mb-4 relative" ref={profileRef}>
+                    <Bell size={24} className="text-[#4FA2D4] mr-4 cursor-pointer" />
+                    <button
+                        onClick={() => setShowProfileMenu(!showProfileMenu)}
+                        className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
+                    >
+                        <UserCircle size={24} className="text-white" />
+                    </button>
+
+                    {showProfileMenu && user && (
+                        <div className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg z-10 border border-gray-200">
+                            <div className="flex flex-col items-center p-4">
+                                <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl">
+                                    <UserCircle size={32} />
+                                </div>
+                                <p className="mt-2 font-semibold text-[#2E2E2E]">{user.nombres}</p>
+                                <p className="text-sm text-gray-500">{user.correo}</p>
+                            </div>
+                            <div className="border-t border-gray-200">
+                                <button
+                                    onClick={() => {
+                                        setShowProfileMenu(false);
+                                        router.push("/perfil");
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
+                                >
+                                    Mi perfil
+                                </button>
+                                <button
+                                    onClick={logout}
+                                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                                >
+                                    Cerrar sesión
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+                <h2 className="text-2xl font-semibold text-[#2E2E2E] mb-6">Convocatorias Registradas</h2>
+
+                {/* Filtros */}
+                <div className="flex items-center gap-4 mb-6">
+                    <input
+                        type="text"
+                        placeholder="Buscar por nombre o emisor"
+                        className="border px-4 py-2 rounded w-80 shadow-sm"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                    <button
+                        className="flex items-center gap-2 bg-gray-200 text-gray-700 px-3 py-2 rounded hover:bg-gray-300"
+                        onClick={() => setOrdenAsc(!ordenAsc)}
+                    >
+                        ↕ Ordenar
+                    </button>
+                    <button
+                        className="flex items-center gap-2 bg-gray-200 text-gray-700 px-3 py-2 rounded hover:bg-gray-300"
+                        onClick={() => setShowPopup(!showPopup)}
+                    >
+                        <SlidersHorizontal size={16} /> Filtros
+                    </button>
+                </div>
+
+                {showPopup && (
+                    <div className="bg-white p-5 shadow-lg rounded-md w-72 mb-6 border border-gray-200">
+                        <h3 className="text-md font-semibold text-[#0A2E5C] mb-4">Filtros</h3>
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Modalidad:</label>
+                            <input
+                                type="text"
+                                className="border px-3 py-1 rounded w-full"
+                                value={filtros.modalidad}
+                                onChange={(e) => setFiltros({ ...filtros, modalidad: e.target.value })}
+                            />
+                        </div>
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Estado:</label>
+                            <input
+                                type="text"
+                                className="border px-3 py-1 rounded w-full"
+                                value={filtros.estado}
+                                onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}
+                            />
+                        </div>
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Año de edición:</label>
+                            <input
+                                type="number"
+                                className="border px-3 py-1 rounded w-full"
+                                value={filtros.anioEdicion}
+                                onChange={(e) => setFiltros({ ...filtros, anioEdicion: e.target.value })}
+                            />
+                        </div>
+                        <div className="flex justify-end">
+                            <button
+                                onClick={() => setFiltros({ modalidad: "", estado: "", anioEdicion: "" })}
+                                className="text-sm text-[#4FA2D4] hover:underline"
+                            >
+                                Limpiar filtros
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Tabla + Perfil */}
+                <div className="flex gap-8">
+                    {/* Tabla */}
+                    <div className="max-w-[1000px] w-2/3">
+                        {loading ? (
+                            <p>Cargando usuarios...</p>
+                        ) : (
+                            <table className="min-w-full border-separate border-spacing-y-2 text-left">
+                                <thead>
+                                    <tr className="text-[#2E2E2E] font-semibold text-sm">
+                                        <th className="px-4 py-2">Nombre</th>
+                                        <th className="px-4 py-2">ID de Convocatoria</th>
+                                        <th className="px-4 py-2">Emisor</th>
+                                        <th className="px-4 py-2">Fechas</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {convocatorias.map((convocatoria) => (
+                                        <tr
+                                            key={convocatoria.id}
+                                            className="bg-[#e6f1fc] hover:bg-[#d2e8fb] cursor-pointer"
+                                            onClick={() => setSelectedConvocatoria(convocatoria)}
+                                        >
+                                            <td className="px-4 py-2">{convocatoria.nombre}</td>
+                                            <td className="px-4 py-2">{convocatoria.id}</td>
+                                            <td className="px-4 py-2">{convocatoria.emisor}</td>
+                                            <td className="px-4 py-2">
+                                                {convocatoria.fechaInicio} – {convocatoria.fechaFin}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
+                    </div>
+
+                    {/* Perfil lateral */}
+                    {selectedConvocatoria && (
+                        <div className="mt-10 bg-white rounded-lg shadow-md p-6 w-full max-w-3xl mx-auto border border-gray-200">
+                            <h3 className="text-xl font-semibold text-[#0A2E5C] mb-4">Detalles de la Convocatoria</h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-gray-700">
+                                <div>
+                                    <strong>Nombre:</strong> {selectedConvocatoria.nombre}
+                                </div>
+                                <div>
+                                    <strong>ID:</strong> {selectedConvocatoria.id}
+                                </div>
+                                <div>
+                                    <strong>Emisor:</strong> {selectedConvocatoria.emisor}
+                                </div>
+                                <div>
+                                    <strong>Fechas:</strong> {selectedConvocatoria.fechaInicio} – {selectedConvocatoria.fechaFin}
+                                </div>
+                                {selectedConvocatoria.anioEdicion && (
+                                    <div>
+                                        <strong>Año de edición:</strong> {selectedConvocatoria.anioEdicion}
+                                    </div>
+                                )}
+                                {selectedConvocatoria.estado && (
+                                    <div>
+                                        <strong>Estado:</strong> {selectedConvocatoria.estado}
+                                    </div>
+                                )}
+                                {selectedConvocatoria.institucionOrganizadora && (
+                                    <div>
+                                        <strong>Institución organizadora:</strong> {selectedConvocatoria.institucionOrganizadora}
+                                    </div>
+                                )}
+                                {selectedConvocatoria.modalidad && (
+                                    <div>
+                                        <strong>Modalidad:</strong> {selectedConvocatoria.modalidad}
+                                    </div>
+                                )}
+                                {selectedConvocatoria.descripcion && (
+                                    <div className="col-span-2">
+                                        <strong>Descripción:</strong> {selectedConvocatoria.descripcion}
+                                    </div>
+                                )}
+                                {(selectedConvocatoria.correoContacto || selectedConvocatoria.telefonoContacto) && (
+                                    <div className="col-span-2 mt-4">
+                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Contacto</h4>
+                                        {selectedConvocatoria.correoContacto && (
+                                            <p>
+                                                <strong>Correo:</strong> {selectedConvocatoria.correoContacto}
+                                            </p>
+                                        )}
+                                        {selectedConvocatoria.telefonoContacto && (
+                                            <p>
+                                                <strong>Teléfono:</strong> {selectedConvocatoria.telefonoContacto}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                    <button
+                        className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded"
+                        onClick={() => {
+                            setNuevaConvocatoria({});
+                            setMensajeError("");
+                            setMostrarModalAgregar(true);
+                        }}
+                    >
+                        Agregar
+                    </button>
+                    {mostrarModalAgregar && (
+                        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+                            <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-lg border border-gray-200">
+                                <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">Agregar Convocatoria</h3>
+
+                                <div className="space-y-3 text-sm">
+                                    <input
+                                        type="text"
+                                        placeholder="Nombre"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.nombre || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, nombre: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Emisor"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.emisor || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, emisor: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Fecha de inicio (ej. 17/Marzo/2024)"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.fechaInicio || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, fechaInicio: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Fecha de fin (ej. 25/Agosto/2024)"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.fechaFin || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, fechaFin: e.target.value })}
+                                    />
+                                    {mensajeError && <p className="text-red-600">{mensajeError}</p>}
+                                </div>
+
+                                <div className="flex justify-end gap-2 mt-4">
+                                    <button
+                                        onClick={() => setMostrarModalAgregar(false)}
+                                        className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        className="px-4 py-2 bg-[#4FA2D4] text-white rounded hover:bg-[#3b90c3]"
+                                        onClick={async () => {
+                                            if (!nuevaConvocatoria.nombre || !nuevaConvocatoria.emisor) {
+                                                setMensajeError("❌ Nombre y Emisor son obligatorios");
+                                                return;
+                                            }
+
+                                            try {
+                                                const res = await fetch("http://localhost:8080/api/convocatorias", {
+                                                    method: "POST",
+                                                    headers: { "Content-Type": "application/json" },
+                                                    body: JSON.stringify(nuevaConvocatoria),
+                                                });
+
+                                                if (res.ok) {
+                                                    setMostrarModalAgregar(false);
+                                                    await fetchConvocatorias();
+                                                } else {
+                                                    setMensajeError("❌ Error al crear convocatoria");
+                                                }
+                                            } catch (err) {
+                                                setMensajeError("❌ Error de red");
+                                            }
+                                        }}
+                                    >
+                                        Guardar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    <button
+                        className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded"
+                        onClick={async () => {
+                            if (!selectedConvocatoria) {
+                                alert("Selecciona una convocatoria primero");
+                                return;
+                            }
+
+                            const confirmar = confirm(`¿Eliminar "${selectedConvocatoria.nombre}"?`);
+                            if (!confirmar) return;
+
+                            try {
+                                const res = await fetch(
+                                    `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}`,
+                                    { method: "DELETE" }
+                                );
+                                if (res.ok) {
+                                    setSelectedConvocatoria(null);
+                                    await fetchConvocatorias();
+                                } else {
+                                    alert("❌ Error al eliminar");
+                                }
+                            } catch (err) {
+                                console.error("❌ Error de red al eliminar", err);
+                            }
+                        }}
+                    >
+                        Eliminar
+                    </button>
+                    <button
+                        className="bg-blue-400 hover:bg-blue-500 text-white px-6 py-2 rounded"
+                        onClick={() => {
+                            if (!selectedConvocatoria) {
+                                alert("Selecciona una convocatoria para modificar");
+                                return;
+                            }
+                            setModoEdicion(true);
+                            setNuevaConvocatoria(selectedConvocatoria);
+                            setMensajeError("");
+                            setMostrarModalAgregar(true);
+                        }}
+                    >
+                        Modificar
+                    </button>
+                    {mostrarModalAgregar && (
+                        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+                            <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-lg border border-gray-200">
+                                <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">
+                                    {modoEdicion ? "Modificar convocatoria" : "Agregar convocatoria"}
+                                </h3>
+
+                                <div className="space-y-3 text-sm">
+                                    <input
+                                        type="text"
+                                        placeholder="Nombre"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.nombre || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, nombre: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Emisor"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.emisor || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, emisor: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Fecha de inicio"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.fechaInicio || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, fechaInicio: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Fecha de fin"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.fechaFin || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, fechaFin: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Modalidad"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.modalidad || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, modalidad: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Estado"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.estado || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, estado: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Año de edición"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.anioEdicion || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, anioEdicion: parseInt(e.target.value) })}
+                                    />
+                                    <textarea
+                                        placeholder="Descripción"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.descripcion || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, descripcion: e.target.value })}
+                                    />
+                                    <input
+                                        type="email"
+                                        placeholder="Correo de contacto"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.correoContacto || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, correoContacto: e.target.value })}
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Teléfono de contacto"
+                                        className="w-full border px-3 py-2 rounded"
+                                        value={nuevaConvocatoria.telefonoContacto || ""}
+                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, telefonoContacto: e.target.value })}
+                                    />
+                                    {mensajeError && <p className="text-red-600">{mensajeError}</p>}
+                                </div>
+
+                                <div className="flex justify-end gap-2 mt-4">
+                                    <button
+                                        onClick={() => {
+                                            setMostrarModalAgregar(false);
+                                            setModoEdicion(false);
+                                        }}
+                                        className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        className="px-4 py-2 bg-[#4FA2D4] text-white rounded hover:bg-[#3b90c3]"
+                                        onClick={async () => {
+                                            if (!nuevaConvocatoria.nombre || !nuevaConvocatoria.emisor) {
+                                                setMensajeError("❌ Nombre y Emisor son obligatorios");
+                                                return;
+                                            }
+
+                                            try {
+                                                const url = modoEdicion
+                                                    ? `http://localhost:8080/api/convocatorias/${nuevaConvocatoria.id}`
+                                                    : "http://localhost:8080/api/convocatorias";
+                                                const method = modoEdicion ? "PUT" : "POST";
+
+                                                const res = await fetch(url, {
+                                                    method,
+                                                    headers: { "Content-Type": "application/json" },
+                                                    body: JSON.stringify(nuevaConvocatoria),
+                                                });
+
+                                                if (res.ok) {
+                                                    setMostrarModalAgregar(false);
+                                                    setModoEdicion(false);
+                                                    setSelectedConvocatoria(null);
+                                                    await fetchConvocatorias();
+                                                } else {
+                                                    const text = await res.text();
+                                                    setMensajeError("❌ " + text);
+                                                }
+                                            } catch (err) {
+                                                setMensajeError("❌ Error de red");
+                                            }
+                                        }}
+                                    >
+                                        {modoEdicion ? "Guardar cambios" : "Crear"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </main>
+        </div>
+    );
+}
