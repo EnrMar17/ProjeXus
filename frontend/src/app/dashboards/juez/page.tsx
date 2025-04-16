@@ -82,7 +82,7 @@ export default function JuezDashboard() {
           </button>
 
           <button
-            onClick={() => handleNavigate("Convocatorias", "/dashboards/juez/proyectos")}
+            onClick={() => handleNavigate("Proyectos", "/dashboards/juez/proyectos")}
             className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyetos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
               }`}
           >
@@ -90,7 +90,7 @@ export default function JuezDashboard() {
           </button>
 
           <button
-            onClick={() => handleNavigate("Convocatorias", "/dashboards/juez/evaluaciones")}
+            onClick={() => handleNavigate("Evaluaciones", "/dashboards/juez/evaluaciones")}
             className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Evaluaciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
               }`}
           >
