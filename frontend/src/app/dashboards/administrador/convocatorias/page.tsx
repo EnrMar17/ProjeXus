@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useRef } from "react";
-import { useState, useEffect } from "react";
-import { jwtDecode } from "jwt-decode";
+import {useRouter} from "next/navigation";
+import {useRef} from "react";
+import {useState, useEffect} from "react";
+import {jwtDecode} from "jwt-decode";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+
 import {
     User,
     Pencil,
@@ -35,8 +38,17 @@ interface Convocatoria {
     institucionOrganizadora?: string;
     correoContacto?: string;
     telefonoContacto?: string;
+    fechaPublicacion?: string;
+    fechaAperturaRegistro?: string;
+    fechaCierreRegistro?: string;
+    fechaInicioFase?: string;
+    fechaCierreFase?: string;
+    fechaInicioEvaluacion?: string;
+    fechaCierreEvaluacion?: string;
+    fechaPublicacionResultados?: string;
+    fechaCierreOficial?: string;
+    archivo?: File;
 }
-
 
 export default function ConcocatoriasPage() {
     const router = useRouter();
@@ -44,10 +56,6 @@ export default function ConcocatoriasPage() {
     const [convocatorias, setConvocatorias] = useState<Convocatoria[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedConvocatoria, setSelectedConvocatoria] = useState<Convocatoria | null>(null);
-    const [mostrarModal, setMostrarModal] = useState(false);
-    const [nuevaContrasena, setNuevaContrasena] = useState("");
-    const [confirmarContrasena, setConfirmarContrasena] = useState("");
-    const [mensaje, setMensaje] = useState("");
     const [search, setSearch] = useState("");
     const [ordenAsc, setOrdenAsc] = useState(true);
     const [filtros, setFiltros] = useState({
@@ -59,14 +67,32 @@ export default function ConcocatoriasPage() {
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const profileRef = useRef<HTMLDivElement>(null);
     const [user, setUser] = useState<UsuarioInfo | null>(null);
-    const [showUserMenu, setShowUserMenu] = useState(false);
     const [activeTab, setActiveTab] = useState("Convocatorias");
     const [mostrarModalAgregar, setMostrarModalAgregar] = useState(false);
     const [nuevaConvocatoria, setNuevaConvocatoria] = useState<Partial<Convocatoria>>({});
     const [mensajeError, setMensajeError] = useState("");
     const [modoEdicion, setModoEdicion] = useState(false);
+    const [fechaInicio, setFechaInicio] = useState<Date | null>(null);
+    const [fechaFin, setFechaFin] = useState<Date | null>(null);
+    const [fechaPublicacion, setFechaPublicacion] = useState<Date | null>(null);
+    const [fechaAperturaRegistro, setFechaAperturaRegistro] = useState<Date | null>(null);
+    const [fechaCierreRegistro, setFechaCierreRegistro] = useState<Date | null>(null);
+    const [fechaInicioFase, setFechaInicioFase] = useState<Date | null>(null);
+    const [fechaCierreFase, setFechaCierreFase] = useState<Date | null>(null);
+    const [fechaInicioEvaluacion, setFechaInicioEvaluacion] = useState<Date | null>(null);
+    const [fechaCierreEvaluacion, setFechaCierreEvaluacion] = useState<Date | null>(null);
+    const [fechaPublicacionResultados, setFechaPublicacionResultados] = useState<Date | null>(null);
+    const [fechaCierreOficial, setFechaCierreOficial] = useState<Date | null>(null);
+    const [archivoPDF, setArchivoPDF] = useState<File | null>(null);
+    const [vistaPreviaPDF, setVistaPreviaPDF] = useState<string | null>(null);
 
-
+    const validarFechas = () => {
+        if (fechaInicio && fechaFin && fechaFin < fechaInicio) {
+            setMensajeError("❌ La fecha de fin no puede ser anterior a la fecha de inicio.");
+            return false;
+        }
+        return true;
+    };
 
     const logout = () => {
         localStorage.removeItem("token");
@@ -114,21 +140,17 @@ export default function ConcocatoriasPage() {
 
     const convocatoriasFiltradas = convocatorias
     .filter((conv) => {
-      const matchBusqueda =
-        conv.nombre.toLowerCase().includes(search.toLowerCase()) ||
-        conv.emisor.toLowerCase().includes(search.toLowerCase());
-      const matchModalidad = filtros.modalidad
-        ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
-        : true;
-      const matchEstado = filtros.estado
-        ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase())
-        : true;
-      const matchAnio = filtros.anioEdicion
-        ? conv.anioEdicion === parseInt(filtros.anioEdicion)
-        : true;
-      return matchBusqueda && matchModalidad && matchEstado && matchAnio;
+        const matchBusqueda =
+            conv.nombre.toLowerCase().includes(search.toLowerCase()) ||
+            conv.emisor.toLowerCase().includes(search.toLowerCase());
+        const matchModalidad = filtros.modalidad
+            ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
+            : true;
+        const matchEstado = filtros.estado ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase()) : true;
+        const matchAnio = filtros.anioEdicion ? conv.anioEdicion === parseInt(filtros.anioEdicion) : true;
+        return matchBusqueda && matchModalidad && matchEstado && matchAnio;
     })
-    .sort((a, b) => ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre));
+    .sort((a, b) => (ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre)));
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -279,7 +301,7 @@ export default function ConcocatoriasPage() {
                                 type="text"
                                 className="border px-3 py-1 rounded w-full"
                                 value={filtros.modalidad}
-                                onChange={(e) => setFiltros({ ...filtros, modalidad: e.target.value })}
+                                onChange={(e) => setFiltros({...filtros, modalidad: e.target.value})}
                             />
                         </div>
                         <div className="mb-4">
@@ -288,7 +310,7 @@ export default function ConcocatoriasPage() {
                                 type="text"
                                 className="border px-3 py-1 rounded w-full"
                                 value={filtros.estado}
-                                onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}
+                                onChange={(e) => setFiltros({...filtros, estado: e.target.value})}
                             />
                         </div>
                         <div className="mb-4">
@@ -297,12 +319,12 @@ export default function ConcocatoriasPage() {
                                 type="number"
                                 className="border px-3 py-1 rounded w-full"
                                 value={filtros.anioEdicion}
-                                onChange={(e) => setFiltros({ ...filtros, anioEdicion: e.target.value })}
+                                onChange={(e) => setFiltros({...filtros, anioEdicion: e.target.value})}
                             />
                         </div>
                         <div className="flex justify-end">
                             <button
-                                onClick={() => setFiltros({ modalidad: "", estado: "", anioEdicion: "" })}
+                                onClick={() => setFiltros({modalidad: "", estado: "", anioEdicion: ""})}
                                 className="text-sm text-[#4FA2D4] hover:underline"
                             >
                                 Limpiar filtros
@@ -362,7 +384,8 @@ export default function ConcocatoriasPage() {
                                     <strong>Emisor:</strong> {selectedConvocatoria.emisor}
                                 </div>
                                 <div>
-                                    <strong>Fechas:</strong> {selectedConvocatoria.fechaInicio} – {selectedConvocatoria.fechaFin}
+                                    <strong>Fechas:</strong> {selectedConvocatoria.fechaInicio} –{" "}
+                                    {selectedConvocatoria.fechaFin}
                                 </div>
                                 {selectedConvocatoria.anioEdicion && (
                                     <div>
@@ -376,7 +399,8 @@ export default function ConcocatoriasPage() {
                                 )}
                                 {selectedConvocatoria.institucionOrganizadora && (
                                     <div>
-                                        <strong>Institución organizadora:</strong> {selectedConvocatoria.institucionOrganizadora}
+                                        <strong>Institución organizadora:</strong>{" "}
+                                        {selectedConvocatoria.institucionOrganizadora}
                                     </div>
                                 )}
                                 {selectedConvocatoria.modalidad && (
@@ -404,6 +428,95 @@ export default function ConcocatoriasPage() {
                                         )}
                                     </div>
                                 )}
+                                {(selectedConvocatoria.fechaPublicacion ||
+                                    selectedConvocatoria.fechaAperturaRegistro ||
+                                    selectedConvocatoria.fechaCierreRegistro ||
+                                    selectedConvocatoria.fechaInicioFase ||
+                                    selectedConvocatoria.fechaCierreFase ||
+                                    selectedConvocatoria.fechaInicioEvaluacion ||
+                                    selectedConvocatoria.fechaCierreEvaluacion ||
+                                    selectedConvocatoria.fechaPublicacionResultados ||
+                                    selectedConvocatoria.fechaCierreOficial) && (
+                                    <div className="col-span-2 mt-4">
+                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Fechas Adicionales</h4>
+                                        <ul className="text-sm space-y-1 text-gray-700">
+                                            {selectedConvocatoria.fechaPublicacion && (
+                                                <li>
+                                                    <strong>Publicación:</strong>{" "}
+                                                    {selectedConvocatoria.fechaPublicacion}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.fechaAperturaRegistro && (
+                                                <li>
+                                                    <strong>Apertura del Registro:</strong>{" "}
+                                                    {selectedConvocatoria.fechaAperturaRegistro}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.fechaCierreRegistro && (
+                                                <li>
+                                                    <strong>Cierre del Registro:</strong>{" "}
+                                                    {selectedConvocatoria.fechaCierreRegistro}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.fechaInicioFase && (
+                                                <li>
+                                                    <strong>Inicio de Fase:</strong>{" "}
+                                                    {selectedConvocatoria.fechaInicioFase}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.fechaCierreFase && (
+                                                <li>
+                                                    <strong>Cierre de Fase:</strong>{" "}
+                                                    {selectedConvocatoria.fechaCierreFase}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.fechaInicioEvaluacion && (
+                                                <li>
+                                                    <strong>Inicio de Evaluación:</strong>{" "}
+                                                    {selectedConvocatoria.fechaInicioEvaluacion}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.fechaCierreEvaluacion && (
+                                                <li>
+                                                    <strong>Cierre de Evaluación:</strong>{" "}
+                                                    {selectedConvocatoria.fechaCierreEvaluacion}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.fechaPublicacionResultados && (
+                                                <li>
+                                                    <strong>Publicación de Resultados:</strong>{" "}
+                                                    {selectedConvocatoria.fechaPublicacionResultados}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.fechaCierreOficial && (
+                                                <li>
+                                                    <strong>Cierre Oficial:</strong>{" "}
+                                                    {selectedConvocatoria.fechaCierreOficial}
+                                                </li>
+                                            )}
+                                            {selectedConvocatoria.archivoPdfUrl && (
+                                                <div className="col-span-2 mt-4">
+                                                    <h4 className="font-semibold text-[#0A2E5C] mb-2">Archivo PDF</h4>
+                                                    <iframe
+                                                        src={selectedConvocatoria.archivoPdfUrl}
+                                                        title="PDF de convocatoria"
+                                                        width="100%"
+                                                        height="400px"
+                                                        className="border rounded"
+                                                    />
+                                                    <a
+                                                        href={selectedConvocatoria.archivoPdfUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-blue-500 underline mt-2 block"
+                                                    >
+                                                        Descargar PDF
+                                                    </a>
+                                                </div>
+                                            )}
+                                        </ul>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}
@@ -412,51 +525,287 @@ export default function ConcocatoriasPage() {
                         onClick={() => {
                             setNuevaConvocatoria({});
                             setMensajeError("");
+                            setFechaInicio(null);
+                            setFechaFin(null);
+                            setModoEdicion(false);
                             setMostrarModalAgregar(true);
+                            setFechaPublicacion(null);
+                            setFechaAperturaRegistro(null);
+                            setFechaCierreRegistro(null);
+                            setFechaInicioFase(null);
+                            setFechaCierreFase(null);
+                            setFechaInicioEvaluacion(null);
+                            setFechaCierreEvaluacion(null);
+                            setFechaPublicacionResultados(null);
+                            setFechaCierreOficial(null);
+                            setVistaPreviaPDF(null);
+                            setArchivoPDF(null);
                         }}
                     >
                         Agregar
                     </button>
                     {mostrarModalAgregar && (
                         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-                            <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-lg border border-gray-200">
-                                <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">Agregar Convocatoria</h3>
-
-                                <div className="space-y-3 text-sm">
+                            <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-3xl border border-gray-200 overflow-y-auto max-h-[90vh]">
+                                <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">
+                                    {modoEdicion ? "Modificar Convocatoria" : "Agregar Convocatoria"}
+                                </h3>
+                                <div className="grid grid-cols-2 gap-4 text-sm">
                                     <input
                                         type="text"
                                         placeholder="Nombre"
-                                        className="w-full border px-3 py-2 rounded"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
                                         value={nuevaConvocatoria.nombre || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, nombre: e.target.value })}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({...nuevaConvocatoria, nombre: e.target.value})
+                                        }
                                     />
                                     <input
                                         type="text"
                                         placeholder="Emisor"
-                                        className="w-full border px-3 py-2 rounded"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
                                         value={nuevaConvocatoria.emisor || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, emisor: e.target.value })}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({...nuevaConvocatoria, emisor: e.target.value})
+                                        }
+                                    />
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">Fecha de Inicio</label>
+                                        <DatePicker
+                                            selected={fechaInicio || null}
+                                            onChange={(date) => setFechaInicio(date)}
+                                            className="w-full border px-3 py-2 rounded"
+                                            placeholderText="dd/mm/aaaa"
+                                            dateFormat="dd/MM/yyyy"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">Fecha de Fin</label>
+                                        <DatePicker
+                                            selected={fechaFin || null}
+                                            onChange={(date) => setFechaFin(date)}
+                                            className="w-full border px-3 py-2 rounded"
+                                            placeholderText="dd/mm/aaaa"
+                                            dateFormat="dd/MM/yyyy"
+                                        />
+                                    </div>
+                                    <input
+                                        type="text"
+                                        placeholder="Modalidad"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={nuevaConvocatoria.modalidad || ""}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({...nuevaConvocatoria, modalidad: e.target.value})
+                                        }
                                     />
                                     <input
                                         type="text"
-                                        placeholder="Fecha de inicio (ej. 17/Marzo/2024)"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.fechaInicio || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, fechaInicio: e.target.value })}
+                                        placeholder="Estado"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={nuevaConvocatoria.estado || ""}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({...nuevaConvocatoria, estado: e.target.value})
+                                        }
+                                    />
+                                    <input
+                                        type="number"
+                                        placeholder="Año de edición"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={nuevaConvocatoria.anioEdicion || ""}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({
+                                                ...nuevaConvocatoria,
+                                                anioEdicion: parseInt(e.target.value),
+                                            })
+                                        }
+                                    />
+                                    <textarea
+                                        placeholder="Descripción"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={nuevaConvocatoria.descripcion || ""}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({...nuevaConvocatoria, descripcion: e.target.value})
+                                        }
+                                    />
+                                    <input
+                                        type="email"
+                                        placeholder="Correo de contacto"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={nuevaConvocatoria.correoContacto || ""}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({...nuevaConvocatoria, correoContacto: e.target.value})
+                                        }
                                     />
                                     <input
                                         type="text"
-                                        placeholder="Fecha de fin (ej. 25/Agosto/2024)"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.fechaFin || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, fechaFin: e.target.value })}
+                                        placeholder="Teléfono de contacto"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={nuevaConvocatoria.telefonoContacto || ""}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({
+                                                ...nuevaConvocatoria,
+                                                telefonoContacto: e.target.value,
+                                            })
+                                        }
                                     />
-                                    {mensajeError && <p className="text-red-600">{mensajeError}</p>}
+                                </div>
+                                <h4 className="text-sm font-semibold text-[#0A2E5C] col-span-2 mt-4">
+                                    Fechas Adicionales
+                                </h4>
+
+                                <div className="grid grid-cols-2 gap-4 col-span-2 mt-2">
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">Fecha de Publicación</label>
+                                        <DatePicker
+                                            selected={fechaPublicacion}
+                                            onChange={setFechaPublicacion}
+                                            className="w-full border px-3 py-2 rounded"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaInicio || new Date()}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">
+                                            Fecha de Apertura del Registro
+                                        </label>
+                                        <DatePicker
+                                            selected={fechaAperturaRegistro}
+                                            onChange={setFechaAperturaRegistro}
+                                            className="w-full border px-3 py-2 rounded"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaInicio || new Date()}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">
+                                            Fecha de Cierre del Registro
+                                        </label>
+                                        <DatePicker
+                                            selected={fechaCierreRegistro}
+                                            onChange={setFechaCierreRegistro}
+                                            className="w-full border px-3 py-2 rounded"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaAperturaRegistro || new Date()}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">
+                                            Fecha de Inicio de Fase
+                                        </label>
+                                        <DatePicker
+                                            selected={fechaInicioFase}
+                                            onChange={setFechaInicioFase}
+                                            className="w-full border px-3 py-2 rounded"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaInicio || new Date()}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">
+                                            Fecha de Cierre de Fase
+                                        </label>
+                                        <DatePicker
+                                            selected={fechaCierreFase}
+                                            onChange={setFechaCierreFase}
+                                            className="w-full border px-3 py-2 rounded"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaInicioFase || new Date()}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">
+                                            Fecha de Inicio de Evaluación
+                                        </label>
+                                        <DatePicker
+                                            selected={fechaInicioEvaluacion}
+                                            onChange={setFechaInicioEvaluacion}
+                                            className="w-full border px-3 py-2 rounded"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaInicio || new Date()}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">
+                                            Fecha de Cierre de Evaluación
+                                        </label>
+                                        <DatePicker
+                                            selected={fechaCierreEvaluacion}
+                                            onChange={setFechaCierreEvaluacion}
+                                            className="w-full border px-3 py-2 rounded"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaInicioEvaluacion || new Date()}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs text-gray-500 mb-1">
+                                            Fecha de Publicación de Resultados
+                                        </label>
+                                        <DatePicker
+                                            selected={fechaPublicacionResultados}
+                                            onChange={setFechaPublicacionResultados}
+                                            className="w-full border px-3 py-2 rounded"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaInicio || new Date()}
+                                        />
+                                    </div>
+                                    <div className="col-span-2">
+                                        <label className="block text-xs text-gray-500 mb-1">
+                                            Fecha de Cierre Oficial
+                                        </label>
+                                        <DatePicker
+                                            selected={fechaCierreOficial}
+                                            onChange={setFechaCierreOficial}
+                                            className="w-full border px-3 py-2 rounded w-full"
+                                            dateFormat="dd/MM/yyyy"
+                                            placeholderText="dd/mm/aaaa"
+                                            minDate={fechaPublicacion || new Date()}
+                                        />
+                                    </div>
+                                </div>
+                                <div className="col-span-2 mt-4">
+                                    <label className="block text-sm text-gray-600 font-medium mb-1">
+                                        Archivo PDF de la Convocatoria
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept="application/pdf"
+                                        className="w-full border px-3 py-2 rounded"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                setArchivoPDF(file);
+                                                setVistaPreviaPDF(URL.createObjectURL(file));
+                                            }
+                                        }}
+                                    />
+                                    {vistaPreviaPDF && (
+                                        <div className="mt-2">
+                                            <embed
+                                                src={vistaPreviaPDF}
+                                                type="application/pdf"
+                                                width="100%"
+                                                height="400px"
+                                                className="rounded border"
+                                            />
+                                        </div>
+                                    )}
                                 </div>
 
-                                <div className="flex justify-end gap-2 mt-4">
+                                {mensajeError && <p className="text-red-600 text-sm mt-2">{mensajeError}</p>}
+                                <div className="flex justify-end gap-2 mt-6">
                                     <button
-                                        onClick={() => setMostrarModalAgregar(false)}
+                                        onClick={() => {
+                                            setMostrarModalAgregar(false);
+                                            setModoEdicion(false);
+                                        }}
                                         className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
                                     >
                                         Cancelar
@@ -469,25 +818,85 @@ export default function ConcocatoriasPage() {
                                                 return;
                                             }
 
+                                            if (!fechaInicio || !fechaFin) {
+                                                setMensajeError("❌ Las fechas son obligatorias");
+                                                return;
+                                            }
+
+                                            if (!validarFechas()) return;
+
                                             try {
-                                                const res = await fetch("http://localhost:8080/api/convocatorias", {
-                                                    method: "POST",
-                                                    headers: { "Content-Type": "application/json" },
-                                                    body: JSON.stringify(nuevaConvocatoria),
+                                                const formData = new FormData();
+
+                                                const bodyToSend = {
+                                                    ...nuevaConvocatoria,
+                                                    fechaInicio: fechaInicio.toISOString().split("T")[0],
+                                                    fechaFin: fechaFin.toISOString().split("T")[0],
+                                                    fechaPublicacion: fechaPublicacion?.toISOString().split("T")[0],
+                                                    fechaAperturaRegistro: fechaAperturaRegistro
+                                                    ?.toISOString()
+                                                    .split("T")[0],
+                                                    fechaCierreRegistro: fechaCierreRegistro
+                                                    ?.toISOString()
+                                                    .split("T")[0],
+                                                    fechaInicioFase: fechaInicioFase?.toISOString().split("T")[0],
+                                                    fechaCierreFase: fechaCierreFase?.toISOString().split("T")[0],
+                                                    fechaInicioEvaluacion: fechaInicioEvaluacion
+                                                    ?.toISOString()
+                                                    .split("T")[0],
+                                                    fechaCierreEvaluacion: fechaCierreEvaluacion
+                                                    ?.toISOString()
+                                                    .split("T")[0],
+                                                    fechaPublicacionResultados: fechaPublicacionResultados
+                                                    ?.toISOString()
+                                                    .split("T")[0],
+                                                    fechaCierreOficial: fechaCierreOficial?.toISOString().split("T")[0],
+                                                };
+
+                                                formData.append(
+                                                    "datos",
+                                                    new Blob([JSON.stringify(bodyToSend)], {
+                                                        type: "application/json",
+                                                    })
+                                                );
+
+                                                if (archivoPDF) {
+                                                    formData.append("archivo", archivoPDF);
+                                                }
+
+                                                const url = modoEdicion
+                                                    ? `http://localhost:8080/api/convocatorias/${nuevaConvocatoria.id}`
+                                                    : "http://localhost:8080/api/convocatorias";
+
+                                                const method = modoEdicion ? "PUT" : "POST";
+
+                                                const res = await fetch(url, {
+                                                    method,
+                                                    body: formData,
                                                 });
 
                                                 if (res.ok) {
                                                     setMostrarModalAgregar(false);
+                                                    setModoEdicion(false);
+                                                    setSelectedConvocatoria(null);
+                                                    setArchivoPDF(null);
+                                                    setMensajeError("");
                                                     await fetchConvocatorias();
+                                                    alert(
+                                                        modoEdicion
+                                                            ? "✅ Convocatoria actualizada"
+                                                            : "✅ Convocatoria creada"
+                                                    );
                                                 } else {
-                                                    setMensajeError("❌ Error al crear convocatoria");
+                                                    const text = await res.text();
+                                                    setMensajeError("❌ " + text);
                                                 }
                                             } catch (err) {
                                                 setMensajeError("❌ Error de red");
                                             }
                                         }}
                                     >
-                                        Guardar
+                                        {modoEdicion ? "Guardar cambios" : "Crear"}
                                     </button>
                                 </div>
                             </div>
@@ -507,7 +916,7 @@ export default function ConcocatoriasPage() {
                             try {
                                 const res = await fetch(
                                     `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}`,
-                                    { method: "DELETE" }
+                                    {method: "DELETE"}
                                 );
                                 if (res.ok) {
                                     setSelectedConvocatoria(null);
@@ -529,144 +938,49 @@ export default function ConcocatoriasPage() {
                                 alert("Selecciona una convocatoria para modificar");
                                 return;
                             }
+
                             setModoEdicion(true);
-                            setNuevaConvocatoria(selectedConvocatoria);
+                            setNuevaConvocatoria({
+                                ...selectedConvocatoria,
+                                archivoPdfUrl: selectedConvocatoria.archivoPdfUrl, // opcional para vista previa
+                            });
+                            if (selectedConvocatoria.archivoPdfUrl) {
+                                setVistaPreviaPDF(selectedConvocatoria.archivoPdfUrl);
+                            }
+
+                            setArchivoPDF(null); // limpia archivo anterior
                             setMensajeError("");
                             setMostrarModalAgregar(true);
+
+                            // Fechas principales
+                            //setFechaInicio(new Date(selectedConvocatoria.fechaInicio));
+                            //setFechaFin(new Date(selectedConvocatoria.fechaFin));
+
+                            // Fechas adicionales (verificadas con condicional)
+                            if (selectedConvocatoria.fechaPublicacion)
+                                setFechaPublicacion(new Date(selectedConvocatoria.fechaPublicacion));
+                            if (selectedConvocatoria.fechaAperturaRegistro)
+                                setFechaAperturaRegistro(new Date(selectedConvocatoria.fechaAperturaRegistro));
+                            if (selectedConvocatoria.fechaCierreRegistro)
+                                setFechaCierreRegistro(new Date(selectedConvocatoria.fechaCierreRegistro));
+                            if (selectedConvocatoria.fechaInicioFase)
+                                setFechaInicioFase(new Date(selectedConvocatoria.fechaInicioFase));
+                            if (selectedConvocatoria.fechaCierreFase)
+                                setFechaCierreFase(new Date(selectedConvocatoria.fechaCierreFase));
+                            if (selectedConvocatoria.fechaInicioEvaluacion)
+                                setFechaInicioEvaluacion(new Date(selectedConvocatoria.fechaInicioEvaluacion));
+                            if (selectedConvocatoria.fechaCierreEvaluacion)
+                                setFechaCierreEvaluacion(new Date(selectedConvocatoria.fechaCierreEvaluacion));
+                            if (selectedConvocatoria.fechaPublicacionResultados)
+                                setFechaPublicacionResultados(
+                                    new Date(selectedConvocatoria.fechaPublicacionResultados)
+                                );
+                            if (selectedConvocatoria.fechaCierreOficial)
+                                setFechaCierreOficial(new Date(selectedConvocatoria.fechaCierreOficial));
                         }}
                     >
                         Modificar
                     </button>
-                    {mostrarModalAgregar && (
-                        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-                            <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-lg border border-gray-200">
-                                <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">
-                                    {modoEdicion ? "Modificar convocatoria" : "Agregar convocatoria"}
-                                </h3>
-
-                                <div className="space-y-3 text-sm">
-                                    <input
-                                        type="text"
-                                        placeholder="Nombre"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.nombre || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, nombre: e.target.value })}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Emisor"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.emisor || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, emisor: e.target.value })}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Fecha de inicio"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.fechaInicio || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, fechaInicio: e.target.value })}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Fecha de fin"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.fechaFin || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, fechaFin: e.target.value })}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Modalidad"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.modalidad || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, modalidad: e.target.value })}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Estado"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.estado || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, estado: e.target.value })}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Año de edición"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.anioEdicion || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, anioEdicion: parseInt(e.target.value) })}
-                                    />
-                                    <textarea
-                                        placeholder="Descripción"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.descripcion || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, descripcion: e.target.value })}
-                                    />
-                                    <input
-                                        type="email"
-                                        placeholder="Correo de contacto"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.correoContacto || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, correoContacto: e.target.value })}
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Teléfono de contacto"
-                                        className="w-full border px-3 py-2 rounded"
-                                        value={nuevaConvocatoria.telefonoContacto || ""}
-                                        onChange={(e) => setNuevaConvocatoria({ ...nuevaConvocatoria, telefonoContacto: e.target.value })}
-                                    />
-                                    {mensajeError && <p className="text-red-600">{mensajeError}</p>}
-                                </div>
-
-                                <div className="flex justify-end gap-2 mt-4">
-                                    <button
-                                        onClick={() => {
-                                            setMostrarModalAgregar(false);
-                                            setModoEdicion(false);
-                                        }}
-                                        className="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button
-                                        className="px-4 py-2 bg-[#4FA2D4] text-white rounded hover:bg-[#3b90c3]"
-                                        onClick={async () => {
-                                            if (!nuevaConvocatoria.nombre || !nuevaConvocatoria.emisor) {
-                                                setMensajeError("❌ Nombre y Emisor son obligatorios");
-                                                return;
-                                            }
-
-                                            try {
-                                                const url = modoEdicion
-                                                    ? `http://localhost:8080/api/convocatorias/${nuevaConvocatoria.id}`
-                                                    : "http://localhost:8080/api/convocatorias";
-                                                const method = modoEdicion ? "PUT" : "POST";
-
-                                                const res = await fetch(url, {
-                                                    method,
-                                                    headers: { "Content-Type": "application/json" },
-                                                    body: JSON.stringify(nuevaConvocatoria),
-                                                });
-
-                                                if (res.ok) {
-                                                    setMostrarModalAgregar(false);
-                                                    setModoEdicion(false);
-                                                    setSelectedConvocatoria(null);
-                                                    await fetchConvocatorias();
-                                                } else {
-                                                    const text = await res.text();
-                                                    setMensajeError("❌ " + text);
-                                                }
-                                            } catch (err) {
-                                                setMensajeError("❌ Error de red");
-                                            }
-                                        }}
-                                    >
-                                        {modoEdicion ? "Guardar cambios" : "Crear"}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
                 </div>
             </main>
         </div>
