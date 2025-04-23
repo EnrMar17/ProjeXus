@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import {useRouter} from "next/navigation";
-import {useRef} from "react";
-import {useState, useEffect} from "react";
-import {jwtDecode} from "jwt-decode";
+import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { useState, useEffect } from "react";
+import { jwtDecode } from "jwt-decode";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
@@ -138,19 +138,28 @@ export default function ConcocatoriasPage() {
         router.push(path);
     };
 
-    const convocatoriasFiltradas = convocatorias
+const convocatoriasFiltradas = convocatorias
     .filter((conv) => {
         const matchBusqueda =
             conv.nombre.toLowerCase().includes(search.toLowerCase()) ||
             conv.emisor.toLowerCase().includes(search.toLowerCase());
+
         const matchModalidad = filtros.modalidad
             ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
             : true;
-        const matchEstado = filtros.estado ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase()) : true;
-        const matchAnio = filtros.anioEdicion ? conv.anioEdicion === parseInt(filtros.anioEdicion) : true;
+
+        const matchEstado = filtros.estado
+            ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase())
+            : true;
+
+        const matchAnio = filtros.anioEdicion
+            ? conv.anioEdicion === parseInt(filtros.anioEdicion)
+            : true;
+
         return matchBusqueda && matchModalidad && matchEstado && matchAnio;
     })
     .sort((a, b) => (ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre)));
+
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -163,63 +172,56 @@ export default function ConcocatoriasPage() {
                 <nav className="flex flex-col space-y-2">
                     <button
                         onClick={() => handleNavigate("Inicio", "/dashboards/administrador")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Home size={18} /> Inicio
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Users2 size={18} /> Jueces
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <FileText size={18} /> Proyectos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Users2 size={18} /> Equipos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Settings size={18} /> Convocatorias
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <BarChart2 size={18} /> Estadísticas
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <UserCircle size={18} /> Usuarios
                     </button>
@@ -428,7 +430,9 @@ export default function ConcocatoriasPage() {
                                         )}
                                     </div>
                                 )}
-                                {(selectedConvocatoria.fechaPublicacion ||
+
+                                {(
+                                    selectedConvocatoria.fechaPublicacion ||
                                     selectedConvocatoria.fechaAperturaRegistro ||
                                     selectedConvocatoria.fechaCierreRegistro ||
                                     selectedConvocatoria.fechaInicioFase ||
@@ -436,6 +440,7 @@ export default function ConcocatoriasPage() {
                                     selectedConvocatoria.fechaInicioEvaluacion ||
                                     selectedConvocatoria.fechaCierreEvaluacion ||
                                     selectedConvocatoria.fechaPublicacionResultados ||
+
                                     selectedConvocatoria.fechaCierreOficial) && (
                                     <div className="col-span-2 mt-4">
                                         <h4 className="font-semibold text-[#0A2E5C] mb-2">Fechas Adicionales</h4>
@@ -517,6 +522,7 @@ export default function ConcocatoriasPage() {
                                         </ul>
                                     </div>
                                 )}
+
                             </div>
                         </div>
                     )}
