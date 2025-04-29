@@ -29,8 +29,6 @@ interface Convocatoria {
     id: number;
     nombre: string;
     emisor: string;
-    fechaInicio: string;
-    fechaFin: string;
     descripcion?: string;
     modalidad?: string;
     anioEdicion?: number;
@@ -51,8 +49,22 @@ interface Convocatoria {
 }
 
 export default function ConcocatoriasPage() {
-    const router = useRouter();
-
+   
+    const calcularEstadoConvocatoria = (conv: Convocatoria): string => {
+        if (!conv.fechaPublicacion || !conv.fechaCierreOficial) return "Sin estado";
+    
+        const hoy = new Date();
+        const inicio = new Date(conv.fechaPublicacion);
+        const cierre = new Date(conv.fechaCierreOficial);
+    
+        if (hoy >= inicio && hoy <= cierre) {
+            return "Abierta";
+        } else {
+            return "Cerrada";
+        }
+    };
+    
+    
     const [convocatorias, setConvocatorias] = useState<Convocatoria[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedConvocatoria, setSelectedConvocatoria] = useState<Convocatoria | null>(null);
@@ -72,8 +84,6 @@ export default function ConcocatoriasPage() {
     const [nuevaConvocatoria, setNuevaConvocatoria] = useState<Partial<Convocatoria>>({});
     const [mensajeError, setMensajeError] = useState("");
     const [modoEdicion, setModoEdicion] = useState(false);
-    const [fechaInicio, setFechaInicio] = useState<Date | null>(null);
-    const [fechaFin, setFechaFin] = useState<Date | null>(null);
     const [fechaPublicacion, setFechaPublicacion] = useState<Date | null>(null);
     const [fechaAperturaRegistro, setFechaAperturaRegistro] = useState<Date | null>(null);
     const [fechaCierreRegistro, setFechaCierreRegistro] = useState<Date | null>(null);
@@ -87,7 +97,7 @@ export default function ConcocatoriasPage() {
     const [vistaPreviaPDF, setVistaPreviaPDF] = useState<string | null>(null);
 
     const validarFechas = () => {
-        if (fechaInicio && fechaFin && fechaFin < fechaInicio) {
+        if (fechaPublicacion && fechaCierreOficial && fechaCierreOficial < fechaPublicacion) {
             setMensajeError("❌ La fecha de fin no puede ser anterior a la fecha de inicio.");
             return false;
         }
@@ -103,14 +113,18 @@ export default function ConcocatoriasPage() {
         try {
             const res = await fetch("http://localhost:8080/api/convocatorias");
             const data = await res.json();
-            setConvocatorias(data);
+    
+            const dataConEstado = data.map((conv: Convocatoria) => ({
+                ...conv,
+                estado: calcularEstadoConvocatoria(conv),
+            }));
+            setConvocatorias(dataConEstado);
         } catch (err) {
             console.error("❌ Error al obtener convocatorias:", err);
         } finally {
             setLoading(false);
         }
-    };
-
+    };    
     useEffect(() => {
         fetchConvocatorias();
         const token = localStorage.getItem("token");
@@ -136,9 +150,8 @@ export default function ConcocatoriasPage() {
     const handleNavigate = (tab: string, path: string) => {
         setActiveTab(tab);
         router.push(path);
-    };
-
-const convocatoriasFiltradas = convocatorias
+    };    
+    const convocatoriasFiltradas = convocatorias
     .filter((conv) => {
         const matchBusqueda =
             conv.nombre.toLowerCase().includes(search.toLowerCase()) ||
@@ -154,8 +167,7 @@ const convocatoriasFiltradas = convocatorias
 
         const matchAnio = filtros.anioEdicion
             ? conv.anioEdicion === parseInt(filtros.anioEdicion)
-            : true;
-
+            : true;           
         return matchBusqueda && matchModalidad && matchEstado && matchAnio;
     })
     .sort((a, b) => (ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre)));
@@ -352,7 +364,7 @@ const convocatoriasFiltradas = convocatorias
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {convocatorias.map((convocatoria) => (
+                                    {convocatoriasFiltradas.map((convocatoria) => (
                                         <tr
                                             key={convocatoria.id}
                                             className="bg-[#e6f1fc] hover:bg-[#d2e8fb] cursor-pointer"
@@ -362,7 +374,7 @@ const convocatoriasFiltradas = convocatorias
                                             <td className="px-4 py-2">{convocatoria.id}</td>
                                             <td className="px-4 py-2">{convocatoria.emisor}</td>
                                             <td className="px-4 py-2">
-                                                {convocatoria.fechaInicio} – {convocatoria.fechaFin}
+                                                {convocatoria.fechaPublicacion} – {convocatoria.fechaCierreOficial}
                                             </td>
                                         </tr>
                                     ))}
@@ -386,19 +398,17 @@ const convocatoriasFiltradas = convocatorias
                                     <strong>Emisor:</strong> {selectedConvocatoria.emisor}
                                 </div>
                                 <div>
-                                    <strong>Fechas:</strong> {selectedConvocatoria.fechaInicio} –{" "}
-                                    {selectedConvocatoria.fechaFin}
+                                    <strong>Fechas:</strong> {selectedConvocatoria.fechaPublicacion} –{" "}
+                                    {selectedConvocatoria.fechaCierreOficial}
                                 </div>
                                 {selectedConvocatoria.anioEdicion && (
                                     <div>
                                         <strong>Año de edición:</strong> {selectedConvocatoria.anioEdicion}
                                     </div>
                                 )}
-                                {selectedConvocatoria.estado && (
-                                    <div>
-                                        <strong>Estado:</strong> {selectedConvocatoria.estado}
-                                    </div>
-                                )}
+                                <div>
+                                <strong>Estado:</strong> {calcularEstadoConvocatoria(selectedConvocatoria)}
+                                </div>
                                 {selectedConvocatoria.institucionOrganizadora && (
                                     <div>
                                         <strong>Institución organizadora:</strong>{" "}
@@ -526,30 +536,6 @@ const convocatoriasFiltradas = convocatorias
                             </div>
                         </div>
                     )}
-                    <button
-                        className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded"
-                        onClick={() => {
-                            setNuevaConvocatoria({});
-                            setMensajeError("");
-                            setFechaInicio(null);
-                            setFechaFin(null);
-                            setModoEdicion(false);
-                            setMostrarModalAgregar(true);
-                            setFechaPublicacion(null);
-                            setFechaAperturaRegistro(null);
-                            setFechaCierreRegistro(null);
-                            setFechaInicioFase(null);
-                            setFechaCierreFase(null);
-                            setFechaInicioEvaluacion(null);
-                            setFechaCierreEvaluacion(null);
-                            setFechaPublicacionResultados(null);
-                            setFechaCierreOficial(null);
-                            setVistaPreviaPDF(null);
-                            setArchivoPDF(null);
-                        }}
-                    >
-                        Agregar
-                    </button>
                     {mostrarModalAgregar && (
                         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
                             <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-3xl border border-gray-200 overflow-y-auto max-h-[90vh]">
@@ -575,26 +561,6 @@ const convocatoriasFiltradas = convocatorias
                                             setNuevaConvocatoria({...nuevaConvocatoria, emisor: e.target.value})
                                         }
                                     />
-                                    <div>
-                                        <label className="block text-xs text-gray-500 mb-1">Fecha de Inicio</label>
-                                        <DatePicker
-                                            selected={fechaInicio || null}
-                                            onChange={(date) => setFechaInicio(date)}
-                                            className="w-full border px-3 py-2 rounded"
-                                            placeholderText="dd/mm/aaaa"
-                                            dateFormat="dd/MM/yyyy"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs text-gray-500 mb-1">Fecha de Fin</label>
-                                        <DatePicker
-                                            selected={fechaFin || null}
-                                            onChange={(date) => setFechaFin(date)}
-                                            className="w-full border px-3 py-2 rounded"
-                                            placeholderText="dd/mm/aaaa"
-                                            dateFormat="dd/MM/yyyy"
-                                        />
-                                    </div>
                                     <input
                                         type="text"
                                         placeholder="Modalidad"
@@ -668,7 +634,7 @@ const convocatoriasFiltradas = convocatorias
                                             className="w-full border px-3 py-2 rounded"
                                             dateFormat="dd/MM/yyyy"
                                             placeholderText="dd/mm/aaaa"
-                                            minDate={fechaInicio || new Date()}
+                                            minDate={fechaPublicacion|| new Date()}
                                         />
                                     </div>
                                     <div>
@@ -681,7 +647,7 @@ const convocatoriasFiltradas = convocatorias
                                             className="w-full border px-3 py-2 rounded"
                                             dateFormat="dd/MM/yyyy"
                                             placeholderText="dd/mm/aaaa"
-                                            minDate={fechaInicio || new Date()}
+                                            minDate={fechaPublicacion || new Date()}
                                         />
                                     </div>
                                     <div>
@@ -707,7 +673,7 @@ const convocatoriasFiltradas = convocatorias
                                             className="w-full border px-3 py-2 rounded"
                                             dateFormat="dd/MM/yyyy"
                                             placeholderText="dd/mm/aaaa"
-                                            minDate={fechaInicio || new Date()}
+                                            minDate={fechaPublicacion || new Date()}
                                         />
                                     </div>
                                     <div>
@@ -733,7 +699,7 @@ const convocatoriasFiltradas = convocatorias
                                             className="w-full border px-3 py-2 rounded"
                                             dateFormat="dd/MM/yyyy"
                                             placeholderText="dd/mm/aaaa"
-                                            minDate={fechaInicio || new Date()}
+                                            minDate={fechaPublicacion || new Date()}
                                         />
                                     </div>
                                     <div>
@@ -759,7 +725,7 @@ const convocatoriasFiltradas = convocatorias
                                             className="w-full border px-3 py-2 rounded"
                                             dateFormat="dd/MM/yyyy"
                                             placeholderText="dd/mm/aaaa"
-                                            minDate={fechaInicio || new Date()}
+                                            minDate={fechaPublicacion || new Date()}
                                         />
                                     </div>
                                     <div className="col-span-2">
@@ -824,7 +790,7 @@ const convocatoriasFiltradas = convocatorias
                                                 return;
                                             }
 
-                                            if (!fechaInicio || !fechaFin) {
+                                            if (!fechaPublicacion || !fechaCierreOficial) {
                                                 setMensajeError("❌ Las fechas son obligatorias");
                                                 return;
                                             }
@@ -836,8 +802,6 @@ const convocatoriasFiltradas = convocatorias
 
                                                 const bodyToSend = {
                                                     ...nuevaConvocatoria,
-                                                    fechaInicio: fechaInicio.toISOString().split("T")[0],
-                                                    fechaFin: fechaFin.toISOString().split("T")[0],
                                                     fechaPublicacion: fechaPublicacion?.toISOString().split("T")[0],
                                                     fechaAperturaRegistro: fechaAperturaRegistro
                                                     ?.toISOString()
@@ -907,9 +871,33 @@ const convocatoriasFiltradas = convocatorias
                                 </div>
                             </div>
                         </div>
-                    )}
+                    )}                            
+                </div>
+                <div className="flex gap-4 mt-4">
                     <button
-                        className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded"
+                        className="w-32 bg-blue-400 hover:bg-blue-500 text-white px-6 py-2 rounded"
+                        onClick={() => {
+                            setNuevaConvocatoria({});
+                            setMensajeError("");                            
+                            setModoEdicion(false);
+                            setMostrarModalAgregar(true);
+                            setFechaPublicacion(null);
+                            setFechaAperturaRegistro(null);
+                            setFechaCierreRegistro(null);
+                            setFechaInicioFase(null);
+                            setFechaCierreFase(null);
+                            setFechaInicioEvaluacion(null);
+                            setFechaCierreEvaluacion(null);
+                            setFechaPublicacionResultados(null);
+                            setFechaCierreOficial(null);
+                            setVistaPreviaPDF(null);
+                            setArchivoPDF(null);
+                        }}
+                    >
+                        Agregar
+                    </button>
+                    <button
+                        className="w-32 bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded"
                         onClick={async () => {
                             if (!selectedConvocatoria) {
                                 alert("Selecciona una convocatoria primero");
@@ -936,9 +924,9 @@ const convocatoriasFiltradas = convocatorias
                         }}
                     >
                         Eliminar
-                    </button>
+                    </button> 
                     <button
-                        className="bg-blue-400 hover:bg-blue-500 text-white px-6 py-2 rounded"
+                        className="w-32 bg-blue-400 hover:bg-blue-500 text-white px-6 py-2 rounded"
                         onClick={() => {
                             if (!selectedConvocatoria) {
                                 alert("Selecciona una convocatoria para modificar");
