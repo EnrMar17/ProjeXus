@@ -55,6 +55,20 @@ export default function EquipoParticipante() {
     setActiveTab(tab);
     router.push(path);
   };
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+        if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+            setShowProfileMenu(false);
+        }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+    };
+}, []);
+
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -122,6 +136,14 @@ export default function EquipoParticipante() {
           >
             <ClipboardList size={20} /> Evaluaciones
           </button>
+          <button
+                        onClick={() => handleNavigate("Convocatorias", "/dashboards/participante/convocatorias")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <ClipboardList size={20} /> Convocatorias
+                    </button>
         </nav>
       </aside>
 

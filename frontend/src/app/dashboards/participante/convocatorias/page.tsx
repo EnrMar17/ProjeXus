@@ -169,6 +169,20 @@ export default function ConcocatoriasPage() {
         };
         init();
     }, []);
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+                setShowProfileMenu(false);
+            }
+        };
+    
+        document.addEventListener("mousedown", handleClickOutside);
+    
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+    
 
     const handleNavigate = (tab: string, path: string) => {
         setActiveTab(tab);
@@ -271,6 +285,34 @@ export default function ConcocatoriasPage() {
                     >
                         <UserCircle size={24} />
                     </button>
+                    {showProfileMenu && user && (
+                        <div className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg z-10 border border-gray-200">
+                            <div className="flex flex-col items-center p-4">
+                                <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl">
+                                    <UserCircle size={32} />
+                                </div>
+                                <p className="mt-2 font-semibold text-[#2E2E2E]">{user.nombres}</p>
+                                <p className="text-sm text-gray-500">{user.correo}</p>
+                            </div>
+                            <div className="border-t border-gray-200">
+                                <button
+                                    onClick={() => {
+                                        setShowProfileMenu(false);
+                                        router.push("/perfil");
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
+                                >
+                                    Mi perfil
+                                </button>
+                                <button
+                                    onClick={logout}
+                                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                                >
+                                    Cerrar sesión
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
                 <div className="mb-4">
                     <h2 className="text-2xl font-semibold text-[#2E2E2E] mb-2">Convocatorias Registradas</h2>
