@@ -386,71 +386,70 @@ public class UsuarioController {
 
         return ResponseEntity.status(403).body("🔒 Este usuario requiere verificación en dos pasos");
     }
+
     @PostMapping("/recuperar-contrasena")
-public ResponseEntity<?> recuperarContrasena(@RequestBody Map<String, String> body) {
-    String correo = body.get("correo");
+    public ResponseEntity<?> recuperarContrasena(@RequestBody Map<String, String> body) {
+        String correo = body.get("correo");
 
-    Usuario usuario = usuarioRepository.findByCorreo(correo);
+        Usuario usuario = usuarioRepository.findByCorreo(correo);
 
-    if (usuario == null) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Correo no registrado");
+        if (usuario == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Correo no registrado");
+        }
+
+        // Generar token y caducidad
+        String token = UUID.randomUUID().toString();
+        usuario.setTokenRecuperacion(token);
+        usuario.setExpiracionTokenRecuperacion(LocalDateTime.now().plusMinutes(30));
+
+        usuarioRepository.save(usuario);
+
+        // Enlace para el frontend
+        String enlace = "http://localhost:3000/login/restablecer_contra?token=" + token;
+
+        // Enviar el correo
+        String html = "<div style='font-family: sans-serif; padding: 20px;'>"
+                + "<h2 style='color: #2e6da4;'>Hola, " + usuario.getNombres() + " 👋</h2>"
+                + "<p>Recibimos una solicitud para restablecer tu contraseña.</p>"
+                + "<p>Haz clic en el siguiente botón para continuar:</p>"
+                + "<a href='" + enlace + "' "
+                + "style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; "
+                + "color: white; text-decoration: none; border-radius: 5px;'>"
+                + "Restablecer contraseña</a>"
+                + "<p style='margin-top: 20px;'>Este enlace expirará en 30 minutos.</p>"
+                + "<p style='color: #888;'>Si no solicitaste este cambio, puedes ignorar este mensaje.</p>"
+                + "</div>";
+
+        correoService.enviarCorreoHtml(
+                usuario.getCorreo(),
+                "Restablecer tu contraseña - ProjeXus",
+                html);
+
+        return ResponseEntity.ok("Correo de recuperación enviado");
     }
 
-    // Generar token y caducidad
-    String token = UUID.randomUUID().toString();
-    usuario.setTokenRecuperacion(token);
-    usuario.setExpiracionTokenRecuperacion(LocalDateTime.now().plusMinutes(30));
+    @PostMapping("/restablecer-contrasena")
+    public ResponseEntity<?> restablecerContrasena(@RequestBody RestablecerContrasenaDTO dto) {
+        String token = dto.getToken();
+        String nuevaContrasena = dto.getNuevaContrasena();
 
-    usuarioRepository.save(usuario);
+        // Buscar usuario por token
+        Usuario usuario = usuarioRepository.findByTokenRecuperacion(token);
+        if (usuario == null || usuario.getExpiracionTokenRecuperacion() == null ||
+                usuario.getExpiracionTokenRecuperacion().isBefore(LocalDateTime.now())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Token inválido o expirado");
+        }
 
-    // Enlace para el frontend
-    String enlace = "http://localhost:3000/login/restablecer_contra?token=" + token;
+        // Cambiar contraseña
+        String contrasenaEncriptada = passwordEncoder.encode(nuevaContrasena);
+        usuario.setContrasena(contrasenaEncriptada);
 
-    // Enviar el correo
-    String html = "<div style='font-family: sans-serif; padding: 20px;'>"
-        + "<h2 style='color: #2e6da4;'>Hola, " + usuario.getNombres() + " 👋</h2>"
-        + "<p>Recibimos una solicitud para restablecer tu contraseña.</p>"
-        + "<p>Haz clic en el siguiente botón para continuar:</p>"
-        + "<a href='" + enlace + "' "
-        + "style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; "
-        + "color: white; text-decoration: none; border-radius: 5px;'>"
-        + "Restablecer contraseña</a>"
-        + "<p style='margin-top: 20px;'>Este enlace expirará en 30 minutos.</p>"
-        + "<p style='color: #888;'>Si no solicitaste este cambio, puedes ignorar este mensaje.</p>"
-        + "</div>";
+        // Limpiar el token
+        usuario.setTokenRecuperacion(null);
+        usuario.setExpiracionTokenRecuperacion(null);
+        usuarioRepository.save(usuario);
 
-correoService.enviarCorreoHtml(
-    usuario.getCorreo(),
-    "Restablecer tu contraseña - ProjeXus",
-    html
-);
-
-
-    return ResponseEntity.ok("Correo de recuperación enviado");
-}
-
-@PostMapping("/restablecer-contrasena")
-public ResponseEntity<?> restablecerContrasena(@RequestBody RestablecerContrasenaDTO dto) {
-    String token = dto.getToken();
-    String nuevaContrasena = dto.getNuevaContrasena();
-
-    // Buscar usuario por token
-    Usuario usuario = usuarioRepository.findByTokenRecuperacion(token);
-    if (usuario == null || usuario.getExpiracionTokenRecuperacion() == null ||
-        usuario.getExpiracionTokenRecuperacion().isBefore(LocalDateTime.now())) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Token inválido o expirado");
+        return ResponseEntity.ok("✅ Contraseña restablecida correctamente");
     }
-
-    // Cambiar contraseña
-    String contrasenaEncriptada = passwordEncoder.encode(nuevaContrasena);
-    usuario.setContrasena(contrasenaEncriptada);
-
-    // Limpiar el token
-    usuario.setTokenRecuperacion(null);
-    usuario.setExpiracionTokenRecuperacion(null);
-    usuarioRepository.save(usuario);
-
-    return ResponseEntity.ok("✅ Contraseña restablecida correctamente");
-}
 
 }
