@@ -51,4 +51,14 @@ public class JwtUtil {
                 .compact();
     }
 
+    public String extraerCorreo(String token) {
+        Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
+        return Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody()
+                .getSubject(); // <- este es el correo que pusiste con .setSubject()
+    }
+
 }

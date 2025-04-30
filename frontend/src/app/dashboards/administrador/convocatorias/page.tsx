@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useRef } from "react";
-import { useState, useEffect } from "react";
-import { jwtDecode } from "jwt-decode";
+import {useRouter} from "next/navigation";
+import {useRef} from "react";
+import {useState, useEffect} from "react";
+import {jwtDecode} from "jwt-decode";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
@@ -49,22 +49,20 @@ interface Convocatoria {
 }
 
 export default function ConcocatoriasPage() {
-   
     const calcularEstadoConvocatoria = (conv: Convocatoria): string => {
         if (!conv.fechaPublicacion || !conv.fechaCierreOficial) return "Sin estado";
-    
+
         const hoy = new Date();
         const inicio = new Date(conv.fechaPublicacion);
         const cierre = new Date(conv.fechaCierreOficial);
-    
+
         if (hoy >= inicio && hoy <= cierre) {
             return "Abierta";
         } else {
             return "Cerrada";
         }
     };
-    
-    
+
     const [convocatorias, setConvocatorias] = useState<Convocatoria[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedConvocatoria, setSelectedConvocatoria] = useState<Convocatoria | null>(null);
@@ -95,6 +93,9 @@ export default function ConcocatoriasPage() {
     const [fechaCierreOficial, setFechaCierreOficial] = useState<Date | null>(null);
     const [archivoPDF, setArchivoPDF] = useState<File | null>(null);
     const [vistaPreviaPDF, setVistaPreviaPDF] = useState<string | null>(null);
+    const [inscritosPorConvocatoria, setInscritosPorConvocatoria] = useState<{[key: number]: number}>({});
+    const [usuariosInscritos, setUsuariosInscritos] = useState<any[]>([]);
+    const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
 
     const validarFechas = () => {
         if (fechaPublicacion && fechaCierreOficial && fechaCierreOficial < fechaPublicacion) {
@@ -113,18 +114,34 @@ export default function ConcocatoriasPage() {
         try {
             const res = await fetch("http://localhost:8080/api/convocatorias");
             const data = await res.json();
-    
+
             const dataConEstado = data.map((conv: Convocatoria) => ({
                 ...conv,
                 estado: calcularEstadoConvocatoria(conv),
             }));
             setConvocatorias(dataConEstado);
+
+            const conteos: {[key: number]: number} = {};
+
+            await Promise.all(
+                dataConEstado.map(async (conv) => {
+                    try {
+                        const res = await fetch(`http://localhost:8080/api/convocatorias/${conv.id}/inscritos/count`);
+                        const json = await res.json();
+                        conteos[conv.id] = json.count;
+                    } catch (e) {
+                        conteos[conv.id] = 0;
+                    }
+                })
+            );
+
+            setInscritosPorConvocatoria(conteos);
         } catch (err) {
             console.error("❌ Error al obtener convocatorias:", err);
         } finally {
             setLoading(false);
         }
-    };    
+    };
     useEffect(() => {
         fetchConvocatorias();
         const token = localStorage.getItem("token");
@@ -150,7 +167,7 @@ export default function ConcocatoriasPage() {
     const handleNavigate = (tab: string, path: string) => {
         setActiveTab(tab);
         router.push(path);
-    };    
+    };
     const convocatoriasFiltradas = convocatorias
     .filter((conv) => {
         const matchBusqueda =
@@ -161,17 +178,12 @@ export default function ConcocatoriasPage() {
             ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
             : true;
 
-        const matchEstado = filtros.estado
-            ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase())
-            : true;
+        const matchEstado = filtros.estado ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase()) : true;
 
-        const matchAnio = filtros.anioEdicion
-            ? conv.anioEdicion === parseInt(filtros.anioEdicion)
-            : true;           
+        const matchAnio = filtros.anioEdicion ? conv.anioEdicion === parseInt(filtros.anioEdicion) : true;
         return matchBusqueda && matchModalidad && matchEstado && matchAnio;
     })
     .sort((a, b) => (ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre)));
-
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -184,56 +196,63 @@ export default function ConcocatoriasPage() {
                 <nav className="flex flex-col space-y-2">
                     <button
                         onClick={() => handleNavigate("Inicio", "/dashboards/administrador")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                            }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
                     >
                         <Home size={18} /> Inicio
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                            }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
                     >
                         <Users2 size={18} /> Jueces
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                            }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
                     >
                         <FileText size={18} /> Proyectos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                            }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
                     >
                         <Users2 size={18} /> Equipos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                            }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
                     >
                         <Settings size={18} /> Convocatorias
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                            }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
                     >
                         <BarChart2 size={18} /> Estadísticas
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                            }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
                     >
                         <UserCircle size={18} /> Usuarios
                     </button>
@@ -361,6 +380,7 @@ export default function ConcocatoriasPage() {
                                         <th className="px-4 py-2">ID de Convocatoria</th>
                                         <th className="px-4 py-2">Emisor</th>
                                         <th className="px-4 py-2">Fechas</th>
+                                        <th className="px-4 py-2">Inscritos</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -368,13 +388,37 @@ export default function ConcocatoriasPage() {
                                         <tr
                                             key={convocatoria.id}
                                             className="bg-[#e6f1fc] hover:bg-[#d2e8fb] cursor-pointer"
-                                            onClick={() => setSelectedConvocatoria(convocatoria)}
+                                            onClick={async () => {
+                                                setSelectedConvocatoria(convocatoria);
+                                                setMostrarUsuarios(false);
+
+                                                try {
+                                                    const res = await fetch(
+                                                        `http://localhost:8080/api/convocatorias/${convocatoria.id}/inscritos`,
+                                                        {
+                                                            headers: {
+                                                                Authorization: `Bearer ${localStorage.getItem(
+                                                                    "token"
+                                                                )}`,
+                                                            },
+                                                        }
+                                                    );
+                                                    const data = await res.json();
+                                                    setUsuariosInscritos(data);
+                                                } catch (e) {
+                                                    console.error("❌ Error al obtener usuarios inscritos");
+                                                    setUsuariosInscritos([]);
+                                                }
+                                            }}
                                         >
                                             <td className="px-4 py-2">{convocatoria.nombre}</td>
                                             <td className="px-4 py-2">{convocatoria.id}</td>
                                             <td className="px-4 py-2">{convocatoria.emisor}</td>
                                             <td className="px-4 py-2">
                                                 {convocatoria.fechaPublicacion} – {convocatoria.fechaCierreOficial}
+                                            </td>
+                                            <td className="px-4 py-2">
+                                                {inscritosPorConvocatoria[convocatoria.id] ?? "Cargando..."}
                                             </td>
                                         </tr>
                                     ))}
@@ -407,8 +451,25 @@ export default function ConcocatoriasPage() {
                                     </div>
                                 )}
                                 <div>
-                                <strong>Estado:</strong> {calcularEstadoConvocatoria(selectedConvocatoria)}
+                                    <strong>Estado:</strong> {calcularEstadoConvocatoria(selectedConvocatoria)}
                                 </div>
+                                <div className="col-span-2 mt-2">
+                                    <strong>Total inscritos:</strong>{" "}
+                                    {inscritosPorConvocatoria[selectedConvocatoria.id] ?? "Cargando..."}
+                                </div>
+
+                                {mostrarUsuarios && usuariosInscritos.length > 0 && (
+                                    <div className="col-span-2 mt-2">
+                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Usuarios Inscritos</h4>
+                                        <ul className="text-sm list-disc list-inside text-gray-700 space-y-1 max-h-60 overflow-y-auto">
+                                            {usuariosInscritos.map((u, index) => (
+                                                <li key={index}>
+                                                    {u.nombres} {u.apellidoPaterno} {u.apellidoMaterno} – {u.correo}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
                                 {selectedConvocatoria.institucionOrganizadora && (
                                     <div>
                                         <strong>Institución organizadora:</strong>{" "}
@@ -441,8 +502,7 @@ export default function ConcocatoriasPage() {
                                     </div>
                                 )}
 
-                                {(
-                                    selectedConvocatoria.fechaPublicacion ||
+                                {(selectedConvocatoria.fechaPublicacion ||
                                     selectedConvocatoria.fechaAperturaRegistro ||
                                     selectedConvocatoria.fechaCierreRegistro ||
                                     selectedConvocatoria.fechaInicioFase ||
@@ -450,7 +510,6 @@ export default function ConcocatoriasPage() {
                                     selectedConvocatoria.fechaInicioEvaluacion ||
                                     selectedConvocatoria.fechaCierreEvaluacion ||
                                     selectedConvocatoria.fechaPublicacionResultados ||
-
                                     selectedConvocatoria.fechaCierreOficial) && (
                                     <div className="col-span-2 mt-4">
                                         <h4 className="font-semibold text-[#0A2E5C] mb-2">Fechas Adicionales</h4>
@@ -532,7 +591,6 @@ export default function ConcocatoriasPage() {
                                         </ul>
                                     </div>
                                 )}
-
                             </div>
                         </div>
                     )}
@@ -634,7 +692,7 @@ export default function ConcocatoriasPage() {
                                             className="w-full border px-3 py-2 rounded"
                                             dateFormat="dd/MM/yyyy"
                                             placeholderText="dd/mm/aaaa"
-                                            minDate={fechaPublicacion|| new Date()}
+                                            minDate={fechaPublicacion || new Date()}
                                         />
                                     </div>
                                     <div>
@@ -871,14 +929,14 @@ export default function ConcocatoriasPage() {
                                 </div>
                             </div>
                         </div>
-                    )}                            
+                    )}
                 </div>
                 <div className="flex gap-4 mt-4">
                     <button
                         className="w-32 bg-blue-400 hover:bg-blue-500 text-white px-6 py-2 rounded"
                         onClick={() => {
                             setNuevaConvocatoria({});
-                            setMensajeError("");                            
+                            setMensajeError("");
                             setModoEdicion(false);
                             setMostrarModalAgregar(true);
                             setFechaPublicacion(null);
@@ -924,7 +982,7 @@ export default function ConcocatoriasPage() {
                         }}
                     >
                         Eliminar
-                    </button> 
+                    </button>
                     <button
                         className="w-32 bg-blue-400 hover:bg-blue-500 text-white px-6 py-2 rounded"
                         onClick={() => {
