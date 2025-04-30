@@ -31,6 +31,20 @@ export default function UsuarioDashboard() {
         setActiveTab(tab);
         router.push(path);
     };
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+                setShowProfileMenu(false);
+            }
+        };
+    
+        document.addEventListener("mousedown", handleClickOutside);
+    
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+    
 
     useEffect(() => {
         const token = localStorage.getItem("token");
