@@ -49,6 +49,7 @@ interface Convocatoria {
 }
 
 export default function ConcocatoriasPage() {
+    const router = useRouter();
     const calcularEstadoConvocatoria = (conv: Convocatoria): string => {
         if (!conv.fechaPublicacion || !conv.fechaCierreOficial) return "Sin estado";
 
@@ -109,6 +110,20 @@ export default function ConcocatoriasPage() {
         localStorage.removeItem("token");
         router.push("/login");
     };
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+                setShowProfileMenu(false);
+            }
+        };
+    
+        document.addEventListener("mousedown", handleClickOutside);
+    
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+    
 
     const fetchConvocatorias = async () => {
         try {

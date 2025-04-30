@@ -62,6 +62,20 @@ export default function UsuariosPage() {
         localStorage.removeItem("token");
         router.push("/login");
     };
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+                setShowProfileMenu(false);
+            }
+        };
+    
+        document.addEventListener("mousedown", handleClickOutside);
+    
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+    
 
     useEffect(() => {
         fetchUsuarios();
