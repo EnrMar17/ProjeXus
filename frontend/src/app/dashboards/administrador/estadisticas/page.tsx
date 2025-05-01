@@ -149,36 +149,83 @@ export default function EstadisticasPage() {
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
             {/* Sidebar */}
-            <aside className="w-60 bg-[#0A2E5C] text-white flex flex-col py-6 px-4 justify-between">
-                <div>
-                    <div className="flex flex-col items-center mb-6">
-                        <img src="/logo.png" alt="Logo" className="w-16 mt-2 mb-1" />
-                        <h1 className="text-lg font-bold">ProjeXus</h1>
-                    </div>
-                    <nav className="flex flex-col space-y-2">
-                        <button onClick={() => handleNavigate("Inicio", "/dashboards/administrador")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
-                            <Home size={18} /> Inicio
-                        </button>
-                        <button onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
-                            <Users2 size={18} /> Jueces
-                        </button>
-                        <button onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
-                            <FileText size={18} /> Proyectos
-                        </button>
-                        <button onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
-                            <Users2 size={18} /> Equipos
-                        </button>
-                        <button onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
-                            <Settings size={18} /> Convocatorias
-                        </button>
-                        <button onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
-                            <BarChart2 size={18} /> Estadísticas
-                        </button>
-                        <button onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
-                            <UserCircle size={18} /> Usuarios
-                        </button>
-                    </nav>
+            <aside className="w-60 bg-[#0A2E5C] text-white flex flex-col py-6 px-4">
+                <div className="flex flex-col items-center mb-6">
+                    <img src="/logo.png" alt="Logo" className="w-16 mt-2 mb-1" />
+                    <h1 className="text-lg font-bold">ProjeXus</h1>
                 </div>
+                <nav className="flex flex-col space-y-2">
+                    <button
+                        onClick={() => handleNavigate("Inicio", "/dashboards/administrador")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <Home size={18} /> Inicio
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <Users2 size={18} /> Jueces
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <FileText size={18} /> Proyectos
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <Users2 size={18} /> Equipos
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <Settings size={18} /> Convocatorias
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <BarChart2 size={18} /> Estadísticas
+                    </button>
+
+                    <button
+                        onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <UserCircle size={18} /> Usuarios
+                    </button>
+                    <button
+                        onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/instituciones")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <UserCircle size={18} /> Instituciones
+                    </button>
+                </nav>
             </aside>
 
             {/* Contenido principal */}

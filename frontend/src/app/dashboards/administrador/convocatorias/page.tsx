@@ -271,6 +271,14 @@ export default function ConcocatoriasPage() {
                     >
                         <UserCircle size={18} /> Usuarios
                     </button>
+                    <button
+                        onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/instituciones")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${
+                            activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                        }`}
+                    >
+                        <UserCircle size={18} /> Instituciones
+                    </button>
                 </nav>
             </aside>
 
