@@ -423,7 +423,7 @@ export default function ConcocatoriasPage() {
                                     <span>Acciones</span>
                                 </div>
 
-                                {/* Lista de convocatorias */}
+                                {/* Lista de convocatorias zzz */}
                                 {convocatoriasFiltradas.map((convocatoria) => (
                                     <div
                                         key={convocatoria.id}
