@@ -414,19 +414,20 @@ export default function ConcocatoriasPage() {
                         ) : (
                             <>
                                 {/* Encabezado tipo grid */}
-                                <div className="grid grid-cols-5 bg-[#E5F2FA] text-[#0A2E5C] font-semibold py-2 px-4 rounded">
+                                <div className="grid grid-cols-6 bg-[#E5F2FA] text-[#0A2E5C] font-semibold py-2 px-4 rounded">
                                     <span>Nombre</span>
                                     <span>ID</span>
                                     <span>Emisor</span>
                                     <span>Fechas</span>
+                                    <span>Inscritos</span>
                                     <span>Acciones</span>
                                 </div>
 
-                                {/* Lista de convocatorias */}
+                                {/* Lista de convocatorias zzz */}
                                 {convocatoriasFiltradas.map((convocatoria) => (
                                     <div
                                         key={convocatoria.id}
-                                        className="grid grid-cols-5 bg-white px-4 py-3 rounded shadow-sm hover:bg-[#f1f9ff] cursor-pointer"
+                                        className="grid grid-cols-6 bg-white px-4 py-3 rounded shadow-sm hover:bg-[#f1f9ff] cursor-pointer"
                                         onClick={async () => {
                                             setSelectedConvocatoria(convocatoria);
                                             setMostrarUsuarios(false);
@@ -453,6 +454,7 @@ export default function ConcocatoriasPage() {
                                         <span>
                                             {convocatoria.fechaPublicacion} – {convocatoria.fechaCierreOficial}
                                         </span>
+                                        <span>{inscritosPorConvocatoria[convocatoria.id] ?? "Cargando..."}</span>
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={(e) => {
