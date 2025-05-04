@@ -21,5 +21,8 @@ public class Proyecto {
     private String estado;
     private String fase;
     private String correo;
+    private String area_conocimiento;
+    private String metodologia;
+    private String impacto_social;
 }
 
