@@ -5,8 +5,12 @@ import java.util.List;
 
 public interface ProyectoService {
     List<Proyecto> obtenerPorCorreo(String correo);
+    List<Proyecto> obtenerTodos();
     Proyecto guardar(Proyecto proyecto);
     void eliminar(Integer id);
+    Proyecto obtenerPorId(Integer id);
+
 }
+
 
 

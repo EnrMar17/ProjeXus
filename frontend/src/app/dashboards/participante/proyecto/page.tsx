@@ -22,6 +22,7 @@ interface UsuarioInfo {
 }
 
 interface Proyecto {
+  id?: number;
   titulo: string;
   categoria: string;
   impacto: string;
@@ -34,6 +35,9 @@ interface Proyecto {
   estado: string;
   fase: string;
   correo: string;
+  area_conocimiento: string;
+  metodologia: string;
+  impacto_social: string;
 }
 
 interface Convocatoria {
@@ -63,10 +67,88 @@ export default function ProyectoParticipante() {
   const [proyectoAEliminar, setProyectoAEliminar] = useState<string>("");
   const profileRef = useRef<HTMLDivElement>(null);
   const [proyectoExpandidoId, setProyectoExpandidoId] = useState<number | null>(null);
+  const [mostrarPrevisualizacion, setMostrarPrevisualizacion] = useState(false);
+  const [editandoProyectoId, setEditandoProyectoId] = useState<number | null>(null);
+
   const convocatoriasUsadas = proyectosUsuario.map((p) => p.convocatoria);
-  const convocatoriasDisponibles = convocatorias.filter(
-    (conv) => !convocatoriasUsadas.includes(conv.nombre)
-  );
+  const convocatoriasDisponibles = editandoProyectoId
+    ? convocatorias
+    : convocatorias.filter((conv) => !convocatoriasUsadas.includes(conv.nombre));
+
+  const [historialVisible, setHistorialVisible] = useState(false);
+  const [historialCambios, setHistorialCambios] = useState([]);
+  const [proyectoSeleccionado, setProyectoSeleccionado] = useState(null);
+
+  const obtenerHistorial = async (idProyecto) => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/proyectos/${idProyecto}/historial`);
+      const data = await response.json();
+      setHistorialCambios(data);
+      setHistorialVisible(true);
+    } catch (error) {
+      console.error("Error al obtener historial:", error);
+    }
+  };
+
+
+  const handleIntentarAgregar = () => {
+    if (proyectosUsuario.length > 0) {
+      alert("Ya tienes un proyecto registrado. Solo puedes tener uno.");
+      return;
+    }
+    setFormularioVisible(true);
+  };
+
+  const handleGuardarComoBorrador = async () => {
+    if (!user) return;
+
+    const datosProyecto = {
+      ...nuevoProyecto,
+      institucion: nuevoProyecto.institucion || "Sin institución",
+      fechaRegistro: new Date().toLocaleDateString("es-MX"),
+      estado: "Borrador",
+      fase: "Local",
+      correo: user.correo,
+    };
+
+    try {
+      let response;
+      if (editandoProyectoId) {
+        // 🔁 Actualizar proyecto existente
+        response = await fetch(`http://localhost:8080/api/proyectos/${editandoProyectoId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...datosProyecto, id: editandoProyectoId }),
+        });
+      } else {
+        // 🆕 Crear nuevo borrador
+        response = await fetch("http://localhost:8080/api/proyectos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(datosProyecto),
+        });
+      }
+
+      if (!response.ok) throw new Error("Error al guardar el borrador");
+
+      const proyectoGuardado = await response.json();
+      const nuevosProyectos = editandoProyectoId
+        ? proyectosUsuario.map((p) =>
+          p.id === editandoProyectoId ? proyectoGuardado : p
+        )
+        : [...proyectosUsuario, proyectoGuardado];
+
+      setProyectosUsuario(nuevosProyectos);
+      setFormularioVisible(false);
+      setMostrarPrevisualizacion(false);
+      setNuevoProyecto({});
+      setEditandoProyectoId(null);
+      alert("Proyecto guardado como borrador");
+    } catch (error) {
+      console.error("Error guardando borrador:", error);
+      alert("Hubo un error al guardar el borrador");
+    }
+  };
 
 
   const logout = () => {
@@ -91,9 +173,61 @@ export default function ProyectoParticipante() {
     };
   }, []);
 
+  const handleActualizarProyecto = async () => {
+    if (!user || !editandoProyectoId) {
+      alert("No hay proyecto seleccionado para editar.");
+      return;
+    }
+
+    const proyectoActualizado = {
+      ...nuevoProyecto,
+      id: editandoProyectoId,
+      correo: user.correo,
+      fechaRegistro: new Date().toLocaleDateString("es-MX"), // Opcional: actualiza fecha si necesario
+      fase: "Local",
+      estado:
+        convocatoriasDisponibles.find(c => c.nombre === nuevoProyecto.convocatoria)?.estado || "Abierta",
+    };
+
+    try {
+      const response = await fetch(`http://localhost:8080/api/proyectos/${editandoProyectoId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(proyectoActualizado),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Error al actualizar proyecto:", errorText);
+        alert("Error al actualizar el proyecto.");
+        return;
+      }
+
+      const actualizado = await response.json();
+
+      // Actualiza lista local
+      const nuevosProyectos = proyectosUsuario.map((p) =>
+        p.id === editandoProyectoId ? actualizado : p
+      );
+      setProyectosUsuario(nuevosProyectos);
+
+      // Limpieza
+      setFormularioVisible(false);
+      setNuevoProyecto({});
+      setEditandoProyectoId(null);
+      alert("Proyecto actualizado con éxito.");
+    } catch (error) {
+      console.error("Error de red al actualizar:", error);
+      alert("Error de red al actualizar el proyecto.");
+    }
+  };
+
+
   const handleGuardar = async () => {
     if (!user) return;
-  
+
     const proyectoCompleto = {
       ...nuevoProyecto,
       institucion: nuevoProyecto.institucion || "Sin institución",
@@ -102,30 +236,34 @@ export default function ProyectoParticipante() {
       fase: "Local",
       correo: user?.correo || ""
     };
-    
+
     try {
       const response = await fetch("http://localhost:8080/api/proyectos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(proyectoCompleto),
       });
-    
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error("Error status:", response.status);
         console.error("Error message:", errorText);
         throw new Error("Error al guardar el proyecto");
       }
-    
+
       const proyectoGuardado = await response.json();
       setProyecto(proyectoGuardado);
       setProyectosUsuario([...proyectosUsuario, proyectoGuardado]);
       setFormularioVisible(false);
+
+      // ✅ Notificación visual
+      alert("¡Proyecto registrado exitosamente!");
+
     } catch (error) {
       console.error("Error guardando proyecto:", error);
     }
-  }
-  
+  };
+
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -191,7 +329,7 @@ export default function ProyectoParticipante() {
       </aside>
 
       <main className="flex-1 p-10">
-      <div className="flex items-center justify-end gap-4 mb-6 relative" ref={profileRef}>
+        <div className="flex items-center justify-end gap-4 mb-6 relative" ref={profileRef}>
           <Bell size={24} className="text-[#4FA2D4] mr-4 cursor-pointer" />
           <button onClick={() => setShowProfileMenu(!showProfileMenu)} className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]">
             <UserCircle size={24} />
@@ -226,50 +364,228 @@ export default function ProyectoParticipante() {
             </button>
           </div>
         )}
-        
+
         {formularioVisible && (
           <div className="max-w-4xl mx-auto mt-8">
-            <h2 className="text-3xl font-bold text-[#2E2E2E] mb-6">Agregar proyecto</h2>
+            <h2 className="text-3xl font-bold text-[#2E2E2E] mb-6">
+              {editandoProyectoId ? "Editar proyecto" : "Agregar proyecto"}
+            </h2>
+
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <input type="text" placeholder="Titulo" className="border px-3 py-2 rounded" onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, titulo: e.target.value })} />
-              <input type="text" placeholder="Categoría" className="border px-3 py-2 rounded" onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, categoria: e.target.value })} />
-              <input type="text" placeholder="Impacto" className="border px-3 py-2 rounded" onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, impacto: e.target.value })} />
-              <input type="text" placeholder="Palabras Clave" className="border px-3 py-2 rounded" onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, palabrasClave: e.target.value })} />
-              <textarea placeholder="Resumen" className="col-span-2 border px-3 py-2 rounded h-40" onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, resumen: e.target.value })} />
-              <input type="text" placeholder="Presupuesto" className="border px-3 py-2 rounded" onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, presupuesto: e.target.value })} />
+              <input
+                type="text"
+                placeholder="Título"
+                className="border px-3 py-2 rounded"
+                value={nuevoProyecto.titulo || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, titulo: e.target.value })}
+              />
+
+              <input
+                type="text"
+                placeholder="Categoría"
+                className="border px-3 py-2 rounded"
+                value={nuevoProyecto.categoria || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, categoria: e.target.value })}
+              />
+
+              <input
+                type="text"
+                placeholder="Impacto"
+                className="border px-3 py-2 rounded"
+                value={nuevoProyecto.impacto || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, impacto: e.target.value })}
+              />
+
+              <input
+                type="text"
+                placeholder="Área de Conocimiento"
+                className="border px-3 py-2 rounded"
+                value={nuevoProyecto.area_conocimiento || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, area_conocimiento: e.target.value })}
+              />
+
+              <input
+                type="text"
+                placeholder="Palabras Clave"
+                className="border px-3 py-2 rounded"
+                value={nuevoProyecto.palabrasClave || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, palabrasClave: e.target.value })}
+              />
+
+              <input
+                type="text"
+                placeholder="Presupuesto"
+                className="border px-3 py-2 rounded"
+                value={nuevoProyecto.presupuesto || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, presupuesto: e.target.value })}
+              />
+
               <select
                 className="border px-3 py-2 rounded"
+                value={
+                  convocatorias.find((c) => c.nombre === nuevoProyecto.convocatoria)?.id || ""
+                }
                 onChange={(e) => {
                   const selectedId = parseInt(e.target.value);
-                  const selectedConv = convocatoriasDisponibles.find(c => c.id === selectedId);
+                  const selectedConv = convocatorias.find((c) => c.id === selectedId);
                   setNuevoProyecto({
                     ...nuevoProyecto,
                     convocatoria: selectedConv?.nombre || "",
-                    modalidad: selectedConv?.modalidad || ""
+                    modalidad: selectedConv?.modalidad || "",
                   });
                 }}
               >
                 <option value="">Selecciona una convocatoria</option>
                 {convocatoriasDisponibles.map((conv) => (
-                  <option key={conv.id} value={conv.id}>{conv.nombre}</option>
+                  <option key={conv.id} value={conv.id}>
+                    {conv.nombre}
+                  </option>
                 ))}
               </select>
 
-              <input type="text" placeholder="Modalidad" className="border px-3 py-2 rounded" value={nuevoProyecto.modalidad || ""} readOnly />
-              <select className="border px-3 py-2 rounded"
+              <input
+                type="text"
+                placeholder="Modalidad"
+                className="border px-3 py-2 rounded"
+                value={nuevoProyecto.modalidad || ""}
+                readOnly
+              />
+
+              <select
+                className="border px-3 py-2 rounded"
                 value={nuevoProyecto.institucion || ""}
-                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, institucion: e.target.value })}
+                onChange={(e) =>
+                  setNuevoProyecto({ ...nuevoProyecto, institucion: e.target.value })
+                }
               >
-              <option value="">Selecciona una institución</option>
-              {instituciones.map((inst) => (
-                  <option key={inst.id} value={inst.nombre}>{inst.nombre}</option>
-              ))}
+                <option value="">Selecciona una institución</option>
+                {instituciones.map((inst) => (
+                  <option key={inst.id} value={inst.nombre}>
+                    {inst.nombre}
+                  </option>
+                ))}
               </select>
 
+              <textarea
+                placeholder="Resumen"
+                className="col-span-2 border px-3 py-2 rounded h-24"
+                value={nuevoProyecto.resumen || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, resumen: e.target.value })}
+              />
+
+              <textarea
+                placeholder="Metodología"
+                className="col-span-2 border px-3 py-2 rounded h-24"
+                value={nuevoProyecto.metodologia || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, metodologia: e.target.value })}
+              />
+
+              <textarea
+                placeholder="Impacto Social"
+                className="col-span-2 border px-3 py-2 rounded h-24"
+                value={nuevoProyecto.impacto_social || ""}
+                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, impacto_social: e.target.value })}
+              />
             </div>
-            <button onClick={handleGuardar} className="mt-6 w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600">
-              Agregar
-            </button>
+
+            {/* Botones (Agregar / Actualizar) */}
+            {editandoProyectoId ? (
+              <div className="mt-6 flex justify-between gap-4">
+                <button
+                  onClick={() => setMostrarPrevisualizacion(true)}
+                  className="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600"
+                >
+                  Previsualizar
+                </button>
+                <button
+                  onClick={handleGuardarComoBorrador}
+                  className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600"
+                >
+                  Guardar como borrador
+                </button>
+                <button
+                  onClick={handleActualizarProyecto}
+                  className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700"
+                >
+                  Actualizar proyecto
+                </button>
+                <button
+                  onClick={() => {
+                    setFormularioVisible(false);
+                    setNuevoProyecto({});
+                    setEditandoProyectoId(null);
+                  }}
+                  className="bg-gray-300 text-gray-800 px-4 py-2 rounded hover:bg-gray-400"
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 flex justify-between gap-4">
+                <button
+                  onClick={() => setMostrarPrevisualizacion(true)}
+                  className="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600"
+                >
+                  Previsualizar
+                </button>
+                <button
+                  onClick={handleGuardarComoBorrador}
+                  className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600"
+                >
+                  Guardar como borrador
+                </button>
+                <button
+                  onClick={() => setFormularioVisible(false)}
+                  className="bg-gray-300 text-gray-800 px-4 py-2 rounded hover:bg-gray-400"
+                >
+                  Cancelar
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {mostrarPrevisualizacion && (
+          <div className="mt-10 p-6 bg-white rounded-xl shadow border max-w-4xl mx-auto">
+            <h3 className="text-xl font-bold text-[#0A2E5C] mb-4">Previsualización del Proyecto</h3>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <p><strong>Título:</strong> {nuevoProyecto.titulo}</p>
+              <p><strong>Categoría:</strong> {nuevoProyecto.categoria}</p>
+              <p><strong>Impacto:</strong> {nuevoProyecto.impacto}</p>
+              <p><strong>Área de conocimiento:</strong> {nuevoProyecto.area_conocimiento}</p>
+              <p><strong>Palabras clave:</strong> {nuevoProyecto.palabrasClave}</p>
+              <p><strong>Presupuesto:</strong> {nuevoProyecto.presupuesto}</p>
+              <p><strong>Convocatoria:</strong> {nuevoProyecto.convocatoria}</p>
+              <p><strong>Modalidad:</strong> {nuevoProyecto.modalidad}</p>
+              <p><strong>Institución:</strong> {nuevoProyecto.institucion}</p>
+            </div>
+            <div className="mt-4">
+              <p><strong>Resumen:</strong></p>
+              <p className="text-gray-700">{nuevoProyecto.resumen}</p>
+            </div>
+            <div className="mt-4">
+              <p><strong>Metodología:</strong></p>
+              <p className="text-gray-700">{nuevoProyecto.metodologia}</p>
+            </div>
+            <div className="mt-4">
+              <p><strong>Impacto social:</strong></p>
+              <p className="text-gray-700">{nuevoProyecto.impacto_social}</p>
+            </div>
+
+            <div className="flex justify-end gap-4 mt-6">
+              <button
+                onClick={handleGuardar}
+                className="bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700"
+              >
+                Confirmar y Enviar
+              </button>
+              <button
+                onClick={() => setMostrarPrevisualizacion(false)}
+                className="bg-gray-300 text-gray-800 px-6 py-2 rounded hover:bg-gray-400"
+              >
+                Volver a editar
+              </button>
+            </div>
           </div>
         )}
 
@@ -295,7 +611,16 @@ export default function ProyectoParticipante() {
                       <p className="text-gray-700 mt-1">{p.fase}</p>
 
                       <h4 className="font-semibold mt-4">Estado del Proyecto</h4>
-                      <p className="text-green-600 font-medium">{p.estado} ●</p>
+                      <p
+                        className={`font-medium ${p.estado === "Borrador"
+                          ? "text-yellow-500"
+                          : p.estado === "Cerrado"
+                            ? "text-red-500"
+                            : "text-green-600"
+                          }`}
+                      >
+                        {p.estado} ●
+                      </p>
                     </div>
 
                     <div>
@@ -307,30 +632,69 @@ export default function ProyectoParticipante() {
                       <p><strong>Convocatoria:</strong> {p.convocatoria}</p>
                     </div>
                   </div>
+                  {["Borrador", "Abierta"].includes(p.estado) && (
+                    <div className="mt-4 flex flex-wrap items-center gap-4">
+                      <button
+                        onClick={() => {
+                          setFormularioVisible(true);
+                          setNuevoProyecto({
+                            ...p,
+                            modalidad: convocatorias.find(c => c.nombre === p.convocatoria)?.modalidad || ""
+                          });
+                          setEditandoProyectoId(p.id);
+                        }}
+                        className="bg-indigo-500 text-white px-4 py-2 rounded hover:bg-indigo-600"
+                      >
+                        Editar
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setProyectoSeleccionado(p);
+                          obtenerHistorial(p.id);
+                        }}
+                        className="text-sm text-blue-600 hover:underline"
+                      >
+                        Ver historial
+                      </button>
+                    </div>
+                  )}
                 </div>
+
               ))}
             </div>
 
             {/* Botones generales fuera de la tarjeta */}
             <div className="flex gap-4 mt-6">
-              <button
-                onClick={() => setFormularioVisible(true)}
-                className="bg-blue-500 text-white px-5 py-2 rounded hover:bg-blue-600"
-              >
-                Agregar
-              </button>
+              {/* Botón Agregar */}
+
+              {proyectosUsuario.length === 0 ? (
+                <button
+                  onClick={handleIntentarAgregar}
+                  className="bg-blue-500 text-white px-8 py-3 rounded hover:bg-blue-600 transition"
+                >
+                  Agregar
+                </button>
+              ) : (
+                <button
+                  disabled
+                  className="bg-gray-300 text-gray-500 px-8 py-3 rounded cursor-not-allowed"
+                  title="Solo puedes registrar un proyecto. Edita o elimina el actual si deseas cambiarlo."
+                >
+                  Agregar
+                </button>
+              )}
+
               <button
                 onClick={() => setMostrarFormularioEliminar((prev) => !prev)}
                 className="bg-red-500 text-white px-5 py-2 rounded hover:bg-red-600"
               >
                 Eliminar proyecto
               </button>
-
             </div>
+
           </>
         )}
-
-
 
         {mostrarFormularioEliminar && (
           <div className="mt-4">
@@ -380,6 +744,36 @@ export default function ProyectoParticipante() {
             </button>
           </div>
         )}
+        {historialVisible && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+            <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-lg">
+              <h2 className="text-xl font-bold mb-4">Historial de cambios del proyecto</h2>
+              {historialCambios.length === 0 ? (
+                <p>No hay cambios registrados.</p>
+              ) : (
+                <ul className="divide-y divide-gray-200">
+                  {historialCambios.map((cambio, index) => (
+                    <li key={index} className="py-2">
+                      <p><strong>Campo:</strong> {cambio.campoModificado}</p>
+                      <p><strong>Antes:</strong> {cambio.valorAnterior || "—"}</p>
+                      <p><strong>Después:</strong> {cambio.valorNuevo || "—"}</p>
+                      <p className="text-xs text-gray-500"><strong>Fecha:</strong> {new Date(cambio.fechaCambio).toLocaleString()}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-4 text-right">
+                <button
+                  onClick={() => setHistorialVisible(false)}
+                  className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
 
       </main>
     </div>

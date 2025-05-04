@@ -19,17 +19,45 @@ import {
 } from "lucide-react";
 
 interface Proyecto {
-    id: number;
-    equipo_id: number;
     titulo: string;
     categoria: string;
-    area_conocimiento: string;
-    estado_proyecto: string;
-    fecha_registro: string;
+    impacto: string;
     resumen: string;
-    metodologia: string;
-    impacto_social: string;
-    palabras_clave: string;
+    palabrasClave: string;
+    presupuesto: string;
+    convocatoria: string;
+    institucion: string;
+    fechaRegistro: string;
+    estado: string;
+    fase: string;
+    correo: string;
+}
+
+interface Convocatoria {
+    id: number;
+    nombre: string;
+    emisor: string;
+    descripcion?: string;
+    modalidad?: string;
+    anioEdicion?: number;
+    estado?: string;
+    institucionOrganizadora?: string;
+    correoContacto?: string;
+    telefonoContacto?: string;
+    fechaPublicacion?: string;
+    fechaAperturaRegistro?: string;
+    fechaCierreRegistro?: string;
+    fechaInicioFase?: string;
+    fechaCierreFase?: string;
+    fechaInicioEvaluacion?: string;
+    fechaCierreEvaluacion?: string;
+    fechaPublicacionResultados?: string;
+    fechaCierreOficial?: string;
+    archivo?: File;
+}
+interface Institucion {
+    id: number;
+    nombre: string;
 }
 
 export default function ProyectosPage() {
@@ -52,11 +80,15 @@ export default function ProyectosPage() {
     const [activeTab, setActiveTab] = useState("Proyectos");
     const [proyectos, setProyectos] = useState<Proyecto[]>([]);
     const [selectedProject, setSelectedProject] = useState<Proyecto | null>(null);
+    const [convocatorias, setConvocatorias] = useState<Convocatoria[]>([]);
+    const [selectedConvocatoria, setSelectedConvocatoria] = useState("");
+
 
     const fetchProyectos = async () => {
         try {
             const res = await fetch("http://localhost:8080/api/proyectos");
             const data = await res.json();
+            console.log("Proyectos recibidos:", data);
             setProyectos(data);
         } catch (err) {
             console.error("Error al cargar proyectos", err);
@@ -67,6 +99,7 @@ export default function ProyectosPage() {
 
     useEffect(() => {
         fetchProyectos();
+        fetchConvocatorias();
     }, []);
 
     const logout = () => {
@@ -107,6 +140,31 @@ export default function ProyectosPage() {
             logout();
         }
     }, []);
+
+    const calcularEstadoConvocatoria = (conv: Convocatoria): string => {
+        if (!conv.fechaPublicacion || !conv.fechaCierreOficial) return "Sin estado";
+        const hoy = new Date();
+        const inicio = new Date(conv.fechaPublicacion);
+        const cierre = new Date(conv.fechaCierreOficial);
+        return hoy >= inicio && hoy <= cierre ? "Abierta" : "Cerrada";
+    };
+
+    const fetchConvocatorias = async () => {
+        try {
+            const res = await fetch("http://localhost:8080/api/convocatorias");
+            const data = await res.json();
+            const dataConEstado = data.map((conv: Convocatoria) => ({
+                ...conv,
+                estado: calcularEstadoConvocatoria(conv),
+            }));
+            setConvocatorias(dataConEstado);
+        } catch (err) {
+            console.error("❌ Error al obtener convocatorias:", err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const handleNavigate = (tab: string, path: string) => {
         setActiveTab(tab);
         router.push(path);
@@ -134,71 +192,63 @@ export default function ProyectosPage() {
                 <nav className="flex flex-col space-y-2">
                     <button
                         onClick={() => handleNavigate("Inicio", "/dashboards/administrador")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Home size={18} /> Inicio
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Users2 size={18} /> Jueces
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <FileText size={18} /> Proyectos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Users2 size={18} /> Equipos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Settings size={18} /> Convocatorias
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <BarChart2 size={18} /> Estadísticas
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <UserCircle size={18} /> Usuarios
                     </button>
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/instituciones")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <UserCircle size={18} /> Instituciones
                     </button>
@@ -323,6 +373,20 @@ export default function ProyectosPage() {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
+
+                    <select
+                        className="border px-4 py-2 rounded shadow-sm"
+                        value={selectedConvocatoria}
+                        onChange={(e) => setSelectedConvocatoria(e.target.value)}
+                    >
+                        <option value="">Todas las convocatorias</option>
+                        {convocatorias.map((conv) => (
+                            <option key={conv.id} value={conv.nombre}>
+                                {conv.nombre}
+                            </option>
+                        ))}
+                    </select>
+
                     <button
                         className="flex items-center gap-2 bg-gray-200 text-gray-700 px-3 py-2 rounded hover:bg-gray-300"
                         onClick={() => setOrdenAsc(!ordenAsc)}
@@ -337,40 +401,38 @@ export default function ProyectosPage() {
                     </button>
                 </div>
 
+
                 {/* Tabla + Perfil */}
                 <div className="flex gap-8">
                     {/* Tabla */}
-                    <div className="max-w-[1000px] w-2/3">
+                    <div className="max-w-[1000px] w-2/3 space-y-4">
                         {loading ? (
-                            <p>Cargando usuarios...</p>
+                            <p>Cargando proyectos...</p>
                         ) : (
-                            <table className="w-full text-sm border-separate border-spacing-y-2">
-                                <thead>
-                                    <tr className="bg-[#E5F2FA] text-[#0A2E5C] font-semibold">
-                                        <th className="px-4 py-2 text-left">Título</th>
-                                        <th className="px-4 py-2 text-left">Categoría</th>
-                                        <th className="px-4 py-2 text-left">Área</th>
-                                        <th className="px-4 py-2 text-left">Estado</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {proyectos.map((proy) => (
-                                        <tr
-                                            key={proy.id}
-                                            onClick={() => setSelectedProject(proy)}
-                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${selectedProject?.id === proy.id ? "ring-2 ring-[#4FA2D4]" : ""
-                                                }`}
-                                        >
-                                            <td className="px-4 py-3">{proy.titulo}</td>
-                                            <td className="px-4 py-3">{proy.categoria}</td>
-                                            <td className="px-4 py-3">{proy.area_conocimiento}</td>
-                                            <td className="px-4 py-3">{proy.estado_proyecto}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                            proyectos
+                                .filter((proy) =>
+                                    selectedConvocatoria ? proy.convocatoria === selectedConvocatoria : true
+                                )
+                                .map((proy) => (
+                                    <div
+                                        key={proy.id}
+                                        onClick={() => setSelectedProject(proy)}
+                                        className={`bg-white border rounded-lg shadow-sm p-4 cursor-pointer transition duration-200 hover:shadow-md 
+          ${selectedProject?.id === proy.id ? "ring-2 ring-[#4FA2D4]" : ""}`}
+                                    >
+                                        <h2 className="text-xl font-bold text-[#0A2E5C] mb-2">{proy.titulo}</h2>
+                                        <div className="grid grid-cols-2 gap-y-1 text-sm text-gray-700">
+                                            <p><span className="font-semibold text-[#0A2E5C]">Categoría:</span> {proy.categoria}</p>
+                                            <p><span className="font-semibold text-[#0A2E5C]">Área:</span> {proy.area_conocimiento}</p>
+                                            <p><span className="font-semibold text-[#0A2E5C]">Estado:</span> {proy.estado_proyecto}</p>
+                                            <p><span className="font-semibold text-[#0A2E5C]">Institución:</span> {proy.institucion}</p>
+                                            <p><span className="font-semibold text-[#0A2E5C]">Convocatoria:</span> {proy.convocatoria}</p>
+                                        </div>
+                                    </div>
+                                ))
                         )}
                     </div>
+
 
                     {/* Perfil lateral */}
                     <div className="w-1/3 bg-white shadow-md rounded-lg p-6 text-sm">
@@ -381,18 +443,27 @@ export default function ProyectosPage() {
                                         <FileText size={36} className="text-gray-500" />
                                     </div>
                                 </div>
+                                <h2 className="text-xl font-bold text-[#0A2E5C] mb-2">{selectedProject.titulo}</h2>
                                 <p><strong>ID:</strong> {selectedProject.id}</p>
-                                <p><strong>Equipo:</strong> {selectedProject.equipo_id}</p>
+                                <p><strong>Equipo:</strong> {selectedProject.equipo_id || "Sin equipo"}</p>
+                                <p><strong>Correo:</strong> {selectedProject.correo}</p>
+                                <p><strong>Convocatoria:</strong> {selectedProject.convocatoria}</p>
+                                <p><strong>Fase:</strong> {selectedProject.fase}</p>
+                                <p><strong>Estado:</strong> {selectedProject.estado}</p>
                                 <p><strong>Resumen:</strong> {selectedProject.resumen}</p>
-                                <p><strong>Palabras clave:</strong> {selectedProject.palabras_clave}</p>
-                                <p><strong>Metodología:</strong> {selectedProject.metodologia}</p>
-                                <p><strong>Impacto social:</strong> {selectedProject.impacto_social}</p>
-                                <p><strong>Fecha de registro:</strong> {selectedProject.fecha_registro}</p>
+                                <p><strong>Palabras clave:</strong> {selectedProject.palabras_clave || "No especificado"}</p>
+                                <p><strong>Metodología:</strong> {selectedProject.metodologia || "No especificada"}</p>
+                                <p><strong>Impacto:</strong> {selectedProject.impacto || "No especificado"}</p>
+                                <p><strong>Impacto social:</strong> {selectedProject.impacto_social || "No especificado"}</p>
+                                <p><strong>Área de conocimiento:</strong> {selectedProject.area_conocimiento || "No especificada"}</p>
+                                <p><strong>Institución:</strong> {selectedProject.institucion}</p>
+                                <p><strong>Fecha de registro:</strong> {selectedProject.fecha_registro || "No registrada"}</p>
                             </>
                         ) : (
                             <p className="text-gray-500 text-center">Selecciona un proyecto para ver detalles</p>
                         )}
                     </div>
+
                 </div>
             </main>
         </div>
