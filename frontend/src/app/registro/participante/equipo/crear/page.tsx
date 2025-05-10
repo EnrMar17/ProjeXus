@@ -2,18 +2,69 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {jwtDecode} from "jwt-decode";
+
+interface TokenData {
+  id: number;
+  sub: string;
+  rol: string;
+}
 
 export default function CrearEquipoPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [nombre, setNombre] = useState("");
+  const [integrantes, setIntegrantes] = useState("");
+  const [institucion, setInstitucion] = useState("");
+  const [area, setArea] = useState("");
 
-  const handleCrearEquipo = () => {
+  const handleCrearEquipo = async () => {
+    if (!nombre || !integrantes || !institucion || !area) {
+      alert("Por favor, completa todos los campos.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("Usuario no autenticado.");
+      return;
+    }
+
+    const decoded = jwtDecode<TokenData>(token);
+    const liderId = decoded.id;
+
     setLoading(true);
-    // Simulamos espera para mostrar el spinner antes de redirigir
-    setTimeout(() => {
-      router.push("/registro/verificacioncorreo");
-    }, 2000);
-  };
+
+    try {
+      const response = await fetch("http://localhost:8080/api/equipos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre,
+          integrantes: parseInt(integrantes),
+          institucion,
+          area,
+          usuarioId: liderId, // 👈 cambio importante
+        }),
+      });
+    
+      if (!response.ok) {
+        const data = await response.text(); // 👈 ahora solo se lee si hay error
+        console.error("Detalles del error:", data);
+        throw new Error("Error al crear equipo");
+      }
+    
+      setTimeout(() => {
+        router.push("/registro/verificacioncorreo");
+      }, 1000);
+    } catch (error) {
+      alert("Hubo un error al crear el equipo.");
+      console.error(error);
+      setLoading(false);
+    }
+  // Cierre correcto de la función handleCrearEquipo
+};
+
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-[#fdfbfb] font-sans text-center">
@@ -21,27 +72,40 @@ export default function CrearEquipoPage() {
       <h1 className="text-2xl font-bold text-[#2E2E2E]">ProjeXus</h1>
       <h2 className="text-xl font-semibold text-[#2E2E2E] mb-8">Crea tu equipo</h2>
 
-      {/* Formulario */}
       <div className="bg-white border shadow-md rounded-xl p-8 w-full max-w-md space-y-4">
         <input
           type="text"
           placeholder="Nombre del equipo"
           className="w-full border border-gray-300 rounded px-4 py-2"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
         />
-        <select className="w-full border border-gray-300 rounded px-4 py-2">
-          <option>Número de Integrantes</option>
-          <option>2</option>
-          <option>3</option>
-          <option>4</option>
+        <select
+          className="w-full border border-gray-300 rounded px-4 py-2"
+          value={integrantes}
+          onChange={(e) => setIntegrantes(e.target.value)}
+        >
+          <option value="">Número de Integrantes</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
         </select>
-        <select className="w-full border border-gray-300 rounded px-4 py-2">
-          <option>Institución de adscripción</option>
+        <select
+          className="w-full border border-gray-300 rounded px-4 py-2"
+          value={institucion}
+          onChange={(e) => setInstitucion(e.target.value)}
+        >
+          <option value="">Institución de adscripción</option>
           <option>IT Morelia</option>
           <option>UPN</option>
           <option>UAM</option>
         </select>
-        <select className="w-full border border-gray-300 rounded px-4 py-2">
-          <option>Área de participación</option>
+        <select
+          className="w-full border border-gray-300 rounded px-4 py-2"
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+        >
+          <option value="">Área de participación</option>
           <option>Tecnología</option>
           <option>Ciencias</option>
           <option>Innovación</option>
@@ -66,44 +130,6 @@ export default function CrearEquipoPage() {
           )}
         </button>
       </div>
-
-      {/* Barra de Progreso */}
-      <div className="mt-12 w-full max-w-4xl px-6">
-        <div className="flex items-center justify-between relative">
-          <div className="absolute top-[14px] left-0 right-0 h-0.5 bg-gray-200 z-0" />
-
-          {/* Paso 1 */}
-          <div className="z-10 flex flex-col items-center w-1/3">
-            <div className="bg-[#4FA2D4] text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold shadow-md">
-              ✓
-            </div>
-            <p className="text-sm font-semibold mt-2">Datos Principales</p>
-            <p className="text-xs text-gray-600">Nombre y correo electrónico</p>
-          </div>
-
-          {/* Paso 2 */}
-          <div className="z-10 flex flex-col items-center w-1/3">
-            <div className="w-7 h-7 bg-[#4FA2D4] rounded-full flex items-center justify-center text-white text-sm font-bold">
-              ✓
-            </div>
-            <p className="text-sm font-semibold mt-2">Escoge una contraseña</p>
-            <p className="text-xs text-gray-600">Escoge una contraseña segura</p>
-          </div>
-
-          {/* Paso 3 */}
-          <div className="z-10 flex flex-col items-center w-1/3">
-            <div className="relative w-7 h-7 flex items-center justify-center">
-              <div className="absolute w-7 h-7 bg-[#b3e5fc] rounded-full" />
-              <div className="w-3.5 h-3.5 bg-[#4FA2D4] rounded-full z-10 border-2 border-white" />
-            </div>
-            <p className="text-sm font-semibold mt-2 text-[#2E2E2E]">
-              Únete o crea tu equipo
-            </p>
-            <p className="text-xs text-gray-600">Comienza a colaborar</p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
-

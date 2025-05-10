@@ -228,7 +228,7 @@ public class UsuarioController {
             return ResponseEntity.ok(respuesta);
         }
 
-        String token = jwtUtil.generarTokenConDatos(usuario);
+        String token = jwtUtil.generarTokenConClaims(usuario);
         return ResponseEntity.ok(token);
     }
 
@@ -241,7 +241,7 @@ public class UsuarioController {
         }
 
         Usuario usuario = usuarioRepository.findByCorreo(dto.getCorreo());
-        String token = jwtUtil.generarTokenConDatos(usuario);
+        String token = jwtUtil.generarTokenConClaims(usuario);
 
         return ResponseEntity.ok().body(token);
     }

@@ -55,8 +55,21 @@ public class Usuario {
     
     @Column(name = "expiracion_token_recuperacion")
     private LocalDateTime expiracionTokenRecuperacion;
+
+    @ManyToOne
+    @JoinColumn(name = "equipo_id")
+    private Equipo equipo;
+
     
     // Getters y Setters
+
+    public Equipo getEquipo() {
+        return equipo;
+    }
+
+    public void setEquipo(Equipo equipo) {
+        this.equipo = equipo;
+    }
 
     public Long getId() {
         return id;
