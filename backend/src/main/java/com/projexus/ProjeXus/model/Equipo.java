@@ -22,9 +22,8 @@ public class Equipo {
     @ManyToOne
     @JoinColumn(name = "institucion_id", nullable = false)
     private Institucion institucion;
-   
-
-
+    @Column(nullable = false)
+    private boolean activo = true;
 
     @Column(name = "cod_invitacion")
     private String codInvitacion;
@@ -45,10 +44,9 @@ public class Equipo {
     public void setFechaCreacion(LocalDateTime fechaCreacion) {
         this.fechaCreacion = fechaCreacion;
     }
+
     public void setInstitucion(Institucion institucion) {
         this.institucion = institucion;
     }
-    
-    
-}
 
+}

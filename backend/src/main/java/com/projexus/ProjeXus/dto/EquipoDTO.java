@@ -11,6 +11,7 @@ public class EquipoDTO {
     private String fechaCreacion;
     private Long liderId;
     private String liderNombre;
+    private String institucionNombre; 
 
     public EquipoDTO() {
     }
@@ -26,8 +27,8 @@ public class EquipoDTO {
         this.liderNombre = equipo.getLider().getNombres() + " " +
                            equipo.getLider().getApellidoPaterno() + " " +
                            equipo.getLider().getApellidoMaterno();
+        this.institucionNombre = equipo.getInstitucion().getNombre(); 
     }
-    
 
     // Getters y Setters
 
@@ -93,5 +94,13 @@ public class EquipoDTO {
 
     public void setLiderNombre(String liderNombre) {
         this.liderNombre = liderNombre;
+    }
+
+    public String getInstitucionNombre() {
+        return institucionNombre;
+    }
+
+    public void setInstitucionNombre(String institucionNombre) {
+        this.institucionNombre = institucionNombre;
     }
 }

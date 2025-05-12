@@ -1,19 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useRef } from "react";
-import { jwtDecode } from "jwt-decode";
-import { useState, useEffect } from "react";
+import {useRouter} from "next/navigation";
+import {useRef} from "react";
+import {jwtDecode} from "jwt-decode";
+import {useState, useEffect} from "react";
 import {
-    User, Home,
+    User,
+    Home,
     Pencil,
     Trash2,
     LogOut,
     BarChart2,
     ClipboardList,
     FileText,
-    Users2, Settings,
+    Users2,
+    Settings,
     SlidersHorizontal,
     UserCircle,
 } from "lucide-react";
@@ -43,7 +45,7 @@ export default function EquiposPage() {
     const [mensaje, setMensaje] = useState("");
     const [search, setSearch] = useState("");
     const [ordenAsc, setOrdenAsc] = useState(true);
-    const [filtros, setFiltros] = useState({ edadMin: "", edadMax: "" });
+    const [filtros, setFiltros] = useState({edadMin: "", edadMax: ""});
     const [showPopup, setShowPopup] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const profileRef = useRef<HTMLDivElement>(null);
@@ -52,6 +54,19 @@ export default function EquiposPage() {
     const [equipos, setEquipos] = useState<Equipo[]>([]);
     const [integrantes, setIntegrantes] = useState<Integrante[]>([]);
     const [selectedEquipo, setSelectedEquipo] = useState<Equipo | null>(null);
+    const [editandoNombre, setEditandoNombre] = useState(false);
+    const [nuevoNombre, setNuevoNombre] = useState("");
+    const [mensajeEdicion, setMensajeEdicion] = useState("");
+
+    const formatearFecha = (fecha: string) => {
+        const fechaObj = new Date(fecha);
+        return fechaObj.toLocaleDateString();
+    };
+
+    const obtenerIntegrantes = (equipoId: number) => {
+        if (!Array.isArray(integrantes)) return [];
+        return integrantes.filter((i) => i.equipo_id === equipoId);
+    };
 
     const fetchEquipos = async () => {
         try {
@@ -61,7 +76,7 @@ export default function EquiposPage() {
 
             const resIntegrantes = await fetch("http://localhost:8080/api/equipo_integrantes");
             const dataIntegrantes = await resIntegrantes.json();
-            setIntegrantes(dataIntegrantes);
+            setIntegrantes(Array.isArray(dataIntegrantes) ? dataIntegrantes : []);
         } catch (err) {
             console.error("Error al cargar equipos o integrantes", err);
         } finally {
@@ -69,12 +84,76 @@ export default function EquiposPage() {
         }
     };
 
+    const fetchIntegrantesPorEquipo = async (equipoId: number) => {
+        try {
+            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/integrantes`);
+            const data = await response.json();
+            console.log(`Integrantes del equipo ${equipoId}:`, data);
+
+            if (Array.isArray(data)) {
+                setIntegrantes(data);
+            } else {
+                console.warn("La respuesta no es un arreglo:", data);
+                setIntegrantes([]); // Dejar vacío si la respuesta no es válida
+            }
+        } catch (error) {
+            console.error("Error al obtener los integrantes del equipo:", error);
+            setIntegrantes([]); // Dejar vacío en caso de error
+        }
+    };
+
+    const desactivarEquipo = async (equipoId: number) => {
+        try {
+            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/desactivar`, {
+                method: "PUT",
+            });
+
+            if (response.ok) {
+                alert("✅ Equipo desactivado correctamente");
+                // Refrescar lista de equipos
+                fetchEquipos();
+                setSelectedEquipo(null); // Limpiar selección
+            } else {
+                const errorText = await response.text();
+                alert("❌ Error al desactivar equipo: " + errorText);
+            }
+        } catch (error) {
+            console.error("Error al desactivar equipo", error);
+            alert("❌ Error del servidor");
+        }
+    };
+
+    const editarNombreEquipo = async (equipoId: number, nuevoNombre: string) => {
+        try {
+            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/editar-nombre`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({nombre: nuevoNombre}),
+            });
+
+            if (response.ok) {
+                alert("✅ Nombre del equipo actualizado");
+
+                // Actualiza el nombre en la lista sin recargar todo
+                setEquipos((prev) => prev.map((eq) => (eq.id === equipoId ? {...eq, nombre: nuevoNombre} : eq)));
+
+                // Actualiza el equipo seleccionado si está abierto en el perfil lateral
+                if (selectedEquipo && selectedEquipo.id === equipoId) {
+                    setSelectedEquipo({...selectedEquipo, nombre: nuevoNombre});
+                }
+            } else {
+                const errorText = await response.text();
+                alert("❌ Error al editar nombre: " + errorText);
+            }
+        } catch (error) {
+            console.error("Error al editar nombre del equipo", error);
+            alert("❌ Error del servidor");
+        }
+    };
+
     useEffect(() => {
         fetchEquipos();
     }, []);
-
-    const obtenerIntegrantes = (equipoId: number) =>
-        integrantes.filter((i) => i.equipo_id === equipoId);
 
     const logout = () => {
         localStorage.removeItem("token");
@@ -120,15 +199,15 @@ export default function EquiposPage() {
     };
 
     const usuariosFiltrados = usuarios
-        .filter((user) => {
-            const matchBusqueda =
-                user.nombres.toLowerCase().includes(search.toLowerCase()) ||
-                user.correo.toLowerCase().includes(search.toLowerCase());
-            const matchEdadMin = filtros.edadMin ? user.edad >= parseInt(filtros.edadMin) : true;
-            const matchEdadMax = filtros.edadMax ? user.edad <= parseInt(filtros.edadMax) : true;
-            return matchBusqueda && matchEdadMin && matchEdadMax;
-        })
-        .sort((a, b) => (ordenAsc ? a.nombres.localeCompare(b.nombres) : b.nombres.localeCompare(a.nombres)));
+    .filter((user) => {
+        const matchBusqueda =
+            user.nombres.toLowerCase().includes(search.toLowerCase()) ||
+            user.correo.toLowerCase().includes(search.toLowerCase());
+        const matchEdadMin = filtros.edadMin ? user.edad >= parseInt(filtros.edadMin) : true;
+        const matchEdadMax = filtros.edadMax ? user.edad <= parseInt(filtros.edadMax) : true;
+        return matchBusqueda && matchEdadMin && matchEdadMax;
+    })
+    .sort((a, b) => (ordenAsc ? a.nombres.localeCompare(b.nombres) : b.nombres.localeCompare(a.nombres)));
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -252,7 +331,7 @@ export default function EquiposPage() {
                                             `http://localhost:8080/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
                                             {
                                                 method: "PUT",
-                                                headers: { "Content-Type": "application/json" },
+                                                headers: {"Content-Type": "application/json"},
                                                 body: JSON.stringify({
                                                     nuevaContrasena: nuevaContrasena,
                                                 }),
@@ -349,7 +428,7 @@ export default function EquiposPage() {
                     {/* Tabla */}
                     <div className="max-w-[1000px] w-2/3">
                         {loading ? (
-                            <p>Cargando usuarios...</p>
+                            <p>Cargando equipos...</p>
                         ) : (
                             <table className="w-full text-sm border-separate border-spacing-y-2">
                                 <thead>
@@ -364,14 +443,20 @@ export default function EquiposPage() {
                                     {equipos.map((eq) => (
                                         <tr
                                             key={eq.id}
-                                            onClick={() => setSelectedEquipo(eq)}
-                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${selectedEquipo?.id === eq.id ? "ring-2 ring-[#4FA2D4]" : ""
-                                                }`}
+                                            onClick={() => {
+                                                setSelectedEquipo(eq);
+                                                fetchIntegrantesPorEquipo(eq.id);
+                                            }}
+                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${
+                                                selectedEquipo?.id === eq.id ? "ring-2 ring-[#4FA2D4]" : ""
+                                            }`}
                                         >
                                             <td className="px-4 py-3">{eq.nombre}</td>
-                                            <td className="px-4 py-3">{eq.fecha_creacion}</td>
-                                            <td className="px-4 py-3">{eq.lider_id}</td>
-                                            <td className="px-4 py-3">{eq.institucion_id}</td>
+                                            <td className="px-4 py-3">{formatearFecha(eq.fechaCreacion)}</td>
+                                            <td className="px-4 py-3">{eq.liderNombre}</td>{" "}
+                                            {/* ✅ Mostrar nombre completo */}
+                                            <td className="px-4 py-3">{eq.institucionNombre}</td>{" "}
+                                            {/* ✅ Mostrar nombre institución */}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -388,11 +473,73 @@ export default function EquiposPage() {
                                         <Users2 size={36} className="text-gray-500" />
                                     </div>
                                 </div>
-                                <p><strong>ID:</strong> {selectedEquipo.id}</p>
-                                <p><strong>Nombre:</strong> {selectedEquipo.nombre}</p>
-                                <p><strong>Fecha:</strong> {selectedEquipo.fecha_creacion}</p>
-                                <p><strong>Líder ID:</strong> {selectedEquipo.lider_id}</p>
-                                <p><strong>Institución ID:</strong> {selectedEquipo.institucion_id}</p>
+
+                                {editandoNombre ? (
+                                    <div>
+                                        <input
+                                            type="text"
+                                            value={nuevoNombre}
+                                            onChange={(e) => setNuevoNombre(e.target.value)}
+                                            className="border px-2 py-1 rounded w-full mt-2 mb-2"
+                                        />
+                                        {mensajeEdicion && (
+                                            <p className="text-sm text-red-600 mb-2">{mensajeEdicion}</p>
+                                        )}
+                                        <button
+                                            className="bg-green-600 text-white px-2 py-1 rounded mr-2 hover:bg-green-700"
+                                            onClick={() => {
+                                                if (!nuevoNombre.trim()) {
+                                                    setMensajeEdicion("❌ El nombre no puede estar vacío.");
+                                                    return;
+                                                }
+                                                if (nuevoNombre.trim() === selectedEquipo.nombre) {
+                                                    setMensajeEdicion("❌ El nombre es igual al actual.");
+                                                    return;
+                                                }
+
+                                                editarNombreEquipo(selectedEquipo.id, nuevoNombre);
+                                                setEditandoNombre(false);
+                                                setMensajeEdicion(""); // Limpiar mensaje
+                                            }}
+                                        >
+                                            Guardar
+                                        </button>
+                                        <button
+                                            className="bg-gray-400 text-white px-2 py-1 rounded hover:bg-gray-500"
+                                            onClick={() => {
+                                                setEditandoNombre(false);
+                                                setMensajeEdicion(""); // Limpiar mensaje
+                                            }}
+                                        >
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center justify-between mt-2">
+                                        <p>
+                                            <strong>Nombre del Equipo:</strong> {selectedEquipo.nombre}
+                                        </p>
+                                        <button
+                                            className="flex items-center gap-1 bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600"
+                                            onClick={() => {
+                                                setNuevoNombre(selectedEquipo.nombre);
+                                                setEditandoNombre(true);
+                                            }}
+                                        >
+                                            <Pencil size={16} /> Editar
+                                        </button>
+                                    </div>
+                                )}
+
+                                <p>
+                                    <strong>Fecha de Creación:</strong> {formatearFecha(selectedEquipo.fechaCreacion)}
+                                </p>
+                                <p>
+                                    <strong>Líder:</strong> {selectedEquipo.liderNombre}
+                                </p>
+                                <p>
+                                    <strong>Institución:</strong> {selectedEquipo.institucionNombre}
+                                </p>
 
                                 <div className="mt-4">
                                     <p className="font-semibold text-[#0A2E5C]">Integrantes:</p>
@@ -402,6 +549,13 @@ export default function EquiposPage() {
                                         ))}
                                     </ul>
                                 </div>
+
+                                <button
+                                    className="mt-4 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                                    onClick={() => desactivarEquipo(selectedEquipo.id)}
+                                >
+                                    Desactivar equipo
+                                </button>
                             </>
                         ) : (
                             <p className="text-gray-500 text-center">Selecciona un equipo para ver detalles</p>
