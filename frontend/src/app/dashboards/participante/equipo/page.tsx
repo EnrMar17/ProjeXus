@@ -59,6 +59,7 @@ export default function EquipoParticipante() {
     const [codigoUnirse, setCodigoUnirse] = useState("");
     const [idLider, setIdLider] = useState<number | null>(null);
     const [idUsuario, setIdUsuario] = useState<number | null>(null);
+    const maximoIntegrantes = parseInt(localStorage.getItem("maximoIntegrantesConvocatoria") || "4");
 
 
     useEffect(() => {
@@ -69,67 +70,99 @@ export default function EquipoParticipante() {
     }, []);
 
     const handleCrearEquipo = async () => {
-        if (!nombreEquipo || !institucion || !area || !integrantesMax) {
-            alert("Completa todos los campos");
-            return;
-        }
+        const proyectoId = localStorage.getItem("proyectoIdEquipo");
 
-        const token = localStorage.getItem("token");
-        if (!token) return alert("No autenticado");
+        if (proyectoId) {
+            // 👉 Crear equipo automáticamente para un proyecto existente
+            const token = localStorage.getItem("token");
+            if (!token) return alert("No autenticado");
+            const decoded: any = jwtDecode(token);
+            const usuarioId = decoded.id;
 
-        const decoded: any = jwtDecode(token);
-        console.log("Token decodificado:", decoded);
-
-        if (!decoded || !decoded.id) {
-            alert("No se pudo obtener el ID del usuario.");
-            return;
-        }
-
-        const usuarioId = decoded.id.toString();
-
-        try {
-            const response = await fetch("http://localhost:8080/api/equipos", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    nombre: nombreEquipo,
-                    institucion: institucion.toString(),
-                    area,
-                    integrantes: parseInt(integrantesMax),
-                    usuarioId: decoded.id,
-                }),
-            });
-
-            const text = await response.text();
-
-            if (!response.ok) {
-                console.error("Error al crear equipo:", text);
-                alert("Error al crear equipo: " + text);
-                return;
-            }
-
-            let data;
             try {
-                data = JSON.parse(text);
-            } catch (parseError) {
-                console.error("No se pudo parsear JSON:", text);
-                alert("Respuesta no válida del servidor: " + text);
+                const response = await fetch("http://localhost:8080/api/equipos/crear-para-proyecto", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        proyectoId: parseInt(proyectoId),
+                        nombreEquipo: nombreEquipo,
+                        usuarioId: usuarioId,
+                    }),
+                });
+
+                const text = await response.text();
+                if (!response.ok) {
+                    console.error("Error al crear equipo:", text);
+                    alert("Error al crear equipo: " + text);
+                    return;
+                }
+
+                alert("✅ Equipo creado y asociado correctamente al proyecto.");
+                setMostrarFormulario(false);
+                localStorage.removeItem("proyectoIdEquipo"); // limpiar referencia
+                obtenerEquipo();
+            } catch (error) {
+                console.error("Error al crear equipo:", error);
+                alert("Error del servidor");
+            }
+        } else {
+            // 👉 Creación manual del equipo (sin proyecto asociado aún)
+            if (!nombreEquipo || !institucion || !area || !integrantesMax) {
+                alert("Completa todos los campos");
                 return;
             }
 
-            console.log("Equipo creado exitosamente:", data);
-            setNombreEquipoCreado(data.nombre);
-            alert(`Equipo "${data.nombre}" creado correctamente con código de invitación: ${data.codInvitacion}`);
-            setCodInvitacion(data.codInvitacion);
-            await obtenerIntegrantes(data.id);
-            setMostrarFormulario(false);
-        } catch (error) {
-            console.error("Error en la petición:", error);
-            alert("Error del servidor");
+            const token = localStorage.getItem("token");
+            if (!token) return alert("No autenticado");
+            const decoded: any = jwtDecode(token);
+
+            try {
+                const response = await fetch("http://localhost:8080/api/equipos", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        nombre: nombreEquipo,
+                        institucion: institucion.toString(),
+                        area,
+                        integrantes: parseInt(integrantesMax),
+                        usuarioId: decoded.id,
+                    }),
+                });
+
+                const text = await response.text();
+
+                if (!response.ok) {
+                    console.error("Error al crear equipo:", text);
+                    alert("Error al crear equipo: " + text);
+                    return;
+                }
+
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch (parseError) {
+                    console.error("No se pudo parsear JSON:", text);
+                    alert("Respuesta no válida del servidor: " + text);
+                    return;
+                }
+
+                console.log("Equipo creado exitosamente:", data);
+                setNombreEquipoCreado(data.nombre);
+                alert(`Equipo "${data.nombre}" creado correctamente con código de invitación: ${data.codInvitacion}`);
+                setCodInvitacion(data.codInvitacion);
+                await obtenerIntegrantes(data.id);
+                setMostrarFormulario(false);
+            } catch (error) {
+                console.error("Error en la petición:", error);
+                alert("Error del servidor");
+            }
         }
     };
+
     const unirseAEquipo = async () => {
         if (!codigoUnirse) {
             alert("Ingresa un código de invitación.");
@@ -177,7 +210,7 @@ export default function EquipoParticipante() {
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ equipoId: codInvitacion, integranteId }),
+                body: JSON.stringify({equipoId: codInvitacion, integranteId}),
             });
 
             const text = await response.text();
@@ -232,70 +265,66 @@ export default function EquipoParticipante() {
     };
 
     const obtenerEquipo = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
+        const token = localStorage.getItem("token");
+        if (!token) return;
 
-    const decoded: any = jwtDecode(token);
-    const usuarioId = decoded.id;
+        const decoded: any = jwtDecode(token);
+        const usuarioId = decoded.id;
 
-    try {
-        const response = await fetch(`http://localhost:8080/api/usuarios/${usuarioId}/equipo`, {
-        headers: {
-            "Content-Type": "application/json",
-        },
-        });
-
-        const text = await response.text();
-
-        if (!response.ok) {
-        console.log("El usuario no pertenece a ningún equipo.");
-        return;
-        }
-
-        let equipo;
         try {
-        equipo = JSON.parse(text);
+            const response = await fetch(`http://localhost:8080/api/usuarios/${usuarioId}/equipo`, {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+
+            const text = await response.text();
+
+            if (!response.ok) {
+                console.log("El usuario no pertenece a ningún equipo.");
+                return;
+            }
+
+            let equipo;
+            try {
+                equipo = JSON.parse(text);
+            } catch (error) {
+                console.error("Respuesta del servidor no es JSON válido:", text);
+                return;
+            }
+
+            setIdLider(equipo.liderId);
+            setNombreEquipoCreado(equipo.nombre);
+            setCodInvitacion(equipo.codInvitacion);
+            await obtenerIntegrantes(equipo.id);
         } catch (error) {
-        console.error("Respuesta del servidor no es JSON válido:", text);
-        return;
+            console.error("Error al obtener equipo:", error);
         }
-
-        setIdLider(equipo.liderId);
-        setNombreEquipoCreado(equipo.nombre);
-        setCodInvitacion(equipo.codInvitacion);
-        await obtenerIntegrantes(equipo.id);
-
-    } catch (error) {
-        console.error("Error al obtener equipo:", error);
-    }
     };
     const obtenerIntegrantes = async (equipoId: number) => {
         try {
-    const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/integrantes`);
-    const text = await response.text();
-    
-    console.log("Respuesta cruda del backend:", text);
+            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/integrantes`);
+            const text = await response.text();
 
-    if (!response.ok) throw new Error(text);
+            console.log("Respuesta cruda del backend:", text);
 
-    const data = JSON.parse(text); // aquí está fallando
-    const formateados = data.map((u: any) => ({
-        id: u.id,
-        nombre: `${u.nombres} ${u.apellidoPaterno}`,
-        email: u.correo,
-        edad: 0,
-        sexo: u.sexo || "",
-        imagenUrl: u.imagenUrl || "",
-        rol: u.rol || "",
-    }));
-    setIntegrantes(formateados);
-} catch (err) {
-    console.error("Error al obtener integrantes:", err);
-}
+            if (!response.ok) throw new Error(text);
+
+            const data = JSON.parse(text); // aquí está fallando
+            const formateados = data.map((u: any) => ({
+                id: u.id,
+                nombre: `${u.nombres} ${u.apellidoPaterno}`,
+                email: u.correo,
+                edad: 0,
+                sexo: u.sexo || "",
+                imagenUrl: u.imagenUrl || "",
+                rol: u.rol || "",
+            }));
+            setIntegrantes(formateados);
+        } catch (err) {
+            console.error("Error al obtener integrantes:", err);
+        }
     };
-
-    
-    
 
     const logout = () => {
         localStorage.removeItem("token");
@@ -306,6 +335,7 @@ export default function EquipoParticipante() {
         setActiveTab(tab);
         router.push(path);
     };
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
@@ -334,6 +364,19 @@ export default function EquipoParticipante() {
                     verificacionDosPasos: decoded.verificacionDosPasos,
                 });
                 setIdUsuario(decoded.id);
+
+                // 🔍 Verifica si hay un proyecto recién creado
+                const proyectoIdGuardado = localStorage.getItem("proyectoIdEquipo");
+                if (proyectoIdGuardado) {
+                    alert("Ahora puedes crear tu equipo para el proyecto.");
+                    // Aquí puedes abrir automáticamente el formulario si quieres:
+                    setMostrarFormulario(true);
+                    // Opcional: podrías guardar ese ID en un estado para usarlo
+                    // setProyectoIdEquipo(proyectoIdGuardado);
+                    // ❌ Limpia el localStorage para que no se vuelva a ejecutar al recargar
+                    localStorage.removeItem("proyectoIdEquipo");
+                }
+
                 obtenerEquipo();
             } catch (err) {
                 console.error("Token inválido", err);
@@ -342,9 +385,6 @@ export default function EquipoParticipante() {
         } else {
             logout();
         }
-
-        // TODO: Conectar con backend para obtener integrantes
-        // fetch("/api/equipo")...
     }, []);
 
     return (
@@ -437,46 +477,46 @@ export default function EquipoParticipante() {
 
                 {integrantes.length > 0 ? (
                     <>
-                        <div className="flex justify-between items-center mb-6">                            
-                            { idUsuario === idLider && (
-                            <div className="flex gap-4">
-                                <button className="bg-blue-100 text-blue-700 font-medium px-4 py-2 rounded flex items-center gap-2">
-                                    <Upload size={16} /> Export CSV
-                                </button>
-                                <div className="relative">
-                                    <button
-                                        onClick={() => setMostrarFormularioInvitacion(!mostrarFormularioInvitacion)}
-                                        className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white font-medium px-4 py-2 rounded flex items-center gap-2"
-                                    >
-                                        <UserPlus size={16} /> Invitar Participante
+                        <div className="flex justify-between items-center mb-6">
+                            {idUsuario === idLider && (
+                                <div className="flex gap-4">
+                                    <button className="bg-blue-100 text-blue-700 font-medium px-4 py-2 rounded flex items-center gap-2">
+                                        <Upload size={16} /> Export CSV
                                     </button>
-                                    {mostrarFormularioInvitacion && (
-                                        <div className="absolute z-20 mt-2 bg-white border border-gray-300 rounded shadow-lg p-4 w-64">
-                                            <input
-                                                type="email"
-                                                value={correoInvitado}
-                                                onChange={(e) => setCorreoInvitado(e.target.value)}
-                                                placeholder="Correo del participante"
-                                                className="w-full border px-3 py-2 rounded mb-3 text-sm"
-                                            />
-                                            <div className="flex justify-end gap-2">
-                                                <button
-                                                    onClick={() => setMostrarFormularioInvitacion(false)}
-                                                    className="text-gray-600 text-sm hover:underline"
-                                                >
-                                                    Cancelar
-                                                </button>
-                                                <button
-                                                    onClick={enviarInvitacion}
-                                                    className="bg-blue-600 text-white px-3 py-1 text-sm rounded hover:bg-blue-700"
-                                                >
-                                                    Enviar
-                                                </button>
+                                    <div className="relative">
+                                        <button
+                                            onClick={() => setMostrarFormularioInvitacion(!mostrarFormularioInvitacion)}
+                                            className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white font-medium px-4 py-2 rounded flex items-center gap-2"
+                                        >
+                                            <UserPlus size={16} /> Invitar Participante
+                                        </button>
+                                        {mostrarFormularioInvitacion && (
+                                            <div className="absolute z-20 mt-2 bg-white border border-gray-300 rounded shadow-lg p-4 w-64">
+                                                <input
+                                                    type="email"
+                                                    value={correoInvitado}
+                                                    onChange={(e) => setCorreoInvitado(e.target.value)}
+                                                    placeholder="Correo del participante"
+                                                    className="w-full border px-3 py-2 rounded mb-3 text-sm"
+                                                />
+                                                <div className="flex justify-end gap-2">
+                                                    <button
+                                                        onClick={() => setMostrarFormularioInvitacion(false)}
+                                                        className="text-gray-600 text-sm hover:underline"
+                                                    >
+                                                        Cancelar
+                                                    </button>
+                                                    <button
+                                                        onClick={enviarInvitacion}
+                                                        className="bg-blue-600 text-white px-3 py-1 text-sm rounded hover:bg-blue-700"
+                                                    >
+                                                        Enviar
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
                             )}
                         </div>
 
@@ -511,7 +551,9 @@ export default function EquipoParticipante() {
                                                         className="w-8 h-8 rounded-full object-cover"
                                                     />
                                                     {int.nombre}
-                                                    {idLider === int.id && <span className="ml-2 text-yellow-500 text-sm">👑</span>}
+                                                    {idLider === int.id && (
+                                                        <span className="ml-2 text-yellow-500 text-sm">👑</span>
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-2">{int.email}</td>
                                                 <td className="px-4 py-2">{int.edad}</td>
@@ -556,7 +598,7 @@ export default function EquipoParticipante() {
                                                 {seleccionado.sexo === "Male" ? "Masculino" : "Femenino"}
                                             </p>
                                         </div>
-                                        { idUsuario === idLider && seleccionado?.id !== idUsuario && (
+                                        {idUsuario === idLider && seleccionado?.id !== idUsuario && (
                                             <button
                                                 className="mt-6 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 flex items-center gap-2"
                                                 onClick={() => handleEliminarIntegrante(seleccionado.id)}
@@ -625,48 +667,42 @@ export default function EquipoParticipante() {
                         <p className="text-2xl font-semibold text-gray-700 mb-2">Aún no formas parte de un equipo</p>
                         <p className="text-lg text-gray-600 mb-6">Únete a uno o crea el tuyo para comenzar</p>
                         <div className="flex justify-center gap-4">
-                            <button
-                                className="bg-blue-500 text-white px-6 py-2 rounded hover:bg-blue-600"
-                                onClick={() => setMostrarFormulario(true)}
-                            >
-                                Crear equipo
-                            </button>
+                            
 
                             <div className="relative">
-                            <button
-                                onClick={() => setMostrarFormularioUnirse(!mostrarFormularioUnirse)}
-                                className="bg-gray-500 text-white px-6 py-2 rounded hover:bg-gray-600"
-                            >
-                                Unirse a equipo
-                            </button>
+                                <button
+                                    onClick={() => setMostrarFormularioUnirse(!mostrarFormularioUnirse)}
+                                    className="bg-gray-500 text-white px-6 py-2 rounded hover:bg-gray-600"
+                                >
+                                    Unirse a equipo
+                                </button>
 
-                            {mostrarFormularioUnirse && (
-                                <div className="absolute mt-2 z-20 bg-white border border-gray-300 rounded shadow-lg p-4 w-64">
-                                    <input
-                                        type="text"
-                                        value={codigoUnirse}
-                                        onChange={(e) => setCodigoUnirse(e.target.value)}
-                                        placeholder="Código de invitación"
-                                        className="w-full border px-3 py-2 rounded mb-3 text-sm"
-                                    />
-                                    <div className="flex justify-end gap-2">
-                                        <button
-                                            onClick={() => setMostrarFormularioUnirse(false)}
-                                            className="text-gray-600 text-sm hover:underline"
-                                        >
-                                            Cancelar
-                                        </button>
-                                        <button
-                                            onClick={unirseAEquipo}
-                                            className="bg-gray-700 text-white px-3 py-1 text-sm rounded hover:bg-gray-800"
-                                        >
-                                            Unirse
-                                        </button>
+                                {mostrarFormularioUnirse && (
+                                    <div className="absolute mt-2 z-20 bg-white border border-gray-300 rounded shadow-lg p-4 w-64">
+                                        <input
+                                            type="text"
+                                            value={codigoUnirse}
+                                            onChange={(e) => setCodigoUnirse(e.target.value)}
+                                            placeholder="Código de invitación"
+                                            className="w-full border px-3 py-2 rounded mb-3 text-sm"
+                                        />
+                                        <div className="flex justify-end gap-2">
+                                            <button
+                                                onClick={() => setMostrarFormularioUnirse(false)}
+                                                className="text-gray-600 text-sm hover:underline"
+                                            >
+                                                Cancelar
+                                            </button>
+                                            <button
+                                                onClick={unirseAEquipo}
+                                                className="bg-gray-700 text-white px-3 py-1 text-sm rounded hover:bg-gray-800"
+                                            >
+                                                Unirse
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
-                            )}
-                        </div>
-                       
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}

@@ -197,4 +197,33 @@ public class EquipoController {
         return ResponseEntity.ok("Nombre del equipo actualizado");
     }
 
+    @PostMapping("/crear-para-proyecto")
+    public ResponseEntity<?> crearEquipoParaProyecto(@RequestBody Map<String, String> request) {
+        try {
+            Long proyectoId = Long.parseLong(request.get("proyectoId"));
+            String nombreEquipo = request.get("nombreEquipo");
+            Long usuarioId = Long.parseLong(request.get("usuarioId"));
+
+            equipoService.crearEquipoParaProyecto(proyectoId, nombreEquipo, usuarioId);
+
+            return ResponseEntity.ok("Equipo creado y asociado al proyecto correctamente");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/asociar-a-proyecto")
+    public ResponseEntity<?> asociarEquipoAProyecto(@RequestBody Map<String, String> request) {
+        try {
+            Long proyectoId = Long.parseLong(request.get("proyectoId"));
+            Long equipoId = Long.parseLong(request.get("equipoId"));
+
+            equipoService.asociarEquipoAProyecto(proyectoId, equipoId);
+
+            return ResponseEntity.ok("Equipo asociado al proyecto correctamente");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
 }

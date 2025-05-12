@@ -22,6 +22,7 @@ export default function UsuarioDashboard() {
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const profileRef = useRef<HTMLDivElement>(null);
 
+
     const logout = () => {
         localStorage.removeItem("token");
         router.push("/login");
@@ -37,14 +38,13 @@ export default function UsuarioDashboard() {
                 setShowProfileMenu(false);
             }
         };
-    
+
         document.addEventListener("mousedown", handleClickOutside);
-    
+
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
-    
 
     useEffect(() => {
         const token = localStorage.getItem("token");
@@ -163,7 +163,7 @@ export default function UsuarioDashboard() {
                             </div>
                         </div>
                     )}
-                </div>                
+                </div>
 
                 <div className="flex flex-col items-start justify-start w-full mt-16 ml-40">
                     <h1 className="text-4xl font-bold text-[#2E2E2E] mb-12">Bienvenido a ProjeXus</h1>

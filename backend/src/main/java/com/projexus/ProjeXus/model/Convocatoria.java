@@ -30,6 +30,9 @@ public class Convocatoria {
     private LocalDate fechaCierreEvaluacion;
     private LocalDate fechaPublicacionResultados;
     private LocalDate fechaCierreOficial;
+    private Integer maximoIntegrantes;
+    private String aclaracionesModalidad;
+    private boolean permiteEquipos;
 
     private String archivoPdfUrl;
 
@@ -209,5 +212,29 @@ public class Convocatoria {
 
     public void setArchivoPdfUrl(String archivoPdfUrl) {
         this.archivoPdfUrl = archivoPdfUrl;
+    }
+
+    public Integer getMaximoIntegrantes() {
+        return maximoIntegrantes;
+    }
+    
+    public void setMaximoIntegrantes(Integer maximoIntegrantes) {
+        this.maximoIntegrantes = maximoIntegrantes;
+    }
+    
+    public String getAclaracionesModalidad() {
+        return aclaracionesModalidad;
+    }
+    
+    public void setAclaracionesModalidad(String aclaracionesModalidad) {
+        this.aclaracionesModalidad = aclaracionesModalidad;
+    }
+
+    public boolean isPermiteEquipos() {
+        return permiteEquipos;
+    }
+
+    public void setPermiteEquipos(boolean permiteEquipos) {
+        this.permiteEquipos = permiteEquipos;
     }
 }

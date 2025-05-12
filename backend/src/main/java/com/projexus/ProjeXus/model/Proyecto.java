@@ -24,5 +24,7 @@ public class Proyecto {
     private String area_conocimiento;
     private String metodologia;
     private String impacto_social;
+    @OneToOne
+    @JoinColumn(name = "equipo_id")
+    private Equipo equipo;
 }
-

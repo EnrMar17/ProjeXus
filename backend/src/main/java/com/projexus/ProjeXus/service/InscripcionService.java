@@ -63,4 +63,28 @@ public class InscripcionService {
                 .map(InscripcionConvocatoria::getConvocatoria)
                 .collect(Collectors.toList());
     }
+
+    public boolean estaInscrito(String correo, Long convocatoriaId) {
+        Usuario usuario = usuarioRepo.findByCorreo(correo);
+        if (usuario == null) {
+            return false;
+        }
+        return repo.existsByUsuarioIdAndConvocatoriaId(usuario.getId(), convocatoriaId);
+    }
+
+    @Transactional
+    public void eliminarInscripcion(String correo, Long convocatoriaId) {
+        Usuario usuario = usuarioRepo.findByCorreo(correo);
+        if (usuario == null) {
+            throw new EntityNotFoundException("Usuario no encontrado");
+        }
+
+        List<InscripcionConvocatoria> inscripciones = repo.findByUsuarioId(usuario.getId());
+
+        inscripciones.stream()
+                .filter(inscripcion -> inscripcion.getConvocatoria().getId().equals(convocatoriaId))
+                .findFirst()
+                .ifPresent(repo::delete);
+    }
+
 }

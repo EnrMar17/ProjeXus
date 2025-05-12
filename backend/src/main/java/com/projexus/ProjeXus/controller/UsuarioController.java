@@ -104,6 +104,7 @@ public class UsuarioController {
         usuario.setCiudad(request.getCiudad());
         usuario.setCodigoPostal(request.getCodigoPostal());
         usuario.setInstitucionId(request.getInstitucionId());
+
         usuario.setImagenUrl(request.getImagenUrl());
 
         usuario.setVerificado(false);

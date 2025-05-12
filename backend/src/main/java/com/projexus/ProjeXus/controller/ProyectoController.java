@@ -1,10 +1,15 @@
 package com.projexus.ProjeXus.controller;
 
+import com.projexus.ProjeXus.dto.CrearProyectoDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
+import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.Proyecto;
 import com.projexus.ProjeXus.repository.CambioProyectoRepository;
+import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
 import com.projexus.ProjeXus.service.ProyectoService;
 import lombok.RequiredArgsConstructor;
+import com.projexus.ProjeXus.service.InscripcionService;
+import com.projexus.ProjeXus.util.JwtUtil;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +24,11 @@ import java.util.List;
 public class ProyectoController {
 
     private final ProyectoService proyectoService;
+    private final JwtUtil jwtUtil;
+    @Autowired
+    private ConvocatoriaRepository convocatoriaRepository;
+    @Autowired
+    private InscripcionService inscripcionService;
 
     @GetMapping
     public List<Proyecto> obtenerTodos(@RequestParam(required = false) String correo) {
@@ -30,8 +40,46 @@ public class ProyectoController {
     }
 
     @PostMapping
-    public ResponseEntity<Proyecto> guardarProyecto(@RequestBody Proyecto proyecto) {
-        return ResponseEntity.ok(proyectoService.guardar(proyecto));
+    public ResponseEntity<?> guardarProyecto(
+            @RequestBody CrearProyectoDTO dto,
+            @RequestHeader("Authorization") String bearerToken) {
+        try {
+            String token = bearerToken.replace("Bearer ", "");
+            String correo = jwtUtil.extraerCorreo(token);
+
+            // Verificar inscripción en la convocatoria
+            boolean estaInscrito = inscripcionService.estaInscrito(correo, dto.getConvocatoriaId().longValue());
+
+            if (!estaInscrito) {
+                return ResponseEntity.badRequest().body("❌ No estás inscrito en esta convocatoria.");
+            }
+
+            // ✅ Buscar el nombre de la convocatoria
+            Convocatoria convocatoria = convocatoriaRepository.findById(dto.getConvocatoriaId().longValue())
+                    .orElseThrow(() -> new IllegalArgumentException("Convocatoria no encontrada"));
+
+            // Crear el proyecto
+            Proyecto proyecto = new Proyecto();
+            proyecto.setTitulo(dto.getTitulo());
+            proyecto.setCategoria(dto.getCategoria());
+            proyecto.setImpacto(dto.getImpacto());
+            proyecto.setResumen(dto.getResumen());
+            proyecto.setPalabrasClave(dto.getPalabrasClave());
+            proyecto.setPresupuesto(dto.getPresupuesto());
+            proyecto.setMetodologia(dto.getMetodologia());
+            proyecto.setImpacto_social(dto.getImpacto_social());
+            proyecto.setConvocatoria(dto.getConvocatoriaId().toString());
+            proyecto.setCorreo(correo);
+            proyecto.setEstado("En revisión");
+            proyecto.setFase("Inicial");
+            proyecto.setFechaRegistro(dto.getFechaRegistro());
+
+            Proyecto guardado = proyectoService.guardar(proyecto);
+
+            return ResponseEntity.ok(guardado);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body("❌ Error al registrar el proyecto: " + e.getMessage());
+        }
     }
 
     @DeleteMapping("/{id}")
