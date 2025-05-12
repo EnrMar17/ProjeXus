@@ -1,5 +1,6 @@
 package com.projexus.ProjeXus.controller;
 
+import com.projexus.ProjeXus.dto.EliminarIntegranteDTO;
 import com.projexus.ProjeXus.dto.EquipoDTO;
 import com.projexus.ProjeXus.model.Equipo;
 import com.projexus.ProjeXus.model.Institucion;
@@ -16,7 +17,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -83,7 +83,11 @@ public class EquipoController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
     }
-
+    @GetMapping("/{id}/integrantes")
+    public ResponseEntity<?> obtenerIntegrantes(@PathVariable Long id) {
+        List<Usuario> integrantes = usuarioRepository.findByEquipo_Id(id);
+        return ResponseEntity.ok(integrantes);
+    }
     @GetMapping("/buscar")
     public ResponseEntity<?> buscarPorNombre(@RequestParam String nombre) {
         Optional<Equipo> equipo = equipoService.buscarPorNombre(nombre);
@@ -91,48 +95,46 @@ public class EquipoController {
                 ? ResponseEntity.ok(equipo.get())
                 : ResponseEntity.status(HttpStatus.NOT_FOUND).body("Equipo no encontrado");
     }
-
-    // Unirse a equipo con código de invitación
+    @PostMapping("/api/equipos/eliminar-integrante")
+    public ResponseEntity<?> eliminarIntegrante(@RequestBody EliminarIntegranteDTO dto) {
+        try {
+            equipoService.eliminarIntegrante(dto.getEquipoId(), dto.getIntegranteId());
+            return ResponseEntity.ok("Integrante eliminado correctamente");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error en el servidor");
+        }
+    }
     @PostMapping("/unirse")
     public ResponseEntity<?> unirseEquipo(@RequestBody Map<String, String> request) {
-        String codigo = request.get("codigo");
+        String codInvitacion = request.get("codInvitacion");
         String usuarioIdStr = request.get("usuarioId");
 
-        if (codigo == null || usuarioIdStr == null) {
+        if (codInvitacion == null || usuarioIdStr == null) {
             return ResponseEntity.badRequest().body("Faltan datos requeridos.");
         }
 
-        Optional<Equipo> equipoOpt = equipoRepository.findByCodInvitacion(codigo);
+        Optional<Equipo> equipoOpt = equipoService.buscarPorCodInvitacion(codInvitacion);
         if (equipoOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Código de invitación inválido.");
         }
 
-        Optional<Usuario> usuarioOpt;
         try {
-            usuarioOpt = usuarioRepository.findById(Long.parseLong(usuarioIdStr));
+            Long usuarioId = Long.parseLong(usuarioIdStr);
+            boolean asignado = equipoService.asignarUsuarioAEquipo(usuarioId, equipoOpt.get());
+
+            if (!asignado) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body("No se pudo unir al equipo. Verifica que haya cupo y que no estés ya en uno.");
+            }
+
+            return ResponseEntity.ok("Usuario agregado al equipo correctamente.");
         } catch (NumberFormatException e) {
             return ResponseEntity.badRequest().body("ID de usuario no válido.");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error del servidor.");
         }
-
-        if (usuarioOpt.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado.");
-        }
-
-        Usuario usuario = usuarioOpt.get();
-        Equipo equipo = equipoOpt.get();
-
-        if (usuario.getEquipo() != null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("El usuario ya pertenece a un equipo.");
-        }
-
-        long integrantesActuales = usuarioRepository.countByEquipoId(equipo.getId());
-        if (integrantesActuales >= equipo.getIntegrantes()) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("El equipo ya está completo.");
-        }
-
-        usuario.setEquipo(equipo);
-        usuarioRepository.save(usuario);
-
-        return ResponseEntity.ok("Usuario agregado al equipo correctamente.");
     }
+    
 }

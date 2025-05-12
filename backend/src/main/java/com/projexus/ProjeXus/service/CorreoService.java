@@ -36,6 +36,26 @@ public class CorreoService {
             e.printStackTrace();
         }
     }
+    
+    public void enviarInvitacionConCodigo(String correoDestino, String nombreEquipo, String codInvitacion) {
+        String asunto = "Invitación a unirte al equipo " + nombreEquipo;
+        
+        String html = """
+            <div style='font-family: Arial, sans-serif; padding: 20px;'>
+                <h2 style='color: #0A2E5C;'>¡Has sido invitado a unirte a un equipo en ProjeXus!</h2>
+                <p>El equipo <strong>%s</strong> te ha enviado una invitación.</p>
+                <p>Utiliza el siguiente código para unirte:</p>
+                <div style='font-size: 24px; font-weight: bold; color: #4FA2D4; margin: 10px 0;'>%s</div>
+                <p>Ingresa a la plataforma y usa el código para completar tu registro en el equipo.</p>
+                <hr>
+                <p style='font-size: 12px; color: #999;'>Este correo fue generado automáticamente. Por favor, no respondas.</p>
+            </div>
+        """.formatted(nombreEquipo, codInvitacion);
+
+        enviarCorreoHtml(correoDestino, asunto, html);
+    }
+
+    
 }
 
 

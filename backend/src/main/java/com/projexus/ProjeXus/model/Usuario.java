@@ -8,7 +8,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "usuario")
-public class Usuario {
+public class Usuario{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,7 +60,13 @@ public class Usuario {
 
     @ManyToOne
     @JoinColumn(name = "equipo_id")
+    @JsonIgnore
     private Equipo equipo;
+    
+    @OneToOne
+    @JoinColumn(name = "lider_id")
+    private Usuario lider;
+
 
     
     // Getters y Setters
