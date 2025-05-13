@@ -136,7 +136,6 @@ export default function EvaluacionesJuez() {
 
       <main className="flex-1 p-10">
         <div className="flex justify-end mb-6 relative" ref={profileRef}>
-          <Bell size={24} className="text-[#4FA2D4] mr-4 cursor-pointer" />
           <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}
             className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"

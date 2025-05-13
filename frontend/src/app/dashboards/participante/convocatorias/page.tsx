@@ -277,7 +277,6 @@ export default function ConcocatoriasPage() {
             </aside>
             <main className="flex-1 p-10">
                 <div className="flex justify-end items-center gap-4 mb-4" ref={profileRef}>
-                    <Bell size={24} className="text-[#4FA2D4] cursor-pointer" />
                     <button
                         onClick={() => setShowProfileMenu(!showProfileMenu)}
                         className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"

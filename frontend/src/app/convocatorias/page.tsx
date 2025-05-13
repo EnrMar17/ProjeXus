@@ -108,16 +108,6 @@ export default function ConvocatoriasPage() {
             </div>
           </div>
         </div>
-
-        {/* Botón Soporte flotante */}
-        <button
-          onClick={() => (window.location.href = "/soporte")}
-          className="fixed bottom-6 right-6 bg-[#0F2C60] hover:bg-[#3b90c3] text-white px-6 py-3 rounded-full flex items-center gap-2 shadow-md transition"
-        >
-          <RiHeadphoneLine className="text-lg" />
-          <span className="text-sm font-medium">Soporte</span>
-          <span className="text-sm">⌃</span>
-        </button>
       </main>
     </div>
   );
