@@ -15,6 +15,7 @@ import com.projexus.ProjeXus.repository.InstitucionRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +26,7 @@ public class EquipoServiceImpl implements EquipoService {
     @Autowired
     private EquipoRepository equipoRepository;
 
+    @Autowired
     private InstitucionRepository institucionRepository;
 
     @Override
@@ -101,6 +103,7 @@ public class EquipoServiceImpl implements EquipoService {
     @Autowired
     private ConvocatoriaRepository convocatoriaRepository;
 
+    @Transactional
     @Override
     public Equipo crearEquipoParaProyecto(Long proyectoId, String nombreEquipo, Long usuarioId) {
         Proyecto proyecto = proyectoRepository.findById(proyectoId.intValue())
@@ -110,8 +113,14 @@ public class EquipoServiceImpl implements EquipoService {
             throw new IllegalStateException("Este proyecto ya tiene un equipo asociado");
         }
 
-        Convocatoria convocatoria = convocatoriaRepository.findByNombre(proyecto.getConvocatoria())
-                .orElseThrow(() -> new IllegalArgumentException("Convocatoria no encontrada"));
+        Convocatoria convocatoria;
+        try {
+            Long convocatoriaId = Long.parseLong(proyecto.getConvocatoria());
+            convocatoria = convocatoriaRepository.findById(convocatoriaId)
+                    .orElseThrow(() -> new IllegalArgumentException("Convocatoria no encontrada"));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("El ID de la convocatoria no es válido");
+        }
 
         if (!"equipos".equalsIgnoreCase(convocatoria.getModalidad())) {
             throw new IllegalStateException("La convocatoria no permite equipos");
@@ -132,6 +141,8 @@ public class EquipoServiceImpl implements EquipoService {
         equipo.setInstitucion(institucion);
         // Asociar la misma institución del líder
         equipoRepository.save(equipo);
+
+        asignarUsuarioAEquipo(usuarioId, equipo);
 
         proyecto.setEquipo(equipo);
         proyectoRepository.save(proyecto);

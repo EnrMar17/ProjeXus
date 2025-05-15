@@ -66,6 +66,7 @@ export default function ProyectoParticipante() {
     const [editandoProyectoId, setEditandoProyectoId] = useState<number | null>(null);
     const [modalidadPreseleccionada, setModalidadPreseleccionada] = useState<string | null>(null);
     const [bloquearConvocatoria, setBloquearConvocatoria] = useState(false);
+    const [proyectoId, setProyectoId] = useState(null);
 
     const convocatoriasUsadas = proyectosUsuario.map((p) => p.convocatoria);
     const convocatoriasDisponibles = editandoProyectoId
@@ -251,7 +252,7 @@ export default function ProyectoParticipante() {
     const handleGuardar = async () => {
         if (!user) return;
 
-        // ✅ Validar que el usuario esté inscrito en la convocatoria seleccionada
+        // ✅ Verificar inscripción a la convocatoria seleccionada
         const inscrito = convocatoriasInscrito.some((conv) => conv.nombre === nuevoProyecto.convocatoria);
 
         if (!inscrito) {
@@ -261,7 +262,7 @@ export default function ProyectoParticipante() {
 
         const proyectoCompleto = {
             ...nuevoProyecto,
-            convocatoriaId: convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria)?.id, // 👈 asegúrate de que este valor no sea null
+            convocatoriaId: convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria)?.id,
             institucion: nuevoProyecto.institucion || "Sin institución",
             fechaRegistro: new Date().toLocaleDateString(),
             estado: convocatorias.find((c) => c.nombre === nuevoProyecto.convocatoria)?.estado || "Sin estado",
@@ -276,7 +277,7 @@ export default function ProyectoParticipante() {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`, // ✅ Autenticación con token
+                    Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify(proyectoCompleto),
             });
@@ -293,17 +294,21 @@ export default function ProyectoParticipante() {
             setProyectosUsuario([...proyectosUsuario, proyectoGuardado]);
             setFormularioVisible(false);
 
-            // ✅ Guardar el ID del proyecto y el máximo de integrantes
+            // ✅ Guardar el ID del proyecto y el máximo de integrantes en localStorage
             localStorage.setItem("proyectoIdEquipo", proyectoGuardado.id.toString());
             const maxIntegrantes =
                 convocatorias.find((c) => c.nombre === proyectoGuardado.convocatoria)?.maximoIntegrantes || 4;
             localStorage.setItem("maximoIntegrantesConvocatoria", maxIntegrantes.toString());
 
-            // ✅ Redireccionar a la creación de equipo
+            // ✅ Opcional: dejar el ID disponible en el estado también si lo necesitas más adelante
+            // setProyectoId(proyectoGuardado.id);
+
+            // ✅ Confirmar y redireccionar
             alert("¡Proyecto registrado exitosamente! Ahora crea tu equipo.");
             router.push("/dashboards/participante/equipo");
         } catch (error) {
             console.error("Error guardando proyecto:", error);
+            alert("Error al guardar el proyecto");
         }
     };
 

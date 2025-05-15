@@ -60,7 +60,7 @@ export default function EquipoParticipante() {
     const [idLider, setIdLider] = useState<number | null>(null);
     const [idUsuario, setIdUsuario] = useState<number | null>(null);
     const maximoIntegrantes = parseInt(localStorage.getItem("maximoIntegrantesConvocatoria") || "4");
-
+    const [proyectoId, setProyectoId] = useState<number | null>(null);
 
     useEffect(() => {
         fetch("http://localhost:8080/api/instituciones")
@@ -70,10 +70,7 @@ export default function EquipoParticipante() {
     }, []);
 
     const handleCrearEquipo = async () => {
-        const proyectoId = localStorage.getItem("proyectoIdEquipo");
-
         if (proyectoId) {
-            // 👉 Crear equipo automáticamente para un proyecto existente
             const token = localStorage.getItem("token");
             if (!token) return alert("No autenticado");
             const decoded: any = jwtDecode(token);
@@ -86,7 +83,7 @@ export default function EquipoParticipante() {
                         "Content-Type": "application/json",
                     },
                     body: JSON.stringify({
-                        proyectoId: parseInt(proyectoId),
+                        proyectoId: proyectoId, // ✅ Usa el estado, no vuelvas a leer el localStorage
                         nombreEquipo: nombreEquipo,
                         usuarioId: usuarioId,
                     }),
@@ -368,12 +365,9 @@ export default function EquipoParticipante() {
                 // 🔍 Verifica si hay un proyecto recién creado
                 const proyectoIdGuardado = localStorage.getItem("proyectoIdEquipo");
                 if (proyectoIdGuardado) {
+                    setProyectoId(parseInt(proyectoIdGuardado)); // ✅ Guarda el ID en el estado
                     alert("Ahora puedes crear tu equipo para el proyecto.");
-                    // Aquí puedes abrir automáticamente el formulario si quieres:
                     setMostrarFormulario(true);
-                    // Opcional: podrías guardar ese ID en un estado para usarlo
-                    // setProyectoIdEquipo(proyectoIdGuardado);
-                    // ❌ Limpia el localStorage para que no se vuelva a ejecutar al recargar
                     localStorage.removeItem("proyectoIdEquipo");
                 }
 
@@ -613,6 +607,11 @@ export default function EquipoParticipante() {
                 ) : mostrarFormulario ? (
                     <div className="max-w-md mx-auto mt-12 text-left bg-white shadow-md rounded-xl p-6">
                         <h2 className="text-xl font-semibold mb-4">Crear nuevo equipo</h2>
+                        {proyectoId && (
+                            <p className="text-sm text-gray-600 mb-2">
+                                Creando equipo para el proyecto ID: {proyectoId}
+                            </p>
+                        )}
                         <input
                             type="text"
                             placeholder="Nombre del equipo"
@@ -666,8 +665,6 @@ export default function EquipoParticipante() {
                         <p className="text-2xl font-semibold text-gray-700 mb-2">Aún no formas parte de un equipo</p>
                         <p className="text-lg text-gray-600 mb-6">Únete a uno o crea el tuyo para comenzar</p>
                         <div className="flex justify-center gap-4">
-                            
-
                             <div className="relative">
                                 <button
                                     onClick={() => setMostrarFormularioUnirse(!mostrarFormularioUnirse)}
