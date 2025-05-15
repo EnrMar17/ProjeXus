@@ -16,6 +16,21 @@ import {
     UserPlus,
 } from "lucide-react";
 import {jwtDecode} from "jwt-decode";
+import {
+    DndContext,
+    closestCenter,
+    useSensor,
+    useSensors,
+    PointerSensor,
+} from "@dnd-kit/core";
+
+import {
+    SortableContext,
+    verticalListSortingStrategy,
+    useSortable,
+    arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface UsuarioInfo {
     correo: string;
@@ -61,6 +76,8 @@ export default function EquipoParticipante() {
     const [idUsuario, setIdUsuario] = useState<number | null>(null);
     const maximoIntegrantes = parseInt(localStorage.getItem("maximoIntegrantesConvocatoria") || "4");
     const [proyectoId, setProyectoId] = useState<number | null>(null);
+    const [editandoNombre, setEditandoNombre] = useState(false);
+    const [nuevoNombreEquipo, setNuevoNombreEquipo] = useState(nombreEquipoCreado);
 
     useEffect(() => {
         fetch("http://localhost:8080/api/instituciones")
@@ -381,6 +398,72 @@ export default function EquipoParticipante() {
         }
     }, []);
 
+    const sensors = useSensors(
+        useSensor(PointerSensor, {
+            activationConstraint: {
+                distance: 5,
+            },
+        })
+    );
+
+    function SortableRow({
+        integrante,
+        seleccionado,
+        onSelect,
+    }: {
+        integrante: Integrante;
+        seleccionado: Integrante | null;
+        onSelect: (int: Integrante) => void;
+    }) {
+        const {
+            attributes,
+            listeners,
+            setNodeRef,
+            transform,
+            transition,
+            isDragging,
+        } = useSortable({ id: integrante.id });
+
+        const style = {
+            transform: CSS.Transform.toString(transform),
+            transition,
+            opacity: isDragging ? 0.5 : 1,
+        };
+
+        return (
+            <tr
+                style={style}
+                onClick={() => !isDragging && onSelect(integrante)}
+                className={`${seleccionado?.id === integrante.id
+                    ? "bg-blue-100"
+                    : isDragging
+                        ? "bg-gray-100"
+                        : "hover:bg-blue-50"
+                    } cursor-pointer`}
+            >
+                <td className="px-5 py-3 flex items-center gap-3">
+                    <span
+                        ref={setNodeRef}
+                        {...attributes}
+                        {...listeners}
+                        className={`cursor-grab select-none text-gray-400 hover:text-gray-600 ${isDragging ? "animate-bounce text-gray-700" : ""
+                            }`}
+                        title="Arrastrar para reordenar"
+                    >
+                        ☰
+                    </span>
+                    {integrante.nombre}
+                    {integrante.id === idLider && (
+                        <span className="ml-2 text-yellow-500 text-sm">👑</span>
+                    )}
+                </td>
+                <td className="px-4 py-2">{integrante.email}</td>
+                <td className="px-4 py-2">{integrante.edad}</td>
+                <td className="px-4 py-2">{integrante.sexo}</td>
+            </tr>
+        );
+    }
+
     return (
         <div className="min-h-screen flex font-sans">
             <aside className="w-60 bg-[#0A2E5C] text-white flex flex-col py-6 px-4">
@@ -509,52 +592,122 @@ export default function EquipoParticipante() {
                                             </div>
                                         )}
                                     </div>
+                                    {/* Cambiar nombre */}
+                                    <button
+                                        onClick={() => setEditandoNombre(true)}
+                                        className="flex items-center gap-1 px-4 py-2 text-sm bg-white text-blue-600 border border-blue-300 rounded hover:bg-blue-50 transition"
+                                    >
+                                        ✏️ Cambiar nombre
+                                    </button>
                                 </div>
                             )}
                         </div>
 
-                        <h1 className="text-3xl font-bold text-center mb-8">
-                            {nombreEquipoCreado || "Nombre del equipo"}
-                        </h1>
+                        <div className="flex flex-col items-center gap-2 mb-8">
+                            {editandoNombre ? (
+                                <div className="flex gap-2 items-center">
+                                    <input
+                                        type="text"
+                                        value={nuevoNombreEquipo}
+                                        onChange={(e) => setNuevoNombreEquipo(e.target.value)}
+                                        className="border border-gray-300 px-3 py-1 rounded w-64"
+                                    />
+                                    <button
+                                        onClick={async () => {
+                                            if (!nuevoNombreEquipo.trim()) return alert("El nombre no puede estar vacío.");
+                                            try {
+                                                const res = await fetch("http://localhost:8080/api/equipos/cambiar-nombre", {
+                                                    method: "PUT",
+                                                    headers: { "Content-Type": "application/json" },
+                                                    body: JSON.stringify({
+                                                        codInvitacion: codInvitacion,
+                                                        nuevoNombre: nuevoNombreEquipo,
+                                                    }),
+                                                });
+                                                const text = await res.text();
+                                                if (!res.ok) return alert("Error: " + text);
+                                                setNombreEquipoCreado(nuevoNombreEquipo);
+                                                setEditandoNombre(false);
+                                                alert("✅ Nombre actualizado.");
+                                            } catch (err) {
+                                                alert("Error de servidor.");
+                                                console.error(err);
+                                            }
+                                        }}
+                                        className="bg-green-600 text-white px-4 py-1 rounded hover:bg-green-700 text-sm"
+                                    >
+                                        Guardar
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            setNuevoNombreEquipo(nombreEquipoCreado);
+                                            setEditandoNombre(false);
+                                        }}
+                                        className="text-sm text-gray-600 hover:underline"
+                                    >
+                                        Cancelar
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-2">
+                                    <h1 className="text-3xl font-bold text-center">
+                                        {nombreEquipoCreado || "Nombre del equipo"}
+                                    </h1>
+                                </div>
+                            )}
+
+                            <p className="text-sm text-gray-600">
+                                Miembros actuales: <strong>{integrantes.length}</strong> / {maximoIntegrantes}
+                            </p>
+                        </div>
 
                         <div className="flex gap-10">
                             <div className="flex-1">
-                                <table className="w-full text-left border-separate border-spacing-y-2">
-                                    <thead>
-                                        <tr className="text-[#0A2E5C] font-semibold">
-                                            <th className="px-4 py-2">Nombre</th>
-                                            <th className="px-4 py-2">Email</th>
-                                            <th className="px-4 py-2">Edad</th>
-                                            <th className="px-4 py-2">Sexo</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {integrantes.map((int) => (
-                                            <tr
-                                                key={int.id}
-                                                className={`cursor-pointer ${
-                                                    seleccionado?.id === int.id ? "bg-blue-100" : "hover:bg-blue-50"
-                                                }`}
-                                                onClick={() => setSeleccionado(int)}
-                                            >
-                                                <td className="px-4 py-2 flex items-center gap-3">
-                                                    <img
-                                                        src={int.imagenUrl || "/avatar-default.png"}
-                                                        alt="avatar"
-                                                        className="w-8 h-8 rounded-full object-cover"
+                                <DndContext
+                                    sensors={sensors}
+                                    collisionDetection={closestCenter}
+                                    onDragEnd={(event) => {
+                                        const { active, over } = event;
+                                        if (active.id !== over?.id) {
+                                            const oldIndex = integrantes.findIndex(i => i.id === active.id);
+                                            const newIndex = integrantes.findIndex(i => i.id === over?.id);
+                                            const newOrder = arrayMove(integrantes, oldIndex, newIndex);
+                                            setIntegrantes(newOrder);
+
+                                            // Mantener el perfil lateral sincronizado
+                                            if (seleccionado) {
+                                                const actualizado = newOrder.find(i => i.id === seleccionado.id);
+                                                setSeleccionado(actualizado || null);
+                                            }
+                                        }
+                                    }}
+                                >
+                                    <SortableContext
+                                        items={integrantes.map(i => i.id)}
+                                        strategy={verticalListSortingStrategy}
+                                    >
+                                        <table className="w-full text-sm text-gray-700 bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                                            <thead className="bg-gray-100 text-[#0A2E5C] text-left">
+                                                <tr>
+                                                    <th className="px-5 py-3 font-semibold">Nombre</th>
+                                                    <th className="px-5 py-3 font-semibold">Email</th>
+                                                    <th className="px-5 py-3 font-semibold">Edad</th>
+                                                    <th className="px-5 py-3 font-semibold">Sexo</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-gray-200">
+                                                {integrantes.map((int) => (
+                                                    <SortableRow
+                                                        key={int.id}
+                                                        integrante={int}
+                                                        seleccionado={seleccionado}
+                                                        onSelect={setSeleccionado}
                                                     />
-                                                    {int.nombre}
-                                                    {idLider === int.id && (
-                                                        <span className="ml-2 text-yellow-500 text-sm">👑</span>
-                                                    )}
-                                                </td>
-                                                <td className="px-4 py-2">{int.email}</td>
-                                                <td className="px-4 py-2">{int.edad}</td>
-                                                <td className="px-4 py-2">{int.sexo}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </SortableContext>
+                                </DndContext>
                             </div>
 
                             {seleccionado && (

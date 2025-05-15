@@ -11,6 +11,7 @@ import java.util.List;
 
 public interface ProyectoRepository extends JpaRepository<Proyecto, Integer> {
     List<Proyecto> findByCorreo(String correo); // si tienes campo correo, o ajusta el nombre
+    List<Proyecto> findByEquipo_Id(Long equipoId);
 
     @Modifying
     @Transactional

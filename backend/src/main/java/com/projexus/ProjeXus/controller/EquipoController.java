@@ -4,9 +4,11 @@ import com.projexus.ProjeXus.dto.EliminarIntegranteDTO;
 import com.projexus.ProjeXus.dto.EquipoDTO;
 import com.projexus.ProjeXus.model.Equipo;
 import com.projexus.ProjeXus.model.Institucion;
+import com.projexus.ProjeXus.model.Proyecto;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.repository.EquipoRepository;
 import com.projexus.ProjeXus.repository.InstitucionRepository;
+import com.projexus.ProjeXus.repository.ProyectoRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.service.EquipoService;
 
@@ -40,6 +42,9 @@ public class EquipoController {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ProyectoRepository proyectoRepository;
 
     // Crear equipo
     @PostMapping
@@ -224,6 +229,33 @@ public class EquipoController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
+    }
+
+    @PutMapping("/cambiar-nombre")
+    public ResponseEntity<?> cambiarNombre(@RequestBody Map<String, String> body) {
+        String codInvitacion = body.get("codInvitacion");
+        String nuevoNombre = body.get("nuevoNombre");
+
+        if (codInvitacion == null || nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("Datos inválidos");
+        }
+
+        Optional<Equipo> equipoOpt = equipoRepository.findByCodInvitacion(codInvitacion);
+        if (equipoOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Equipo no encontrado");
+        }
+
+        Equipo equipo = equipoOpt.get();
+        equipo.setNombre(nuevoNombre);
+        equipoRepository.save(equipo);
+
+        return ResponseEntity.ok("Nombre actualizado correctamente");
+    }
+
+    @GetMapping("/{id}/proyectos")
+    public ResponseEntity<?> obtenerProyectosDelEquipo(@PathVariable Long id) {
+        List<Proyecto> proyectos = proyectoRepository.findByEquipo_Id(id);
+        return ResponseEntity.ok(proyectos);
     }
 
 }

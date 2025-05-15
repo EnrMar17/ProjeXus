@@ -57,6 +57,7 @@ export default function EquiposPage() {
     const [editandoNombre, setEditandoNombre] = useState(false);
     const [nuevoNombre, setNuevoNombre] = useState("");
     const [mensajeEdicion, setMensajeEdicion] = useState("");
+    const [proyectosEquipo, setProyectosEquipo] = useState([]);
 
     const formatearFecha = (fecha: string) => {
         const fechaObj = new Date(fecha);
@@ -66,6 +67,21 @@ export default function EquiposPage() {
     const obtenerIntegrantes = (equipoId: number) => {
         if (!Array.isArray(integrantes)) return [];
         return integrantes.filter((i) => i.equipo_id === equipoId);
+    };
+
+     const fetchProyectosPorEquipo = async (equipoId: number) => {
+        try {
+            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/proyectos`);
+            const data = await response.json();
+            if (Array.isArray(data)) {
+                setProyectosEquipo(data);
+            } else {
+                setProyectosEquipo([]);
+            }
+        } catch (err) {
+            console.error("Error al obtener proyectos del equipo:", err);
+            setProyectosEquipo([]);
+        }
     };
 
     const fetchEquipos = async () => {
@@ -446,6 +462,7 @@ export default function EquiposPage() {
                                             onClick={() => {
                                                 setSelectedEquipo(eq);
                                                 fetchIntegrantesPorEquipo(eq.id);
+                                                fetchProyectosPorEquipo(eq.id);
                                             }}
                                             className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${
                                                 selectedEquipo?.id === eq.id ? "ring-2 ring-[#4FA2D4]" : ""
@@ -543,11 +560,37 @@ export default function EquiposPage() {
 
                                 <div className="mt-4">
                                     <p className="font-semibold text-[#0A2E5C]">Integrantes:</p>
-                                    <ul className="list-disc list-inside mt-1">
-                                        {obtenerIntegrantes(selectedEquipo.id).map((int) => (
-                                            <li key={int.usuario_id}>Usuario ID: {int.usuario_id}</li>
-                                        ))}
+                                    <ul className="list-disc list-inside mt-1 space-y-1 text-sm text-gray-800">
+                                        {obtenerIntegrantes().map((int) => {
+                                            const nombreCompleto = `${int.nombres} ${int.apellidoPaterno} ${int.apellidoMaterno}`;
+
+                                            return (
+                                                <li key={int.usuario_id}>
+                                                    <p className="inline">
+                                                        {nombreCompleto}
+                                                        {nombreCompleto === selectedEquipo.liderNombre && (
+                                                            <span className="ml-1 text-yellow-500" title="Líder del equipo">👑</span>
+                                                        )}
+                                                    </p>
+                                                    <span className="block text-gray-500 text-xs">{int.correo}</span>
+                                                </li>
+                                            );
+                                        })}
                                     </ul>
+                                </div>
+                                <div className="mt-4">
+                                    <p className="font-semibold text-[#0A2E5C]">Proyectos del equipo:</p>
+                                    {proyectosEquipo.length === 0 ? (
+                                        <p className="text-gray-500 text-sm mt-1">No hay proyectos registrados.</p>
+                                    ) : (
+                                        <ul className="list-disc list-inside mt-1">
+                                            {proyectosEquipo.map((proj) => (
+                                                <li key={proj.id}>
+                                                    <span className="font-medium">{proj.titulo}</span> - <span className="text-gray-600 text-sm">{proj.estado_proyecto}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </div>
 
                                 <button

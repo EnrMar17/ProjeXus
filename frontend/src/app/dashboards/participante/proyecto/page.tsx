@@ -1,9 +1,9 @@
 "use client";
 
-import {useEffect, useState, useRef} from "react";
-import {useRouter} from "next/navigation";
-import {jwtDecode} from "jwt-decode";
-import {Home, Users, FileText, ClipboardList, UserCircle, Bell} from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { jwtDecode } from "jwt-decode";
+import { Home, Users, FileText, ClipboardList, UserCircle, Bell } from "lucide-react";
 
 interface UsuarioInfo {
     correo: string;
@@ -99,8 +99,11 @@ export default function ProyectoParticipante() {
     const handleGuardarComoBorrador = async () => {
         if (!user) return;
 
+        const convocatoriaId = convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria)?.id;
+
         const datosProyecto = {
             ...nuevoProyecto,
+            convocatoriaId: convocatoriaId, // ✅ <- importante
             institucion: nuevoProyecto.institucion || "Sin institución",
             fechaRegistro: new Date().toLocaleDateString("es-MX"),
             estado: "Borrador",
@@ -114,19 +117,28 @@ export default function ProyectoParticipante() {
                 // 🔁 Actualizar proyecto existente
                 response = await fetch(`http://localhost:8080/api/proyectos/${editandoProyectoId}`, {
                     method: "PUT",
-                    headers: {"Content-Type": "application/json"},
-                    body: JSON.stringify({...datosProyecto, id: editandoProyectoId}),
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ...datosProyecto, id: editandoProyectoId }),
                 });
             } else {
                 // 🆕 Crear nuevo borrador
+                const token = localStorage.getItem("token");
                 response = await fetch("http://localhost:8080/api/proyectos", {
                     method: "POST",
-                    headers: {"Content-Type": "application/json"},
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
                     body: JSON.stringify(datosProyecto),
                 });
+
             }
 
-            if (!response.ok) throw new Error("Error al guardar el borrador");
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error("Error al guardar borrador:", errorText);
+                throw new Error("Error al guardar el borrador: " + errorText);
+            }
 
             const proyectoGuardado = await response.json();
             const nuevosProyectos = editandoProyectoId
@@ -213,7 +225,7 @@ export default function ProyectoParticipante() {
             correo: user.correo,
             fechaRegistro: new Date().toLocaleDateString("es-MX"), // Opcional: actualiza fecha si necesario
             fase: "Local",
-            estado: convocatoriasDisponibles.find((c) => c.nombre === nuevoProyecto.convocatoria)?.estado || "Abierta",
+            estado: convocatoriasDisponibles.find((c) => c.nombre === nuevoProyecto.convocatoria)?.estado || "Activo",
         };
 
         try {
@@ -344,9 +356,9 @@ export default function ProyectoParticipante() {
                 });
 
                 fetch("http://localhost:8080/api/proyectos?correo=" + decoded.sub)
-                .then((res) => res.json())
-                .then((data) => setProyectosUsuario(data))
-                .catch((err) => console.error("Error al cargar proyectos del usuario", err));
+                    .then((res) => res.json())
+                    .then((data) => setProyectosUsuario(data))
+                    .catch((err) => console.error("Error al cargar proyectos del usuario", err));
             } catch (err) {
                 console.error("Token inválido", err);
                 logout();
@@ -358,14 +370,14 @@ export default function ProyectoParticipante() {
         obtenerConvocatoriasInscrito();
 
         fetch("http://localhost:8080/api/convocatorias")
-        .then((res) => res.json())
-        .then((data) => setConvocatorias(data))
-        .catch((err) => console.error("Error al cargar convocatorias", err));
+            .then((res) => res.json())
+            .then((data) => setConvocatorias(data))
+            .catch((err) => console.error("Error al cargar convocatorias", err));
 
         fetch("http://localhost:8080/api/instituciones")
-        .then((res) => res.json())
-        .then((data) => setInstituciones(data))
-        .catch((err) => console.error("Error al cargar instituciones", err));
+            .then((res) => res.json())
+            .then((data) => setInstituciones(data))
+            .catch((err) => console.error("Error al cargar instituciones", err));
     }, []);
 
     return (
@@ -378,41 +390,36 @@ export default function ProyectoParticipante() {
                 <nav className="flex flex-col space-y-2">
                     <button
                         onClick={() => handleNavigate("Inicio", "/dashboards/participante")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Inicio" ? "bg-[#4FA2D4]" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4]" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Home size={20} /> Inicio
                     </button>
                     <button
                         onClick={() => handleNavigate("Equipo", "/dashboards/participante/equipo")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Equipo" ? "bg-[#4FA2D4]" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Equipo" ? "bg-[#4FA2D4]" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Users size={20} /> Equipo
                     </button>
                     <button
                         onClick={() => handleNavigate("Proyecto", "/dashboards/participante/proyecto")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Proyecto" ? "bg-[#4FA2D4]" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyecto" ? "bg-[#4FA2D4]" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <FileText size={20} /> Proyecto
                     </button>
                     <button
                         onClick={() => handleNavigate("Evaluaciones", "/dashboards/participante/evaluaciones")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Evaluaciones" ? "bg-[#4FA2D4]" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Evaluaciones" ? "bg-[#4FA2D4]" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <ClipboardList size={20} /> Evaluaciones
                     </button>
                     <button
                         onClick={() => handleNavigate("Convocatorias", "/dashboards/participante/convocatorias")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <ClipboardList size={20} /> Convocatorias
                     </button>
@@ -485,7 +492,7 @@ export default function ProyectoParticipante() {
                                 placeholder="Título"
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.titulo || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, titulo: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, titulo: e.target.value })}
                             />
 
                             <input
@@ -493,7 +500,7 @@ export default function ProyectoParticipante() {
                                 placeholder="Categoría"
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.categoria || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, categoria: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, categoria: e.target.value })}
                             />
 
                             <input
@@ -501,7 +508,7 @@ export default function ProyectoParticipante() {
                                 placeholder="Impacto"
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.impacto || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, impacto: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, impacto: e.target.value })}
                             />
 
                             <input
@@ -510,7 +517,7 @@ export default function ProyectoParticipante() {
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.area_conocimiento || ""}
                                 onChange={(e) =>
-                                    setNuevoProyecto({...nuevoProyecto, area_conocimiento: e.target.value})
+                                    setNuevoProyecto({ ...nuevoProyecto, area_conocimiento: e.target.value })
                                 }
                             />
 
@@ -519,7 +526,7 @@ export default function ProyectoParticipante() {
                                 placeholder="Palabras Clave"
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.palabrasClave || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, palabrasClave: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, palabrasClave: e.target.value })}
                             />
 
                             <input
@@ -527,7 +534,7 @@ export default function ProyectoParticipante() {
                                 placeholder="Presupuesto"
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.presupuesto || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, presupuesto: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, presupuesto: e.target.value })}
                             />
 
                             <select
@@ -566,7 +573,7 @@ export default function ProyectoParticipante() {
                             <select
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.institucion || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, institucion: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, institucion: e.target.value })}
                             >
                                 <option value="">Selecciona una institución</option>
                                 {instituciones.map((inst) => (
@@ -580,21 +587,21 @@ export default function ProyectoParticipante() {
                                 placeholder="Resumen"
                                 className="col-span-2 border px-3 py-2 rounded h-24"
                                 value={nuevoProyecto.resumen || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, resumen: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, resumen: e.target.value })}
                             />
 
                             <textarea
                                 placeholder="Metodología"
                                 className="col-span-2 border px-3 py-2 rounded h-24"
                                 value={nuevoProyecto.metodologia || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, metodologia: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, metodologia: e.target.value })}
                             />
 
                             <textarea
                                 placeholder="Impacto Social"
                                 className="col-span-2 border px-3 py-2 rounded h-24"
                                 value={nuevoProyecto.impacto_social || ""}
-                                onChange={(e) => setNuevoProyecto({...nuevoProyecto, impacto_social: e.target.value})}
+                                onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, impacto_social: e.target.value })}
                             />
                         </div>
 
@@ -743,13 +750,12 @@ export default function ProyectoParticipante() {
 
                                             <h4 className="font-semibold mt-4">Estado del Proyecto</h4>
                                             <p
-                                                className={`font-medium ${
-                                                    p.estado === "Borrador"
-                                                        ? "text-yellow-500"
-                                                        : p.estado === "Cerrado"
+                                                className={`font-medium ${p.estado === "Borrador"
+                                                    ? "text-yellow-500"
+                                                    : p.estado === "Cerrado"
                                                         ? "text-red-500"
                                                         : "text-green-600"
-                                                }`}
+                                                    }`}
                                             >
                                                 {p.estado} ●
                                             </p>
@@ -776,7 +782,7 @@ export default function ProyectoParticipante() {
                                             </p>
                                         </div>
                                     </div>
-                                    {["Borrador", "Abierta"].includes(p.estado) && (
+                                    {["Borrador", "Abierta", "En revisión"].includes(p.estado) && (
                                         <div className="mt-4 flex flex-wrap items-center gap-4">
                                             <button
                                                 onClick={() => {
