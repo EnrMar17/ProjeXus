@@ -96,16 +96,10 @@ export default function ConcocatoriasPage() {
     const [fechaCierreOficial, setFechaCierreOficial] = useState<Date | null>(null);
     const [archivoPDF, setArchivoPDF] = useState<File | null>(null);
     const [vistaPreviaPDF, setVistaPreviaPDF] = useState<string | null>(null);
-<<<<<<< HEAD
-    const [inscritosPorConvocatoria, setInscritosPorConvocatoria] = useState<{ [key: number]: number }>({});
-    const [usuariosInscritos, setUsuariosInscritos] = useState<any[]>([]);
-    const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
-=======
     const [inscritosPorConvocatoria, setInscritosPorConvocatoria] = useState<{[key: number]: number}>({});
     const [usuariosInscritos, setUsuariosInscritos] = useState<any[]>([]);
     const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
     const [modalidadSeleccionada, setModalidadSeleccionada] = useState<string>("");
->>>>>>> dev
 
     const validarFechas = () => {
         if (fechaPublicacion && fechaCierreOficial && fechaCierreOficial < fechaPublicacion) {
@@ -132,10 +126,6 @@ export default function ConcocatoriasPage() {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
-<<<<<<< HEAD
-
-=======
->>>>>>> dev
 
     const fetchConvocatorias = async () => {
         try {
@@ -148,11 +138,7 @@ export default function ConcocatoriasPage() {
             }));
             setConvocatorias(dataConEstado);
 
-<<<<<<< HEAD
-            const conteos: { [key: number]: number } = {};
-=======
             const conteos: {[key: number]: number} = {};
->>>>>>> dev
 
             await Promise.all(
                 dataConEstado.map(async (conv) => {
@@ -209,15 +195,6 @@ export default function ConcocatoriasPage() {
                 ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
                 : true;
 
-<<<<<<< HEAD
-            const matchEstado = filtros.estado ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase()) : true;
-
-            const matchAnio = filtros.anioEdicion ? conv.anioEdicion === parseInt(filtros.anioEdicion) : true;
-            return matchBusqueda && matchModalidad && matchEstado && matchAnio;
-        })
-        .sort((a, b) => (ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre)));
-
-=======
         const matchEstado = filtros.estado ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase()) : true;
 
         const matchAnio = filtros.anioEdicion ? conv.anioEdicion === parseInt(filtros.anioEdicion) : true;
@@ -225,7 +202,6 @@ export default function ConcocatoriasPage() {
     })
     .sort((a, b) => (ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre)));
 
->>>>>>> dev
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
             {/* Sidebar */}
@@ -299,14 +275,9 @@ export default function ConcocatoriasPage() {
                     </button>
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/instituciones")}
-<<<<<<< HEAD
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                            }`}
-=======
                         className={`flex items-center gap-2 px-4 py-2 rounded ${
                             activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
                         }`}
->>>>>>> dev
                     >
                         <UserCircle size={18} /> Instituciones
                     </button>
@@ -512,11 +483,6 @@ export default function ConcocatoriasPage() {
                                                     if (convocatoria.fechaPublicacion)
                                                         setFechaPublicacion(new Date(convocatoria.fechaPublicacion));
                                                     if (convocatoria.fechaAperturaRegistro)
-<<<<<<< HEAD
-                                                        setFechaAperturaRegistro(new Date(convocatoria.fechaAperturaRegistro));
-                                                    if (convocatoria.fechaCierreRegistro)
-                                                        setFechaCierreRegistro(new Date(convocatoria.fechaCierreRegistro));
-=======
                                                         setFechaAperturaRegistro(
                                                             new Date(convocatoria.fechaAperturaRegistro)
                                                         );
@@ -524,21 +490,11 @@ export default function ConcocatoriasPage() {
                                                         setFechaCierreRegistro(
                                                             new Date(convocatoria.fechaCierreRegistro)
                                                         );
->>>>>>> dev
                                                     if (convocatoria.fechaInicioFase)
                                                         setFechaInicioFase(new Date(convocatoria.fechaInicioFase));
                                                     if (convocatoria.fechaCierreFase)
                                                         setFechaCierreFase(new Date(convocatoria.fechaCierreFase));
                                                     if (convocatoria.fechaInicioEvaluacion)
-<<<<<<< HEAD
-                                                        setFechaInicioEvaluacion(new Date(convocatoria.fechaInicioEvaluacion));
-                                                    if (convocatoria.fechaCierreEvaluacion)
-                                                        setFechaCierreEvaluacion(new Date(convocatoria.fechaCierreEvaluacion));
-                                                    if (convocatoria.fechaPublicacionResultados)
-                                                        setFechaPublicacionResultados(new Date(convocatoria.fechaPublicacionResultados));
-                                                    if (convocatoria.fechaCierreOficial)
-                                                        setFechaCierreOficial(new Date(convocatoria.fechaCierreOficial));
-=======
                                                         setFechaInicioEvaluacion(
                                                             new Date(convocatoria.fechaInicioEvaluacion)
                                                         );
@@ -554,7 +510,6 @@ export default function ConcocatoriasPage() {
                                                         setFechaCierreOficial(
                                                             new Date(convocatoria.fechaCierreOficial)
                                                         );
->>>>>>> dev
                                                 }}
                                             >
                                                 <Pencil size={16} className="text-blue-600" />
@@ -568,18 +523,12 @@ export default function ConcocatoriasPage() {
                                                     if (!confirmar) return;
 
                                                     try {
-<<<<<<< HEAD
-                                                        const res = await fetch(`http://localhost:8080/api/convocatorias/${convocatoria.id}`, {
-                                                            method: "DELETE",
-                                                        });
-=======
                                                         const res = await fetch(
                                                             `http://localhost:8080/api/convocatorias/${convocatoria.id}`,
                                                             {
                                                                 method: "DELETE",
                                                             }
                                                         );
->>>>>>> dev
                                                         if (res.ok) {
                                                             if (selectedConvocatoria?.id === convocatoria.id) {
                                                                 setSelectedConvocatoria(null);
@@ -706,88 +655,6 @@ export default function ConcocatoriasPage() {
                                     selectedConvocatoria.fechaCierreEvaluacion ||
                                     selectedConvocatoria.fechaPublicacionResultados ||
                                     selectedConvocatoria.fechaCierreOficial) && (
-<<<<<<< HEAD
-                                        <div className="col-span-2 mt-4">
-                                            <h4 className="font-semibold text-[#0A2E5C] mb-2">Fechas Adicionales</h4>
-                                            <ul className="text-sm space-y-1 text-gray-700">
-                                                {selectedConvocatoria.fechaPublicacion && (
-                                                    <li>
-                                                        <strong>Publicación:</strong>{" "}
-                                                        {selectedConvocatoria.fechaPublicacion}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.fechaAperturaRegistro && (
-                                                    <li>
-                                                        <strong>Apertura del Registro:</strong>{" "}
-                                                        {selectedConvocatoria.fechaAperturaRegistro}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.fechaCierreRegistro && (
-                                                    <li>
-                                                        <strong>Cierre del Registro:</strong>{" "}
-                                                        {selectedConvocatoria.fechaCierreRegistro}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.fechaInicioFase && (
-                                                    <li>
-                                                        <strong>Inicio de Fase:</strong>{" "}
-                                                        {selectedConvocatoria.fechaInicioFase}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.fechaCierreFase && (
-                                                    <li>
-                                                        <strong>Cierre de Fase:</strong>{" "}
-                                                        {selectedConvocatoria.fechaCierreFase}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.fechaInicioEvaluacion && (
-                                                    <li>
-                                                        <strong>Inicio de Evaluación:</strong>{" "}
-                                                        {selectedConvocatoria.fechaInicioEvaluacion}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.fechaCierreEvaluacion && (
-                                                    <li>
-                                                        <strong>Cierre de Evaluación:</strong>{" "}
-                                                        {selectedConvocatoria.fechaCierreEvaluacion}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.fechaPublicacionResultados && (
-                                                    <li>
-                                                        <strong>Publicación de Resultados:</strong>{" "}
-                                                        {selectedConvocatoria.fechaPublicacionResultados}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.fechaCierreOficial && (
-                                                    <li>
-                                                        <strong>Cierre Oficial:</strong>{" "}
-                                                        {selectedConvocatoria.fechaCierreOficial}
-                                                    </li>
-                                                )}
-                                                {selectedConvocatoria.archivoPdfUrl && (
-                                                    <div className="col-span-2 mt-4">
-                                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Archivo PDF</h4>
-                                                        <iframe
-                                                            src={selectedConvocatoria.archivoPdfUrl}
-                                                            title="PDF de convocatoria"
-                                                            width="100%"
-                                                            height="400px"
-                                                            className="border rounded"
-                                                        />
-                                                        <a
-                                                            href={selectedConvocatoria.archivoPdfUrl}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="text-blue-500 underline mt-2 block"
-                                                        >
-                                                            Descargar PDF
-                                                        </a>
-                                                    </div>
-                                                )}
-                                            </ul>
-                                        </div>
-                                    )}
-=======
                                     <div className="col-span-2 mt-4">
                                         <h4 className="font-semibold text-[#0A2E5C] mb-2">Fechas Adicionales</h4>
                                         <ul className="text-sm space-y-1 text-gray-700">
@@ -868,7 +735,6 @@ export default function ConcocatoriasPage() {
                                         </ul>
                                     </div>
                                 )}
->>>>>>> dev
                             </div>
                         </div>
                     )}
@@ -900,12 +766,6 @@ export default function ConcocatoriasPage() {
                                     <select
                                         className="w-full border px-3 py-2 rounded col-span-2"
                                         value={nuevaConvocatoria.modalidad || ""}
-<<<<<<< HEAD
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({ ...nuevaConvocatoria, modalidad: e.target.value })
-                                        }
-                                    />
-=======
                                         onChange={(e) => {
                                             const nuevaModalidad = e.target.value;
                                             setNuevaConvocatoria({...nuevaConvocatoria, modalidad: nuevaModalidad});
@@ -917,7 +777,6 @@ export default function ConcocatoriasPage() {
                                         <option value="equipos">Equipos</option>
                                     </select>
 
->>>>>>> dev
                                     <input
                                         type="text"
                                         placeholder="Estado"

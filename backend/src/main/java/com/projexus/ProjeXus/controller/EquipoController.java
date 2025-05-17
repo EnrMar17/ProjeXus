@@ -53,40 +53,95 @@ public class EquipoController {
             String nombre = request.get("nombre");
             int integrantes = Integer.parseInt(request.get("integrantes"));
             Integer institucionId = Integer.parseInt(request.get("institucion"));
-            Optional<Institucion> institucionOpt = institucionRepository.findById(institucionId);
             String area = request.get("area");
             Long usuarioId = Long.parseLong(request.get("usuarioId"));
+            Integer proyectoId = Integer.parseInt(request.get("proyectoId"));
 
+            Optional<Institucion> institucionOpt = institucionRepository.findById(institucionId);
             Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+            Optional<Proyecto> proyectoOpt = proyectoRepository.findById(proyectoId);
+
             if (usuarioOpt.isEmpty()) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado.");
             }
 
+            if (institucionOpt.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Institución no encontrada.");
+            }
+
+            if (proyectoOpt.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Proyecto no encontrado.");
+            }
+
             Usuario lider = usuarioOpt.get();
+            Proyecto proyecto = proyectoOpt.get();
 
             Equipo equipo = new Equipo();
             equipo.setNombre(nombre);
             equipo.setInstitucion(institucionOpt.get());
             equipo.setArea(area);
-            equipo.setInstitucion(institucionOpt.get());
             equipo.setIntegrantes(integrantes);
-            equipo.setCodInvitacion(UUID.randomUUID().toString().substring(0, 8)); // generar código
-            equipo.setLider(lider); // ← ESTO ES CLAVE
+            equipo.setCodInvitacion(UUID.randomUUID().toString().substring(0, 8));
+            equipo.setLider(lider);
             equipo.setFechaCreacion(LocalDateTime.now());
+            equipo.setProyecto(proyecto); // <- Esta línea asigna el proyecto al equipo
 
             Equipo nuevo = equipoRepository.save(equipo);
 
-            Equipo equipoGuardado = equipoRepository.findById(nuevo.getId()).orElseThrow();
-
-            // Agregamos también al líder como parte del equipo
-            lider.setEquipo(equipoGuardado);
+            // Asignamos el equipo al líder
+            lider.setEquipo(nuevo);
             usuarioRepository.saveAndFlush(lider);
 
-            return ResponseEntity.ok(new EquipoDTO(equipoGuardado));
+            return ResponseEntity.ok(new EquipoDTO(nuevo));
         } catch (Exception e) {
-            e.printStackTrace(); // 👈 esto lo ves en consola backend
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> eliminarEquipo(@PathVariable Long id) {
+        Optional<Equipo> equipoOpt = equipoRepository.findById(id);
+        if (equipoOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Equipo equipo = equipoOpt.get();
+
+        if (equipo.getProyecto() != null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("El equipo tiene un proyecto asociado.");
+        }
+
+        // 1️⃣ Desasociar usuarios que apuntan al equipo
+        List<Usuario> usuarios = usuarioRepository.findByEquipo_Id(equipo.getId());
+        for (Usuario usuario : usuarios) {
+            usuario.setEquipo(null);
+        }
+        usuarioRepository.saveAll(usuarios);
+
+        // 2️⃣ Desasociar al proyecto si está mal sincronizado (opcional)
+        List<Proyecto> proyectos = proyectoRepository.findByEquipo_Id(equipo.getId());
+        for (Proyecto proyecto : proyectos) {
+            proyecto.setEquipo(null);
+        }
+        proyectoRepository.saveAll(proyectos);
+
+        // 3️⃣ Eliminar el equipo
+        equipoRepository.deleteById(id);
+        return ResponseEntity.ok("Equipo eliminado correctamente.");
+    }
+
+    @GetMapping("/{id}/puedeEliminar")
+    public ResponseEntity<?> puedeEliminar(@PathVariable Long id) {
+        Optional<Equipo> equipoOpt = equipoRepository.findById(id);
+        if (equipoOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Equipo equipo = equipoOpt.get();
+        boolean puedeEliminar = equipo.getProyecto() == null;
+
+        return ResponseEntity.ok(Map.of("puedeEliminar", puedeEliminar));
     }
 
     @GetMapping("/{id}/integrantes")

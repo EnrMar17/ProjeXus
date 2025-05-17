@@ -27,7 +27,9 @@ public class Equipo {
 
     @Column(name = "cod_invitacion")
     private String codInvitacion;
-
+    @ManyToOne
+    @JoinColumn(name = "proyecto_id")
+    private Proyecto proyecto;
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 
     @OneToMany(mappedBy = "equipo")
