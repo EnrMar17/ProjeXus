@@ -122,7 +122,7 @@ public class UsuarioController {
 
     String html;
 
-    if ("investigador".equalsIgnoreCase(usuario.getRol())) {
+    if ("juez".equalsIgnoreCase(usuario.getRol())) {
         html = "<div style='font-family: sans-serif; padding: 20px;'>"
                 + "<h2 style='color: #2e6da4;'>¡Bienvenido a ProjeXus, " + usuario.getNombres() + "!</h2>"
                 + "<p>Gracias por registrarte como <strong>Juez</strong>. Verifica tu correo haciendo clic en el siguiente botón:</p>"

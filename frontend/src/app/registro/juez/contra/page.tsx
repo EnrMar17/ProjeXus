@@ -54,7 +54,7 @@ export default function RegistroContraseña() {
       apellidoMaterno,
       correo,
       contrasena,
-      rol: "investigador",
+      rol: "juez",
       sexo,
       fechaNacimiento,
       telefono,
