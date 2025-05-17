@@ -8,7 +8,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "usuario")
-public class Usuario{
+public class Usuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,22 +54,36 @@ public class Usuario{
 
     @Column(name = "token_recuperacion")
     private String tokenRecuperacion;
-    
+
     @Column(name = "expiracion_token_recuperacion")
     private LocalDateTime expiracionTokenRecuperacion;
+
+    @ManyToOne
+    @JoinColumn(name = "convocatoria_id")
+    private Convocatoria convocatoria;
 
     @ManyToOne
     @JoinColumn(name = "equipo_id")
     @JsonIgnore
     private Equipo equipo;
-    
+
     @OneToOne
     @JoinColumn(name = "lider_id")
     private Usuario lider;
 
-
-    
     // Getters y Setters
+
+    public Convocatoria getConvocatoria() {
+        return convocatoria;
+    }
+
+    public void setConvocatoria(Convocatoria convocatoria) {
+        this.convocatoria = convocatoria;
+    }
+
+    public boolean isLider() {
+        return this.lider == null;
+    }
 
     public Equipo getEquipo() {
         return equipo;
@@ -266,17 +280,17 @@ public class Usuario{
     public String getTokenRecuperacion() {
         return tokenRecuperacion;
     }
-    
+
     public void setTokenRecuperacion(String tokenRecuperacion) {
         this.tokenRecuperacion = tokenRecuperacion;
     }
-    
+
     public LocalDateTime getExpiracionTokenRecuperacion() {
         return expiracionTokenRecuperacion;
     }
-    
+
     public void setExpiracionTokenRecuperacion(LocalDateTime expiracionTokenRecuperacion) {
         this.expiracionTokenRecuperacion = expiracionTokenRecuperacion;
     }
-    
+
 }
