@@ -48,17 +48,17 @@ export default function EvaluacionesParticipante() {
   };
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-        if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
-            setShowProfileMenu(false);
-        }
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setShowProfileMenu(false);
+      }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-        document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
-}, []);
+  }, []);
 
 
   useEffect(() => {
@@ -120,19 +120,17 @@ export default function EvaluacionesParticipante() {
             <ClipboardList size={20} /> Evaluaciones
           </button>
           <button
-                        onClick={() => handleNavigate("Convocatorias", "/dashboards/participante/convocatorias")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
-                    >
-                        <ClipboardList size={20} /> Convocatorias
-                    </button>
+            onClick={() => handleNavigate("Convocatorias", "/dashboards/participante/convocatorias")}
+            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+              }`}
+          >
+            <ClipboardList size={20} /> Convocatorias
+          </button>
         </nav>
       </aside>
 
       <main className="flex-1 p-10">
         <div className="flex justify-end mb-6 relative" ref={profileRef}>
-          <Bell size={24} className="text-[#4FA2D4] mr-4 cursor-pointer" />
           <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}
             className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"

@@ -17,6 +17,8 @@ public class CrearConvocatoriaDTO {
     private String telefonoContacto;
     private Integer anioEdicion;
     private String emisor;
+    private Integer maximoIntegrantes;
+    private String aclaracionesModalidad;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate fechaPublicacion;
@@ -133,7 +135,7 @@ public class CrearConvocatoriaDTO {
 
     public void setEmisor(String emisor) {
         this.emisor = emisor;
-    }  
+    }
 
     public LocalDate getFechaPublicacion() {
         return fechaPublicacion;
@@ -205,5 +207,21 @@ public class CrearConvocatoriaDTO {
 
     public void setFechaCierreOficial(LocalDate fechaCierreOficial) {
         this.fechaCierreOficial = fechaCierreOficial;
+    }
+
+    public Integer getMaximoIntegrantes() {
+        return maximoIntegrantes;
+    }
+
+    public void setMaximoIntegrantes(Integer maximoIntegrantes) {
+        this.maximoIntegrantes = maximoIntegrantes;
+    }
+
+    public String getAclaracionesModalidad() {
+        return aclaracionesModalidad;
+    }
+
+    public void setAclaracionesModalidad(String aclaracionesModalidad) {
+        this.aclaracionesModalidad = aclaracionesModalidad;
     }
 }

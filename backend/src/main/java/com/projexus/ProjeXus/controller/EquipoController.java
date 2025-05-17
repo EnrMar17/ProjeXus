@@ -1,0 +1,261 @@
+package com.projexus.ProjeXus.controller;
+
+import com.projexus.ProjeXus.dto.EliminarIntegranteDTO;
+import com.projexus.ProjeXus.dto.EquipoDTO;
+import com.projexus.ProjeXus.model.Equipo;
+import com.projexus.ProjeXus.model.Institucion;
+import com.projexus.ProjeXus.model.Proyecto;
+import com.projexus.ProjeXus.model.Usuario;
+import com.projexus.ProjeXus.repository.EquipoRepository;
+import com.projexus.ProjeXus.repository.InstitucionRepository;
+import com.projexus.ProjeXus.repository.ProyectoRepository;
+import com.projexus.ProjeXus.repository.UsuarioRepository;
+import com.projexus.ProjeXus.service.EquipoService;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/equipos")
+@CrossOrigin(origins = "*")
+@RequiredArgsConstructor
+public class EquipoController {
+
+    @Autowired
+    private EquipoService equipoService;
+
+    @Autowired
+    private InstitucionRepository institucionRepository;
+
+    @Autowired
+    private EquipoRepository equipoRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ProyectoRepository proyectoRepository;
+
+    // Crear equipo
+    @PostMapping
+    public ResponseEntity<?> crearEquipo(@RequestBody Map<String, String> request) {
+        try {
+            String nombre = request.get("nombre");
+            int integrantes = Integer.parseInt(request.get("integrantes"));
+            Integer institucionId = Integer.parseInt(request.get("institucion"));
+            Optional<Institucion> institucionOpt = institucionRepository.findById(institucionId);
+            String area = request.get("area");
+            Long usuarioId = Long.parseLong(request.get("usuarioId"));
+
+            Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+            if (usuarioOpt.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado.");
+            }
+
+            Usuario lider = usuarioOpt.get();
+
+            Equipo equipo = new Equipo();
+            equipo.setNombre(nombre);
+            equipo.setInstitucion(institucionOpt.get());
+            equipo.setArea(area);
+            equipo.setInstitucion(institucionOpt.get());
+            equipo.setIntegrantes(integrantes);
+            equipo.setCodInvitacion(UUID.randomUUID().toString().substring(0, 8)); // generar código
+            equipo.setLider(lider); // ← ESTO ES CLAVE
+            equipo.setFechaCreacion(LocalDateTime.now());
+
+            Equipo nuevo = equipoRepository.save(equipo);
+
+            Equipo equipoGuardado = equipoRepository.findById(nuevo.getId()).orElseThrow();
+
+            // Agregamos también al líder como parte del equipo
+            lider.setEquipo(equipoGuardado);
+            usuarioRepository.saveAndFlush(lider);
+
+            return ResponseEntity.ok(new EquipoDTO(equipoGuardado));
+        } catch (Exception e) {
+            e.printStackTrace(); // 👈 esto lo ves en consola backend
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
+    }
+
+    @GetMapping("/{id}/integrantes")
+    public ResponseEntity<?> obtenerIntegrantes(@PathVariable Long id) {
+        List<Usuario> integrantes = usuarioRepository.findByEquipo_Id(id);
+        return ResponseEntity.ok(integrantes);
+    }
+
+    @GetMapping("/buscar")
+    public ResponseEntity<?> buscarPorNombre(@RequestParam String nombre) {
+        Optional<Equipo> equipo = equipoService.buscarPorNombre(nombre);
+        return equipo.isPresent()
+                ? ResponseEntity.ok(equipo.get())
+                : ResponseEntity.status(HttpStatus.NOT_FOUND).body("Equipo no encontrado");
+    }
+
+    @PostMapping("/api/equipos/eliminar-integrante")
+    public ResponseEntity<?> eliminarIntegrante(@RequestBody EliminarIntegranteDTO dto) {
+        try {
+            equipoService.eliminarIntegrante(dto.getEquipoId(), dto.getIntegranteId());
+            return ResponseEntity.ok("Integrante eliminado correctamente");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error en el servidor");
+        }
+    }
+
+    @PostMapping("/unirse")
+    public ResponseEntity<?> unirseEquipo(@RequestBody Map<String, String> request) {
+        String codInvitacion = request.get("codInvitacion");
+        String usuarioIdStr = request.get("usuarioId");
+
+        if (codInvitacion == null || usuarioIdStr == null) {
+            return ResponseEntity.badRequest().body("Faltan datos requeridos.");
+        }
+
+        Optional<Equipo> equipoOpt = equipoService.buscarPorCodInvitacion(codInvitacion);
+        if (equipoOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Código de invitación inválido.");
+        }
+
+        try {
+            Long usuarioId = Long.parseLong(usuarioIdStr);
+            Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+
+            if (usuarioOpt.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado.");
+            }
+
+            Usuario usuario = usuarioOpt.get();
+
+            // Validar que no sea administrador
+            if ("administrador".equalsIgnoreCase(usuario.getRol())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body("Los administradores no pueden unirse a equipos.");
+            }
+
+            boolean asignado = equipoService.asignarUsuarioAEquipo(usuarioId, equipoOpt.get());
+
+            if (!asignado) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body("No se pudo unir al equipo. Verifica que haya cupo y que no estés ya en uno.");
+            }
+
+            return ResponseEntity.ok("Usuario agregado al equipo correctamente.");
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("ID de usuario no válido.");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error del servidor.");
+        }
+    }
+
+    @GetMapping
+    public List<EquipoDTO> obtenerTodosActivos() {
+        List<Equipo> equipos = equipoRepository.findByActivoTrue();
+        return equipos.stream()
+                .map(EquipoDTO::new)
+                .toList();
+    }
+
+    @PutMapping("/{id}/desactivar")
+    public ResponseEntity<?> desactivarEquipo(@PathVariable Long id) {
+        Optional<Equipo> equipoOpt = equipoRepository.findById(id);
+        if (equipoOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Equipo no encontrado");
+        }
+
+        Equipo equipo = equipoOpt.get();
+        equipo.setActivo(false);
+        equipoRepository.save(equipo);
+
+        return ResponseEntity.ok("Equipo desactivado correctamente");
+    }
+
+    @PutMapping("/{id}/editar-nombre")
+    public ResponseEntity<?> editarNombreEquipo(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Optional<Equipo> equipoOpt = equipoRepository.findById(id);
+        if (equipoOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Equipo no encontrado");
+        }
+
+        String nuevoNombre = body.get("nombre");
+        if (nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("Nombre inválido");
+        }
+
+        Equipo equipo = equipoOpt.get();
+        equipo.setNombre(nuevoNombre);
+        equipoRepository.save(equipo);
+
+        return ResponseEntity.ok("Nombre del equipo actualizado");
+    }
+
+    @PostMapping("/crear-para-proyecto")
+    public ResponseEntity<?> crearEquipoParaProyecto(@RequestBody Map<String, String> request) {
+        try {
+            Long proyectoId = Long.parseLong(request.get("proyectoId"));
+            String nombreEquipo = request.get("nombreEquipo");
+            Long usuarioId = Long.parseLong(request.get("usuarioId"));
+
+            equipoService.crearEquipoParaProyecto(proyectoId, nombreEquipo, usuarioId);
+
+            return ResponseEntity.ok("Equipo creado y asociado al proyecto correctamente");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/asociar-a-proyecto")
+    public ResponseEntity<?> asociarEquipoAProyecto(@RequestBody Map<String, String> request) {
+        try {
+            Long proyectoId = Long.parseLong(request.get("proyectoId"));
+            Long equipoId = Long.parseLong(request.get("equipoId"));
+
+            equipoService.asociarEquipoAProyecto(proyectoId, equipoId);
+
+            return ResponseEntity.ok("Equipo asociado al proyecto correctamente");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PutMapping("/cambiar-nombre")
+    public ResponseEntity<?> cambiarNombre(@RequestBody Map<String, String> body) {
+        String codInvitacion = body.get("codInvitacion");
+        String nuevoNombre = body.get("nuevoNombre");
+
+        if (codInvitacion == null || nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("Datos inválidos");
+        }
+
+        Optional<Equipo> equipoOpt = equipoRepository.findByCodInvitacion(codInvitacion);
+        if (equipoOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Equipo no encontrado");
+        }
+
+        Equipo equipo = equipoOpt.get();
+        equipo.setNombre(nuevoNombre);
+        equipoRepository.save(equipo);
+
+        return ResponseEntity.ok("Nombre actualizado correctamente");
+    }
+
+    @GetMapping("/{id}/proyectos")
+    public ResponseEntity<?> obtenerProyectosDelEquipo(@PathVariable Long id) {
+        List<Proyecto> proyectos = proyectoRepository.findByEquipo_Id(id);
+        return ResponseEntity.ok(proyectos);
+    }
+
+}

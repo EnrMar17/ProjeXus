@@ -4,9 +4,11 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "usuario")
-public class Usuario {
+public class Usuario{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,8 +57,27 @@ public class Usuario {
     
     @Column(name = "expiracion_token_recuperacion")
     private LocalDateTime expiracionTokenRecuperacion;
+
+    @ManyToOne
+    @JoinColumn(name = "equipo_id")
+    @JsonIgnore
+    private Equipo equipo;
+    
+    @OneToOne
+    @JoinColumn(name = "lider_id")
+    private Usuario lider;
+
+
     
     // Getters y Setters
+
+    public Equipo getEquipo() {
+        return equipo;
+    }
+
+    public void setEquipo(Equipo equipo) {
+        this.equipo = equipo;
+    }
 
     public Long getId() {
         return id;

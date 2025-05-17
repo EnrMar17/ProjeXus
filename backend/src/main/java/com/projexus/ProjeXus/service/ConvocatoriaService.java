@@ -51,8 +51,12 @@ public class ConvocatoriaService {
         convocatoria.setFechaCierreEvaluacion(dto.getFechaCierreEvaluacion());
         convocatoria.setFechaPublicacionResultados(dto.getFechaPublicacionResultados());
         convocatoria.setFechaCierreOficial(dto.getFechaCierreOficial());
+        convocatoria.setMaximoIntegrantes(dto.getMaximoIntegrantes());
+        convocatoria.setAclaracionesModalidad(dto.getAclaracionesModalidad());
 
         convocatoria.setArchivoPdfUrl(urlPdf);
+        convocatoria.setPermiteEquipos("equipos".equalsIgnoreCase(dto.getModalidad()));
+
 
         convocatoriaRepository.save(convocatoria);
     }
@@ -112,6 +116,10 @@ public class ConvocatoriaService {
         convocatoria.setFechaCierreEvaluacion(dto.getFechaCierreEvaluacion());
         convocatoria.setFechaPublicacionResultados(dto.getFechaPublicacionResultados());
         convocatoria.setFechaCierreOficial(dto.getFechaCierreOficial());
+        convocatoria.setMaximoIntegrantes(dto.getMaximoIntegrantes());
+        convocatoria.setAclaracionesModalidad(dto.getAclaracionesModalidad());
+
+        convocatoria.setPermiteEquipos("equipos".equalsIgnoreCase(dto.getModalidad()));
 
         convocatoriaRepository.save(convocatoria);
     }

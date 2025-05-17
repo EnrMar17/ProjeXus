@@ -22,6 +22,7 @@ export default function UsuarioDashboard() {
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const profileRef = useRef<HTMLDivElement>(null);
 
+
     const logout = () => {
         localStorage.removeItem("token");
         router.push("/login");
@@ -37,14 +38,13 @@ export default function UsuarioDashboard() {
                 setShowProfileMenu(false);
             }
         };
-    
+
         document.addEventListener("mousedown", handleClickOutside);
-    
+
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
-    
 
     useEffect(() => {
         const token = localStorage.getItem("token");
@@ -127,7 +127,6 @@ export default function UsuarioDashboard() {
             <div className="flex-1 p-8">
                 {/* Menú superior */}
                 <div className="flex justify-end mb-4 relative" ref={profileRef}>
-                    <Bell size={24} className="text-[#4FA2D4] mr-4 cursor-pointer" />
                     <button
                         onClick={() => setShowProfileMenu(!showProfileMenu)}
                         className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
@@ -163,14 +162,14 @@ export default function UsuarioDashboard() {
                             </div>
                         </div>
                     )}
-                </div>                
+                </div>
 
                 <div className="flex flex-col items-start justify-start w-full mt-16 ml-40">
                     <h1 className="text-4xl font-bold text-[#2E2E2E] mb-12">Bienvenido a ProjeXus</h1>
 
                     <div className="flex flex-col gap-6">
                         <button
-                            onClick={() => router.push("/dahsboards/proyecto")}
+                            onClick={() => router.push("/dashboards/participante/proyecto")}
                             className="flex items-center gap-4 px-6 py-4 bg-[#f0faff] shadow-md rounded-lg hover:bg-[#e4f4ff] transition text-left w-[340px]"
                         >
                             <FileText size={30} className="text-[#4FA2D4]" />
@@ -181,7 +180,7 @@ export default function UsuarioDashboard() {
                         </button>
 
                         <button
-                            onClick={() => router.push("/dahsboards/equipo")}
+                            onClick={() => router.push("/dashboards/participante/equipo")}
                             className="flex items-center gap-4 px-6 py-4 bg-white shadow-md rounded-lg hover:bg-[#f5faff] transition text-left w-[340px]"
                         >
                             <Users size={30} className="text-[#4FA2D4]" />

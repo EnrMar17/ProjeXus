@@ -3,6 +3,7 @@ package com.projexus.ProjeXus.controller;
 import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
 import com.projexus.ProjeXus.dto.VerificacionDosPasosDTO;
 import com.projexus.ProjeXus.dto.VerificarCodigoDTO;
+import com.projexus.ProjeXus.model.Equipo;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.model.Verificacion2FA;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
@@ -24,6 +25,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.client.RestTemplate;
 import com.projexus.ProjeXus.util.JwtUtil;
 import com.projexus.ProjeXus.dto.CambioContrasenaDTO;
+import com.projexus.ProjeXus.dto.EquipoDTO;
 import com.projexus.ProjeXus.dto.LoginRequest;
 import com.projexus.ProjeXus.dto.NuevaContrasenaDTO;
 import com.projexus.ProjeXus.dto.RecaptchaResponse;
@@ -39,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -101,6 +104,7 @@ public class UsuarioController {
         usuario.setCiudad(request.getCiudad());
         usuario.setCodigoPostal(request.getCodigoPostal());
         usuario.setInstitucionId(request.getInstitucionId());
+
         usuario.setImagenUrl(request.getImagenUrl());
 
         usuario.setVerificado(false);
@@ -228,7 +232,7 @@ public class UsuarioController {
             return ResponseEntity.ok(respuesta);
         }
 
-        String token = jwtUtil.generarTokenConDatos(usuario);
+        String token = jwtUtil.generarTokenConClaims(usuario);
         return ResponseEntity.ok(token);
     }
 
@@ -241,7 +245,7 @@ public class UsuarioController {
         }
 
         Usuario usuario = usuarioRepository.findByCorreo(dto.getCorreo());
-        String token = jwtUtil.generarTokenConDatos(usuario);
+        String token = jwtUtil.generarTokenConClaims(usuario);
 
         return ResponseEntity.ok().body(token);
     }
@@ -450,6 +454,31 @@ public class UsuarioController {
         usuarioRepository.save(usuario);
 
         return ResponseEntity.ok("✅ Contraseña restablecida correctamente");
+    }
+
+    @GetMapping("/{usuarioId}/equipo")
+    public ResponseEntity<?> obtenerEquipoPorUsuario(@PathVariable Long usuarioId) {
+        System.out.println("🔍 Buscando usuario con ID: " + usuarioId);
+        Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+
+        if (usuarioOpt.isEmpty()) {
+            System.out.println("❌ Usuario no encontrado");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+        }
+
+        Usuario usuario = usuarioOpt.get();
+        System.out.println("✅ Usuario encontrado: " + usuario.getCorreo());
+
+        Equipo equipo = usuario.getEquipo();
+        System.out.println("🔄 Equipo obtenido: " + (equipo != null ? equipo.getNombre() : "null"));
+
+        if (equipo == null) {
+            System.out.println("❌ El usuario no pertenece a ningún equipo");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("El usuario no pertenece a ningún equipo");
+        }
+
+        System.out.println("✅ Equipo encontrado: " + equipo.getNombre());
+        return ResponseEntity.ok(new EquipoDTO(equipo));
     }
 
 }

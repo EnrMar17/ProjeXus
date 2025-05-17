@@ -22,6 +22,7 @@ public class JwtUtil {
 
         // ✅ Claims personalizados
         Map<String, Object> claims = new HashMap<>();
+        claims.put("id", usuario.getId()); // 👈 AÑADE ESTA LÍNEA
         claims.put("rol", usuario.getRol());
         claims.put("nombres", usuario.getNombres());
         claims.put("apellidoPaterno", usuario.getApellidoPaterno());
@@ -41,6 +42,7 @@ public class JwtUtil {
 
         return Jwts.builder()
                 .setSubject(usuario.getCorreo())
+                .claim("id", usuario.getId())
                 .claim("rol", usuario.getRol())
                 .claim("nombres", usuario.getNombres())
                 .claim("apellidoPaterno", usuario.getApellidoPaterno())

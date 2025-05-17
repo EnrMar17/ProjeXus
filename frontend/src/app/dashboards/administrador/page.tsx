@@ -148,7 +148,6 @@ export default function AdminDashboard() {
             <div className="flex-1 p-8">
                 {/* Menú superior */}
                 <div className="flex justify-end mb-4 relative" ref={profileRef}>
-                    <Bell size={24} className="text-[#4FA2D4] mr-4 cursor-pointer" />
                     <button
                         onClick={() => setShowProfileMenu(!showProfileMenu)}
                         className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
@@ -191,27 +190,27 @@ export default function AdminDashboard() {
 
                     <div className="flex flex-col gap-6">
                         <button
-                            onClick={() => router.push("/dashboards/admin/usuarios")}
+                            onClick={() => router.push("/dashboards/administrador/convocatorias")}
                             className="flex items-center gap-4 px-6 py-4 bg-white shadow-md rounded-lg hover:bg-[#f0faff] transition text-left w-[420px]"
                         >
                             <Users size={28} className="text-[#4FA2D4]" />
                             <div>
                                 <h2 className="text-lg font-semibold text-[#2E2E2E]">Administrar</h2>
                                 <p className="text-sm text-gray-600">
-                                    Administra los Proyectos, Jueces y Equipos registrados
+                                    Administra las convocatorias
                                 </p>
                             </div>
                         </button>
 
                         <button
-                            onClick={() => router.push("/dashboards/admin/proyectos")}
+                            onClick={() => router.push("/dashboards/administrador/jueces")}
                             className="flex items-center gap-4 px-6 py-4 bg-white shadow-md rounded-lg hover:bg-[#f0faff] transition text-left w-[420px]"
                         >
-                            <FileText size={28} className="text-[#4FA2D4]" />
+                            <Users2 size={28} className="text-[#4FA2D4]" />
                             <div>
-                                <h2 className="text-lg font-semibold text-[#2E2E2E]">Proyectos</h2>
+                                <h2 className="text-lg font-semibold text-[#2E2E2E]">Jueces</h2>
                                 <p className="text-sm text-gray-600">
-                                    Revisa los proyectos registrados hasta el momento
+                                    Revisa los jueces registrados hasta el momento
                                 </p>
                             </div>
                         </button>

@@ -175,14 +175,13 @@ export default function ConcocatoriasPage() {
                 setShowProfileMenu(false);
             }
         };
-    
+
         document.addEventListener("mousedown", handleClickOutside);
-    
+
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
-    
 
     const handleNavigate = (tab: string, path: string) => {
         setActiveTab(tab);
@@ -278,7 +277,6 @@ export default function ConcocatoriasPage() {
             </aside>
             <main className="flex-1 p-10">
                 <div className="flex justify-end items-center gap-4 mb-4" ref={profileRef}>
-                    <Bell size={24} className="text-[#4FA2D4] cursor-pointer" />
                     <button
                         onClick={() => setShowProfileMenu(!showProfileMenu)}
                         className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
@@ -458,6 +456,20 @@ export default function ConcocatoriasPage() {
                                             {yaEstaInscrito(convocatoria.id) ? (
                                                 <div className="col-span-2 text-green-600 font-medium mt-2">
                                                     ✅ Ya estás inscrito en esta convocatoria
+                                                    <button
+                                                        onClick={() => {
+                                                            // Guarda la convocatoria en localStorage
+                                                            localStorage.setItem(
+                                                                "convocatoriaSeleccionada",
+                                                                JSON.stringify(convocatoria)
+                                                            );
+                                                            // Redirige al registro de proyecto
+                                                            router.push("/dashboards/participante/proyecto");
+                                                        }}
+                                                        className="block mt-2 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded"
+                                                    >
+                                                        Registrar proyecto en esta convocatoria
+                                                    </button>
                                                 </div>
                                             ) : estaEnPeriodoInscripcion(convocatoria) ? (
                                                 <div className="col-span-2">
