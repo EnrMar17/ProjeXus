@@ -4,8 +4,10 @@ import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
 import com.projexus.ProjeXus.dto.VerificacionDosPasosDTO;
 import com.projexus.ProjeXus.dto.VerificarCodigoDTO;
 import com.projexus.ProjeXus.model.Equipo;
+import com.projexus.ProjeXus.model.Institucion;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.model.Verificacion2FA;
+import com.projexus.ProjeXus.repository.InstitucionRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.repository.Verificacion2FARepository;
 import com.projexus.ProjeXus.service.AutenticacionService;
@@ -178,7 +180,7 @@ public class UsuarioController {
         String redireccion;
         switch (usuario.getRol().toLowerCase()) {
             case "juez":
-                redireccion = "http://localhost:3000/dashboards/juez";
+                redireccion = "http://localhost:3000/dashboard/juez";
                 break;
             case "participante":
                 redireccion = "http://localhost:3000/dashboards/participante";
@@ -507,5 +509,23 @@ public class UsuarioController {
         System.out.println("✅ Equipo encontrado: " + equipo.getNombre());
         return ResponseEntity.ok(new EquipoDTO(equipo));
     }
+    @Autowired
+    private InstitucionRepository institucionRepository;
+
+    @GetMapping("/{id}/institucion")
+    public ResponseEntity<String> obtenerNombreInstitucion(@PathVariable Long id) {
+        Usuario usuario = usuarioRepository.findById(id).orElse(null);
+        if (usuario == null || usuario.getInstitucionId() == null) {
+            return ResponseEntity.ok("Sin institución asignada");
+        }
+
+        Institucion institucion = institucionRepository.findById(usuario.getInstitucionId().intValue()).orElse(null);
+        if (institucion == null) {
+            return ResponseEntity.ok("Institución no encontrada");
+        }
+
+        return ResponseEntity.ok(institucion.getNombre());
+    }
+
 
 }
