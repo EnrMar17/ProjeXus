@@ -118,35 +118,48 @@ public class UsuarioController {
     }
 
     private void enviarCorreoVerificacion(Usuario usuario) {
-        String enlace = "http://localhost:8080/api/usuarios/verificar?token=" + usuario.getTokenVerificacion();
+    String enlace = "http://localhost:8080/api/usuarios/verificar?token=" + usuario.getTokenVerificacion();
 
-        String html = "<div style='font-family: sans-serif; padding: 20px;'>"
+    String html;
+
+    if ("juez".equalsIgnoreCase(usuario.getRol())) {
+        html = "<div style='font-family: sans-serif; padding: 20px;'>"
                 + "<h2 style='color: #2e6da4;'>¡Bienvenido a ProjeXus, " + usuario.getNombres() + "!</h2>"
-                + "<p>Gracias por registrarte. Por favor verifica tu correo haciendo clic en el siguiente botón:</p>"
+                + "<p>Gracias por registrarte como <strong>Juez</strong>. Verifica tu correo haciendo clic en el siguiente botón:</p>"
                 + "<a href='" + enlace
                 + "' style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; color: white; text-decoration: none; border-radius: 5px;'>Verificar cuenta</a>"
                 + "<p style='margin-top: 20px;'>Este enlace expira en 24 horas.</p>"
                 + "<p style='color: #888;'>Si no solicitaste esta cuenta, puedes ignorar este correo.</p>"
                 + "</div>";
-
-        try {
-            MimeMessage mensaje = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");
-
-            helper.setTo(usuario.getCorreo());
-            helper.setSubject("Verificación de correo - ProjeXus");
-            helper.setFrom("ProjeXus <noreply.projexus@gmail.com>");
-            helper.setText(html, true); // true para que interprete HTML
-
-            mailSender.send(mensaje);
-            System.out.println("✅ Correo de verificación enviado (HTML) a: " + usuario.getCorreo());
-        } catch (Exception e) {
-            System.out.println("❌ Error al enviar correo HTML:");
-            e.printStackTrace();
-        }
+    } else {
+        html = "<div style='font-family: sans-serif; padding: 20px;'>"
+                + "<h2 style='color: #2e6da4;'>¡Bienvenido a ProjeXus, " + usuario.getNombres() + "!</h2>"
+                + "<p>Gracias por registrarte como <strong>Participante</strong>. Verifica tu correo haciendo clic en el siguiente botón:</p>"
+                + "<a href='" + enlace
+                + "' style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; color: white; text-decoration: none; border-radius: 5px;'>Verificar cuenta</a>"
+                + "<p style='margin-top: 20px;'>Este enlace expira en 24 horas.</p>"
+                + "<p style='color: #888;'>Si no solicitaste esta cuenta, puedes ignorar este correo.</p>"
+                + "</div>";
     }
 
-    // VERIFICACIÓN DE CUENTA
+    try {
+        MimeMessage mensaje = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");
+
+        helper.setTo(usuario.getCorreo());
+        helper.setSubject("Verificación de correo - ProjeXus");
+        helper.setFrom("ProjeXus <noreply.projexus@gmail.com>");
+        helper.setText(html, true);
+
+        mailSender.send(mensaje);
+        System.out.println("✅ Correo de verificación enviado a: " + usuario.getCorreo());
+    } catch (Exception e) {
+        System.out.println("❌ Error al enviar correo HTML:");
+        e.printStackTrace();
+    }
+}
+
+
     @GetMapping("/verificar")
     public void verificarCuenta(@RequestParam String token, HttpServletResponse response) throws Exception {
         Usuario usuario = usuarioRepository.findByTokenVerificacion(token);
@@ -161,9 +174,23 @@ public class UsuarioController {
         usuario.setExpiracionToken(null);
         usuarioRepository.save(usuario);
 
-        // Puedes redirigirlo a una página de confirmación
-        response.sendRedirect("http://localhost:3000/registro/participante/equipo");
+        // Redirección por rol
+        String redireccion;
+        switch (usuario.getRol().toLowerCase()) {
+            case "juez":
+                redireccion = "http://localhost:3000/dashboards/juez";
+                break;
+            case "participante":
+                redireccion = "http://localhost:3000/dashboards/participante";
+                break;
+            default:
+                redireccion = "http://localhost:3000/login"; // Por si algún rol no previsto
+                break;
+        }
+
+        response.sendRedirect(redireccion);
     }
+
 
     // CONTRASEÑA ADMIN
     @PutMapping("/actualizarContraseña/{correo}")

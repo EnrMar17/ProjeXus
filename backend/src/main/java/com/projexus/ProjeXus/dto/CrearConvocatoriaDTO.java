@@ -18,6 +18,7 @@ public class CrearConvocatoriaDTO {
     private Integer anioEdicion;
     private String emisor;
     private Integer maximoIntegrantes;
+    private Integer maximoJueces;
     private String aclaracionesModalidad;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
@@ -224,4 +225,12 @@ public class CrearConvocatoriaDTO {
     public void setAclaracionesModalidad(String aclaracionesModalidad) {
         this.aclaracionesModalidad = aclaracionesModalidad;
     }
+    public Integer getMaximoJueces() {
+    return maximoJueces;
+    }
+
+    public void setMaximoJueces(Integer maximoJueces) {
+        this.maximoJueces = maximoJueces;
+    }
+
 }

@@ -48,6 +48,7 @@ interface Convocatoria {
     archivo?: File;
     aclaracionesModalidad?: string;
     maximoIntegrantes?: number;
+    maximoJueces?: number;
 }
 
 export default function ConcocatoriasPage() {
@@ -423,12 +424,13 @@ export default function ConcocatoriasPage() {
                         ) : (
                             <>
                                 {/* Encabezado tipo grid */}
-                                <div className="grid grid-cols-6 bg-[#E5F2FA] text-[#0A2E5C] font-semibold py-2 px-4 rounded">
+                                <div className="grid grid-cols-7 bg-[#E5F2FA] text-[#0A2E5C] font-semibold py-2 px-4 rounded">
                                     <span>Nombre</span>
                                     <span>ID</span>
                                     <span>Emisor</span>
                                     <span>Fechas</span>
                                     <span>Inscritos</span>
+                                    <span>Máx. jueces</span>
                                     <span>Acciones</span>
                                 </div>
 
@@ -436,7 +438,7 @@ export default function ConcocatoriasPage() {
                                 {convocatoriasFiltradas.map((convocatoria) => (
                                     <div
                                         key={convocatoria.id}
-                                        className="grid grid-cols-6 bg-white px-4 py-3 rounded shadow-sm hover:bg-[#f1f9ff] cursor-pointer"
+                                        className="grid grid-cols-7 bg-white px-4 py-3 rounded shadow-sm hover:bg-[#f1f9ff] cursor-pointer"
                                         onClick={async () => {
                                             setSelectedConvocatoria(convocatoria);
                                             setMostrarUsuarios(false);
@@ -464,6 +466,7 @@ export default function ConcocatoriasPage() {
                                             {convocatoria.fechaPublicacion} – {convocatoria.fechaCierreOficial}
                                         </span>
                                         <span>{inscritosPorConvocatoria[convocatoria.id] ?? "Cargando..."}</span>
+                                        <span>{convocatoria.maximoJueces ?? "-"}</span>
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={(e) => {
@@ -616,7 +619,11 @@ export default function ConcocatoriasPage() {
                                             {selectedConvocatoria.maximoIntegrantes}
                                         </div>
                                     )}
-
+                                {selectedConvocatoria.maximoJueces !== undefined && (
+                                <div>
+                                    <strong>Máximo de jueces:</strong> {selectedConvocatoria.maximoJueces}
+                                </div>
+                                )}
                                 {selectedConvocatoria.modalidad === "equipos" &&
                                     selectedConvocatoria.aclaracionesModalidad && (
                                         <div className="col-span-2">
@@ -840,7 +847,24 @@ export default function ConcocatoriasPage() {
                                         }
                                         disabled={modalidadSeleccionada !== "equipos"}
                                     />
-
+                                    <input
+                                    type="number"
+                                    min={3}
+                                    max={5}
+                                    placeholder="Máximo de jueces (3-5)"
+                                    className="w-full border px-3 py-2 rounded col-span-2"
+                                    value={nuevaConvocatoria.maximoJueces || ""}
+                                    onChange={(e) => {
+                                        const valor = parseInt(e.target.value);
+                                        if (valor >= 3 && valor <= 5) {
+                                        setMensajeError(""); // limpia el error si está dentro del rango
+                                        setNuevaConvocatoria({ ...nuevaConvocatoria, maximoJueces: valor });
+                                        } else {
+                                        setMensajeError("❌ El máximo de jueces debe ser entre 3 y 5.");
+                                        setNuevaConvocatoria({ ...nuevaConvocatoria, maximoJueces: undefined });
+                                        }
+                                    }}
+                                    />
                                     <textarea
                                         placeholder="Aclaraciones sobre la modalidad"
                                         className="w-full border px-3 py-2 rounded col-span-2"
@@ -1036,7 +1060,14 @@ export default function ConcocatoriasPage() {
                                                 setMensajeError("❌ Las fechas son obligatorias");
                                                 return;
                                             }
-
+                                            if (
+                                            nuevaConvocatoria.maximoJueces === undefined ||
+                                            nuevaConvocatoria.maximoJueces < 3 ||
+                                            nuevaConvocatoria.maximoJueces > 5
+                                            ) {
+                                            setMensajeError("❌ El número de jueces debe estar entre 3 y 5.");
+                                            return;
+                                            }
                                             if (!validarFechas()) return;
 
                                             try {
@@ -1044,6 +1075,7 @@ export default function ConcocatoriasPage() {
 
                                                 const bodyToSend = {
                                                     ...nuevaConvocatoria,
+                                                    maximoJueces: nuevaConvocatoria.maximoJueces,
                                                     fechaPublicacion: fechaPublicacion?.toISOString().split("T")[0],
                                                     fechaAperturaRegistro: fechaAperturaRegistro
                                                         ?.toISOString()

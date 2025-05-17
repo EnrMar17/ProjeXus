@@ -19,7 +19,7 @@ export default function VerificacionPage() {
     }
 
     // Aquí podrías hacer validación o carga al backend
-       router.push("/registro/verificacioncorreo");
+       router.push("/registro/confirmacion");
   };
 
   return (

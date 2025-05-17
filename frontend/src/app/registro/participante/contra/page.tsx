@@ -64,7 +64,7 @@ export default function RegistroContraseña() {
       ciudad,
       codigoPostal,
       institucionId,
-      imagenUrl: null,
+      imagenUrl: imagenUrl || null,
     };
 
     try {

@@ -35,6 +35,17 @@ public class Convocatoria {
     private boolean permiteEquipos;
 
     private String archivoPdfUrl;
+    @Column(name = "maximo_jueces")
+    private Integer maximoJueces;
+
+    // Getter y Setter
+    public Integer getMaximoJueces() {
+        return maximoJueces;
+    }
+    public void setMaximoJueces(Integer maximoJueces) {
+        this.maximoJueces = maximoJueces;
+    }
+
 
     // Getters
     public Long getId() {
