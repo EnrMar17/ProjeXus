@@ -19,17 +19,22 @@ import {
 } from "lucide-react";
 
 interface Investigador {
-    usuario_id: number;
-    tipo_identificacion: string;
-    clave_identificacion: string;
-    afiliaciones: string;
-    institucion_adscripcion: string;
-    nivel_academico: string;
-    grado_academico: string;
-    especialidad: string;
-    estatus_validacion: boolean;
-    fecha_validacion: string;
+  usuarioId: number;
+  nombres: string;
+  correo: string;
+  tipoIdentificacion: string;
+  claveIdentificacion: string;
+  afiliaciones: string;
+  institucionAdscripcion: string;
+  nivelAcademico: string;
+  gradoAcademico: string;
+  especialidad: string;
+  proyectosDestacados: string;
+  documentosRequeridos: string;
+  estatusValidacion: boolean;
+  fechaValidacion: string;
 }
+
 
 export default function JuecesPage() {
     const router = useRouter();
@@ -54,7 +59,7 @@ export default function JuecesPage() {
 
     const fetchJueces = async () => {
         try {
-            const res = await fetch("http://localhost:8080/api/investigadores");
+            const res = await fetch("http://localhost:8080/api/investigador");
             const data = await res.json();
             setJueces(data);
         } catch (err) {
@@ -110,16 +115,15 @@ export default function JuecesPage() {
         router.push(path);
     };
 
-    const usuariosFiltrados = usuarios
-        .filter((user) => {
+        const juecesFiltrados = jueces
+        .filter((juez) => {
             const matchBusqueda =
-                user.nombres.toLowerCase().includes(search.toLowerCase()) ||
-                user.correo.toLowerCase().includes(search.toLowerCase());
-            const matchEdadMin = filtros.edadMin ? user.edad >= parseInt(filtros.edadMin) : true;
-            const matchEdadMax = filtros.edadMax ? user.edad <= parseInt(filtros.edadMax) : true;
-            return matchBusqueda && matchEdadMin && matchEdadMax;
+            juez.nombres.toLowerCase().includes(search.toLowerCase()) ||
+            juez.correo.toLowerCase().includes(search.toLowerCase());
+            return matchBusqueda;
         })
         .sort((a, b) => (ordenAsc ? a.nombres.localeCompare(b.nombres) : b.nombres.localeCompare(a.nombres)));
+
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -379,6 +383,7 @@ export default function JuecesPage() {
                             <table className="w-full text-sm border-separate border-spacing-y-2">
                                 <thead>
                                     <tr className="bg-[#E5F2FA] text-[#0A2E5C] font-semibold">
+                                        <th className="px-4 py-2 text-left">Nombre</th>
                                         <th className="px-4 py-2 text-left">Institución</th>
                                         <th className="px-4 py-2 text-left">Especialidad</th>
                                         <th className="px-4 py-2 text-left">Nivel Académico</th>
@@ -386,20 +391,22 @@ export default function JuecesPage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {jueces.map((juez) => (
+                                    {juecesFiltrados.map((juez) => (
                                         <tr
-                                            key={juez.usuario_id}
+                                            key={juez.usuarioId}
                                             onClick={() => setSelectedJudge(juez)}
-                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${selectedJudge?.usuario_id === juez.usuario_id ? "ring-2 ring-[#4FA2D4]" : ""
-                                                }`}
-                                        >
-                                            <td className="px-4 py-3">{juez.institucion_adscripcion}</td>
+                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${
+                                                selectedJudge?.usuarioId === juez.usuarioId ? "ring-2 ring-[#4FA2D4]" : ""
+                                            }`}
+                                            >
+                                            <td className="px-4 py-3">{juez.nombres}</td>
+                                            <td className="px-4 py-3">{juez.institucionAdscripcion}</td>
                                             <td className="px-4 py-3">{juez.especialidad}</td>
-                                            <td className="px-4 py-3">{juez.nivel_academico}</td>
+                                            <td className="px-4 py-3">{juez.nivelAcademico}</td>
                                             <td className="px-4 py-3">
-                                                {juez.estatus_validacion ? "✅ Sí" : "❌ No"}
+                                                {juez.estatusValidacion ? "✅ Sí" : "❌ No"}
                                             </td>
-                                        </tr>
+                                            </tr>
                                     ))}
                                 </tbody>
                             </table>
@@ -415,12 +422,14 @@ export default function JuecesPage() {
                                         <UserCircle size={40} className="text-gray-500" />
                                     </div>
                                 </div>
-                                <p><strong>Tipo ID:</strong> {selectedJudge.tipo_identificacion}</p>
-                                <p><strong>Clave ID:</strong> {selectedJudge.clave_identificacion}</p>
+                                <p><strong>Nombre:</strong> {selectedJudge.nombres}</p>
+                                <p><strong>Correo:</strong> {selectedJudge.correo}</p>
+                                <p><strong>Tipo ID:</strong> {selectedJudge.tipoIdentificacion}</p>
+                                <p><strong>Clave ID:</strong> {selectedJudge.claveIdentificacion}</p>
                                 <p><strong>Afiliaciones:</strong> {selectedJudge.afiliaciones}</p>
-                                <p><strong>Grado Académico:</strong> {selectedJudge.grado_academico}</p>
-                                <p><strong>Validado:</strong> {selectedJudge.estatus_validacion ? "Sí" : "No"}</p>
-                                <p><strong>Fecha Validación:</strong> {selectedJudge.fecha_validacion}</p>
+                                <p><strong>Grado Académico:</strong> {selectedJudge.gradoAcademico}</p>
+                                <p><strong>Validado:</strong> {selectedJudge.estatusValidacion ? "Sí" : "No"}</p>
+                                <p><strong>Fecha Validación:</strong> {selectedJudge.fechaValidacion || "No definida"}</p>
                             </>
                         ) : (
                             <p className="text-gray-500 text-center">Selecciona un juez para ver detalles</p>

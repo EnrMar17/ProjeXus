@@ -28,8 +28,9 @@ public class Investigador {
     private LocalDate fechaValidacion;
 
     // Getters y Setters
+
     public Long getId() {
-    return id;
+        return id;
     }
 
     public void setId(Long id) {
@@ -131,5 +132,4 @@ public class Investigador {
     public void setFechaValidacion(LocalDate fechaValidacion) {
         this.fechaValidacion = fechaValidacion;
     }
-
 }

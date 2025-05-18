@@ -3,9 +3,12 @@ package com.projexus.ProjeXus.service;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import lombok.RequiredArgsConstructor;
+
 import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
+import com.projexus.ProjeXus.repository.RubricaRepository;
 import com.projexus.ProjeXus.dto.CrearConvocatoriaDTO;
 import com.projexus.ProjeXus.model.Convocatoria;
+import com.projexus.ProjeXus.model.Rubrica;
 
 import java.io.IOException;
 import java.util.List;
@@ -16,6 +19,7 @@ public class ConvocatoriaService {
 
     private final ConvocatoriaRepository convocatoriaRepository;
     private final SupabaseStorageService storageService;
+    private final RubricaRepository rubricaRepository;
 
     public void crearConvocatoria(CrearConvocatoriaDTO dto, MultipartFile archivo) throws IOException {
         if (dto.getFechaCierreOficial().isBefore(dto.getFechaPublicacion())) {
@@ -54,10 +58,14 @@ public class ConvocatoriaService {
         convocatoria.setMaximoIntegrantes(dto.getMaximoIntegrantes());
         convocatoria.setMaximoJueces(dto.getMaximoJueces());
         convocatoria.setAclaracionesModalidad(dto.getAclaracionesModalidad());
-
         convocatoria.setArchivoPdfUrl(urlPdf);
         convocatoria.setPermiteEquipos("equipos".equalsIgnoreCase(dto.getModalidad()));
 
+        if (dto.getRubricaId() != null) {
+            Rubrica rubrica = rubricaRepository.findById(dto.getRubricaId())
+                .orElseThrow(() -> new RuntimeException("Rúbrica no encontrada"));
+            convocatoria.setRubrica(rubrica);
+        }
 
         convocatoriaRepository.save(convocatoria);
     }
@@ -84,6 +92,13 @@ public class ConvocatoriaService {
         Convocatoria convocatoria = convocatoriaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Convocatoria no encontrada"));
 
+        // ✅ Actualizar la rúbrica si se proporciona
+        if (dto.getRubricaId() != null) {
+            Rubrica rubrica = rubricaRepository.findById(dto.getRubricaId())
+                    .orElseThrow(() -> new RuntimeException("Rúbrica no encontrada"));
+            convocatoria.setRubrica(rubrica);
+        }
+
         // Si se sube un nuevo archivo PDF, actualízalo
         if (archivo != null && !archivo.isEmpty()) {
             try {
@@ -95,7 +110,6 @@ public class ConvocatoriaService {
             }
         }
 
-        // Actualizar todos los campos
         convocatoria.setNombre(dto.getNombre());
         convocatoria.setDescripcion(dto.getDescripcion());
         convocatoria.setModalidad(dto.getModalidad());
@@ -107,7 +121,6 @@ public class ConvocatoriaService {
         convocatoria.setTelefonoContacto(dto.getTelefonoContacto());
         convocatoria.setAnioEdicion(dto.getAnioEdicion());
         convocatoria.setEmisor(dto.getEmisor());
-
         convocatoria.setFechaPublicacion(dto.getFechaPublicacion());
         convocatoria.setFechaAperturaRegistro(dto.getFechaAperturaRegistro());
         convocatoria.setFechaCierreRegistro(dto.getFechaCierreRegistro());
@@ -120,10 +133,8 @@ public class ConvocatoriaService {
         convocatoria.setMaximoIntegrantes(dto.getMaximoIntegrantes());
         convocatoria.setMaximoJueces(dto.getMaximoJueces());
         convocatoria.setAclaracionesModalidad(dto.getAclaracionesModalidad());
-
         convocatoria.setPermiteEquipos("equipos".equalsIgnoreCase(dto.getModalidad()));
 
         convocatoriaRepository.save(convocatoria);
     }
-
 }

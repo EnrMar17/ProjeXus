@@ -38,6 +38,11 @@ public class Convocatoria {
     @Column(name = "maximo_jueces")
     private Integer maximoJueces;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "rubrica_id")
+    private Rubrica rubrica;
+
+
     // Getter y Setter
     public Integer getMaximoJueces() {
         return maximoJueces;
@@ -47,6 +52,7 @@ public class Convocatoria {
     }
 
 
+    
     // Getters
     public Long getId() {
         return id;
@@ -248,4 +254,12 @@ public class Convocatoria {
     public void setPermiteEquipos(boolean permiteEquipos) {
         this.permiteEquipos = permiteEquipos;
     }
+    public Rubrica getRubrica() {
+        return rubrica;
+    }
+
+    public void setRubrica(Rubrica rubrica) {
+        this.rubrica = rubrica;
+    }
+
 }

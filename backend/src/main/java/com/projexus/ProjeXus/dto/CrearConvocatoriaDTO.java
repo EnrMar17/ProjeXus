@@ -20,6 +20,8 @@ public class CrearConvocatoriaDTO {
     private Integer maximoIntegrantes;
     private Integer maximoJueces;
     private String aclaracionesModalidad;
+    private Long rubricaId;
+
 
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate fechaPublicacion;
@@ -49,6 +51,13 @@ public class CrearConvocatoriaDTO {
     private LocalDate fechaCierreOficial;
 
     // Getters y Setters
+    public Long getRubricaId() {
+    return rubricaId;
+    }
+
+    public void setRubricaId(Long rubricaId) {
+        this.rubricaId = rubricaId;
+    }
 
     public String getNombre() {
         return nombre;
