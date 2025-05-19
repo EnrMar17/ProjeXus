@@ -19,7 +19,6 @@ public class Proyecto {
     private String institucion;
     private String fechaRegistro;
     private String estado;
-    private String fase;
     private String correo;
     private String area_conocimiento;
     private String metodologia;
@@ -27,5 +26,8 @@ public class Proyecto {
     @ManyToOne
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
+    @ManyToOne
+    @JoinColumn(name = "fase_id")
+    private Fase fase;
 
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import {useRouter} from "next/navigation";
-import {useRef} from "react";
-import {useState, useEffect} from "react";
-import {jwtDecode} from "jwt-decode";
+import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { useState, useEffect } from "react";
+import { jwtDecode } from "jwt-decode";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
@@ -26,20 +26,18 @@ import {
 } from "lucide-react";
 
 interface Criterio {
-  nombre: string;
-  descripcion: string;
-  puntajeMaximo: number;
+    nombre: string;
+    descripcion: string;
+    puntajeMaximo: number;
 }
 
 interface Rubrica {
-  id: number;
-  nombre: string;
-  descripcion: string;
-  puntajeMaximo: number;
-  criterios: Criterio[];
+    id: number;
+    nombre: string;
+    descripcion: string;
+    puntajeMaximo: number;
+    criterios: Criterio[];
 }
-
-
 
 interface Convocatoria {
     id: number;
@@ -66,9 +64,12 @@ interface Convocatoria {
     maximoIntegrantes?: number;
     maximoJueces?: number;
     rubrica?: {
-    id: number;    
-    nombre: string;}; 
+        id: number;
+        nombre: string;
+    };
     rubricaId?: number;
+    faseNombre?: string;
+    faseTipoId?: number;
 }
 
 export default function ConcocatoriasPage() {
@@ -118,7 +119,7 @@ export default function ConcocatoriasPage() {
     const [fechaCierreOficial, setFechaCierreOficial] = useState<Date | null>(null);
     const [archivoPDF, setArchivoPDF] = useState<File | null>(null);
     const [vistaPreviaPDF, setVistaPreviaPDF] = useState<string | null>(null);
-    const [inscritosPorConvocatoria, setInscritosPorConvocatoria] = useState<{[key: number]: number}>({});
+    const [inscritosPorConvocatoria, setInscritosPorConvocatoria] = useState<{ [key: number]: number }>({});
     const [usuariosInscritos, setUsuariosInscritos] = useState<any[]>([]);
     const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
     const [modalidadSeleccionada, setModalidadSeleccionada] = useState<string>("");
@@ -127,97 +128,128 @@ export default function ConcocatoriasPage() {
     const [indiceRubricaActual, setIndiceRubricaActual] = useState(0);
     const [rubricas, setRubricas] = useState<any[]>([]);
     const rubrica = rubricas[indiceRubricaActual];
+    const [faseSeleccionada, setFaseSeleccionada] = useState<number | null>(null);
+    const [fasesDisponibles, setFasesDisponibles] = useState<Fase[]>([]);
+    const [selectedFaseNombre, setSelectedFaseNombre] = useState<string | null>(null);
 
+    type Fase = {
+        id: number;
+        nombre: string;
+    };
+
+    const handleSeleccionarConvocatoria = async (conv: Convocatoria) => {
+        setSelectedConvocatoria(conv);
+        
+        const fase = fasesDisponibles.find((f) => f.id === conv.faseTipoId);
+        setSelectedFaseNombre(fase?.nombre || "Sin fase registrada");
+    };
+    useEffect(() => {
+        const cargarFases = async () => {
+            try {
+                const res = await fetch("http://localhost:8080/api/fase-tipos");
+                const data = await res.json();
+
+                if (Array.isArray(data)) {
+                    setFasesDisponibles(data);
+                } else {
+                    console.error("La respuesta no es un arreglo:", data);
+                    setFasesDisponibles([]);
+                }
+            } catch (e) {
+                console.error("Error al cargar fases disponibles", e);
+            }
+        };
+
+        cargarFases();
+    }, []);
 
     const [nuevaRubrica, setNuevaRubrica] = useState<{
-    nombre: string;
-    descripcion: string;
-    puntajeMaximo: number;
-    criterios: Criterio[];
+        nombre: string;
+        descripcion: string;
+        puntajeMaximo: number;
+        criterios: Criterio[];
     }>({
-    nombre: "",
-    descripcion: "",
-    puntajeMaximo: 0,
-    criterios: [{ nombre: "", descripcion: "", puntajeMaximo: 0 }],
+        nombre: "",
+        descripcion: "",
+        puntajeMaximo: 0,
+        criterios: [{ nombre: "", descripcion: "", puntajeMaximo: 0 }],
     });
 
 
     const cargarRubricas = async () => {
-    try {
-        const res = await fetch("http://localhost:8080/api/rubricas");
-        const data = await res.json();
-        setRubricas(data);
-    } catch (e) {
-        console.error("Error al cargar rubricas", e);
-    }
-};
+        try {
+            const res = await fetch("http://localhost:8080/api/rubricas");
+            const data = await res.json();
+            setRubricas(data);
+        } catch (e) {
+            console.error("Error al cargar rubricas", e);
+        }
+    };
     const criteriosTransformados = nuevaRubrica.criterios.map(c => ({
         nombre: c.nombre, // aquí haces el cambio clave
         descripcion: c.descripcion,
         puntajeMaximo: c.puntajeMaximo,
     }));
 
-const guardarRubrica = async () => {
-  try {
-    if (!nuevaRubrica.nombre || nuevaRubrica.criterios.length === 0) {
-      alert("❌ La rúbrica debe tener nombre y al menos un criterio.");
-      return;
-    }
+    const guardarRubrica = async () => {
+        try {
+            if (!nuevaRubrica.nombre || nuevaRubrica.criterios.length === 0) {
+                alert("❌ La rúbrica debe tener nombre y al menos un criterio.");
+                return;
+            }
 
-    const suma = nuevaRubrica.criterios.reduce((acc, c) => acc + c.puntajeMaximo, 0);
-    if (suma !== nuevaRubrica.puntajeMaximo) {
-      alert("❌ La suma de los puntos de los criterios debe ser igual al puntaje máximo.");
-      return;
-    }
+            const suma = nuevaRubrica.criterios.reduce((acc, c) => acc + c.puntajeMaximo, 0);
+            if (suma !== nuevaRubrica.puntajeMaximo) {
+                alert("❌ La suma de los puntos de los criterios debe ser igual al puntaje máximo.");
+                return;
+            }
 
-    const body = {
-      nombre: nuevaRubrica.nombre,
-      descripcion: nuevaRubrica.descripcion,
-      puntajeMaximo: nuevaRubrica.puntajeMaximo,
-      criterios: nuevaRubrica.criterios,
+            const body = {
+                nombre: nuevaRubrica.nombre,
+                descripcion: nuevaRubrica.descripcion,
+                puntajeMaximo: nuevaRubrica.puntajeMaximo,
+                criterios: nuevaRubrica.criterios,
+            };
+
+            const url = rubricaAEditar
+                ? `http://localhost:8080/api/rubricas/${rubricaAEditar.id}`
+                : "http://localhost:8080/api/rubricas";
+
+            const method = rubricaAEditar ? "PUT" : "POST";
+
+            const res = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text);
+            }
+
+            alert(rubricaAEditar ? "✅ Rúbrica actualizada" : "✅ Rúbrica creada");
+            setMostrarModalRubrica(false);
+            setRubricaAEditar(null);
+            setNuevaRubrica({
+                nombre: "",
+                descripcion: "",
+                puntajeMaximo: 0,
+                criterios: [{ nombre: "", descripcion: "", puntajeMaximo: 0 }],
+            });
+            cargarRubricas();
+        } catch (err) {
+            alert("❌ Error al guardar la rúbrica: " + err.message);
+        }
     };
-
-    const url = rubricaAEditar
-      ? `http://localhost:8080/api/rubricas/${rubricaAEditar.id}`
-      : "http://localhost:8080/api/rubricas";
-
-    const method = rubricaAEditar ? "PUT" : "POST";
-
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(text);
-    }
-
-    alert(rubricaAEditar ? "✅ Rúbrica actualizada" : "✅ Rúbrica creada");
-    setMostrarModalRubrica(false);
-    setRubricaAEditar(null);
-    setNuevaRubrica({
-      nombre: "",
-      descripcion: "",
-      puntajeMaximo: 0,
-      criterios: [{ nombre: "", descripcion: "", puntajeMaximo: 0 }],
-    });
-    cargarRubricas();
-  } catch (err) {
-    alert("❌ Error al guardar la rúbrica: " + err.message);
-  }
-};
-
-
 
     const handleCriterioChange = (index: number, campo: keyof Criterio, valor: string | number) => {
-    const nuevosCriterios = [...nuevaRubrica.criterios];
-    nuevosCriterios[index] = {
-        ...nuevosCriterios[index],
-        [campo]: valor,
-    };
-    setNuevaRubrica({ ...nuevaRubrica, criterios: nuevosCriterios });
+        const nuevosCriterios = [...nuevaRubrica.criterios];
+        nuevosCriterios[index] = {
+            ...nuevosCriterios[index],
+            [campo]: valor,
+        };
+        setNuevaRubrica({ ...nuevaRubrica, criterios: nuevosCriterios });
     };
 
 
@@ -258,7 +290,7 @@ const guardarRubrica = async () => {
             }));
             setConvocatorias(dataConEstado);
 
-            const conteos: {[key: number]: number} = {};
+            const conteos: { [key: number]: number } = {};
 
             await Promise.all(
                 dataConEstado.map(async (conv) => {
@@ -282,16 +314,16 @@ const guardarRubrica = async () => {
     useEffect(() => {
         const cargarRubricas = async () => {
             try {
-            const res = await fetch("http://localhost:8080/api/rubricas");
-            const data = await res.json();
-            setRubricas(data);
+                const res = await fetch("http://localhost:8080/api/rubricas");
+                const data = await res.json();
+                setRubricas(data);
             } catch (e) {
-            console.error("Error al cargar rubricas", e);
+                console.error("Error al cargar rubricas", e);
             }
         };
 
         if (mostrarRubricas) cargarRubricas();
-        }, [mostrarRubricas]);
+    }, [mostrarRubricas]);
 
     useEffect(() => {
         const cargarRubricas = async () => {
@@ -343,12 +375,12 @@ const guardarRubrica = async () => {
                 ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
                 : true;
 
-        const matchEstado = filtros.estado ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase()) : true;
+            const matchEstado = filtros.estado ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase()) : true;
 
-        const matchAnio = filtros.anioEdicion ? conv.anioEdicion === parseInt(filtros.anioEdicion) : true;
-        return matchBusqueda && matchModalidad && matchEstado && matchAnio;
-    })
-    .sort((a, b) => (ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre)));
+            const matchAnio = filtros.anioEdicion ? conv.anioEdicion === parseInt(filtros.anioEdicion) : true;
+            return matchBusqueda && matchModalidad && matchEstado && matchAnio;
+        })
+        .sort((a, b) => (ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre)));
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -361,71 +393,63 @@ const guardarRubrica = async () => {
                 <nav className="flex flex-col space-y-2">
                     <button
                         onClick={() => handleNavigate("Inicio", "/dashboards/administrador")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Home size={18} /> Inicio
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Users2 size={18} /> Jueces
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <FileText size={18} /> Proyectos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Users2 size={18} /> Equipos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Settings size={18} /> Convocatorias
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <BarChart2 size={18} /> Estadísticas
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <UserCircle size={18} /> Usuarios
                     </button>
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/instituciones")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <UserCircle size={18} /> Instituciones
                     </button>
@@ -539,7 +563,7 @@ const guardarRubrica = async () => {
                 <div className="mb-6">
                     <button
                         className="w-32 bg-blue-400 hover:bg-blue-500 text-white px-6 py-2 rounded"
-                        onClick={() => {
+                        onClick={async() => {
                             setNuevaConvocatoria({});
                             setMensajeError("");
                             setModoEdicion(false);
@@ -555,6 +579,13 @@ const guardarRubrica = async () => {
                             setFechaCierreOficial(null);
                             setVistaPreviaPDF(null);
                             setArchivoPDF(null);
+                            try {
+                                const res = await fetch("http://localhost:8080/api/fase-tipos");
+                                const data = await res.json();
+                                setFasesDisponibles(data);
+                            } catch (e) {
+                                console.error("Error al cargar fases", e);
+                            }
                         }}
                     >
                         Agregar
@@ -562,102 +593,101 @@ const guardarRubrica = async () => {
                     <button
                         className="ml-4 px-4 py-2 bg-[#4FA2D4] text-white rounded hover:bg-[#3b90c3]"
                         onClick={() => setMostrarRubricas((prev) => !prev)}
-                        >
+                    >
                         {mostrarRubricas ? "Ocultar Rúbricas" : "Ver Rúbricas"}
                     </button>
                 </div>
 
-{mostrarRubricas && rubricas.length > 0 && (
-  <>
-    <div className="flex justify-center items-center gap-4 my-6">
-      <button
-        className="text-2xl bg-gray-200 rounded-full px-3 py-1 hover:bg-gray-300"
-        onClick={() =>
-          setIndiceRubricaActual((prev) => (prev > 0 ? prev - 1 : rubricas.length - 1))
-        }
-      >
-        ⬅
-      </button>
+                {mostrarRubricas && rubricas.length > 0 && (
+                    <>
+                        <div className="flex justify-center items-center gap-4 my-6">
+                            <button
+                                className="text-2xl bg-gray-200 rounded-full px-3 py-1 hover:bg-gray-300"
+                                onClick={() =>
+                                    setIndiceRubricaActual((prev) => (prev > 0 ? prev - 1 : rubricas.length - 1))
+                                }
+                            >
+                                ⬅
+                            </button>
 
-      {(() => {
-        const rubrica = rubricas[indiceRubricaActual];
-        return (
-          <div key={rubrica.id} className="border rounded shadow p-4 bg-white w-full max-w-md">
-            <h3 className="text-lg font-semibold text-[#0A2E5C]">{rubrica.nombre}</h3>
-            <p className="text-sm text-gray-700 mt-1">{rubrica.descripcion}</p>
-            <p className="text-sm font-medium text-blue-600 mt-2">
-              ⭐ Puntaje Máximo: {rubrica.puntajeMaximo}
-            </p>
+                            {(() => {
+                                const rubrica = rubricas[indiceRubricaActual];
+                                return (
+                                    <div key={rubrica.id} className="border rounded shadow p-4 bg-white w-full max-w-md">
+                                        <h3 className="text-lg font-semibold text-[#0A2E5C]">{rubrica.nombre}</h3>
+                                        <p className="text-sm text-gray-700 mt-1">{rubrica.descripcion}</p>
+                                        <p className="text-sm font-medium text-blue-600 mt-2">
+                                            ⭐ Puntaje Máximo: {rubrica.puntajeMaximo}
+                                        </p>
 
-            <div className="mt-4">
-              <h4 className="text-sm font-semibold text-[#0A2E5C] mb-2">Criterios:</h4>
-              <ul className="list-disc list-inside text-sm text-gray-800 space-y-1">
-                {rubrica.criterios.map((c: any, i: number) => (
-                  <li key={i}>
-                    <strong>{c.nombre}</strong>: {c.descripcion} ({c.puntajeMaximo} pts)
-                  </li>
-                ))}
-              </ul>
-            </div>
+                                        <div className="mt-4">
+                                            <h4 className="text-sm font-semibold text-[#0A2E5C] mb-2">Criterios:</h4>
+                                            <ul className="list-disc list-inside text-sm text-gray-800 space-y-1">
+                                                {rubrica.criterios.map((c: any, i: number) => (
+                                                    <li key={i}>
+                                                        <strong>{c.nombre}</strong>: {c.descripcion} ({c.puntajeMaximo} pts)
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
 
-            <div className="mt-4 flex gap-2">
-              <button
-                onClick={() => {
-                  if (rubrica.nombre.toLowerCase() === "default") return;
-                  setRubricaAEditar(rubrica);
-                  setNuevaRubrica({
-                    nombre: rubrica.nombre,
-                    descripcion: rubrica.descripcion,
-                    puntajeMaximo: rubrica.puntajeMaximo,
-                    criterios: rubrica.criterios.map((c: any) => ({
-                      nombre: c.nombre,
-                      descripcion: c.descripcion,
-                      puntajeMaximo: c.puntajeMaximo,
-                    })),
-                  });
-                  setMostrarModalRubrica(true);
-                }}
-                disabled={rubrica.nombre.toLowerCase() === "default"}
-                className={`flex-1 px-4 py-2 rounded text-sm font-medium ${
-                  rubrica.nombre.toLowerCase() === "default"
-                    ? "bg-gray-300 text-gray-600 cursor-not-allowed"
-                    : "bg-yellow-400 hover:bg-yellow-500 text-white"
-                }`}
-              >
-                ✏️ Editar
-              </button>
+                                        <div className="mt-4 flex gap-2">
+                                            <button
+                                                onClick={() => {
+                                                    if (rubrica.nombre.toLowerCase() === "default") return;
+                                                    setRubricaAEditar(rubrica);
+                                                    setNuevaRubrica({
+                                                        nombre: rubrica.nombre,
+                                                        descripcion: rubrica.descripcion,
+                                                        puntajeMaximo: rubrica.puntajeMaximo,
+                                                        criterios: rubrica.criterios.map((c: any) => ({
+                                                            nombre: c.nombre,
+                                                            descripcion: c.descripcion,
+                                                            puntajeMaximo: c.puntajeMaximo,
+                                                        })),
+                                                    });
+                                                    setMostrarModalRubrica(true);
+                                                }}
+                                                disabled={rubrica.nombre.toLowerCase() === "default"}
+                                                className={`flex-1 px-4 py-2 rounded text-sm font-medium ${rubrica.nombre.toLowerCase() === "default"
+                                                        ? "bg-gray-300 text-gray-600 cursor-not-allowed"
+                                                        : "bg-yellow-400 hover:bg-yellow-500 text-white"
+                                                    }`}
+                                            >
+                                                ✏️ Editar
+                                            </button>
 
-              <button
-                onClick={() => {
-                  setRubricaAEditar(null);
-                  setNuevaRubrica({
-                    nombre: "",
-                    descripcion: "",
-                    puntajeMaximo: 0,
-                    criterios: [{ nombre: "", descripcion: "", puntajeMaximo: 0 }],
-                  });
-                  setMostrarModalRubrica(true);
-                }}
-                className="flex-1 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded text-sm"
-              >
-                ➕ Crear
-              </button>
-            </div>
-          </div>
-        );
-      })()}
+                                            <button
+                                                onClick={() => {
+                                                    setRubricaAEditar(null);
+                                                    setNuevaRubrica({
+                                                        nombre: "",
+                                                        descripcion: "",
+                                                        puntajeMaximo: 0,
+                                                        criterios: [{ nombre: "", descripcion: "", puntajeMaximo: 0 }],
+                                                    });
+                                                    setMostrarModalRubrica(true);
+                                                }}
+                                                className="flex-1 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded text-sm"
+                                            >
+                                                ➕ Crear
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
 
-      <button
-        className="text-2xl bg-gray-200 rounded-full px-3 py-1 hover:bg-gray-300"
-        onClick={() =>
-          setIndiceRubricaActual((prev) => (prev < rubricas.length - 1 ? prev + 1 : 0))
-        }
-      >
-        ➡
-      </button>
-    </div>
-  </>
-)}
+                            <button
+                                className="text-2xl bg-gray-200 rounded-full px-3 py-1 hover:bg-gray-300"
+                                onClick={() =>
+                                    setIndiceRubricaActual((prev) => (prev < rubricas.length - 1 ? prev + 1 : 0))
+                                }
+                            >
+                                ➡
+                            </button>
+                        </div>
+                    </>
+                )}
 
 
                 {/* Tabla + Perfil */}
@@ -687,8 +717,9 @@ const guardarRubrica = async () => {
                                         className="grid grid-cols-8 bg-white px-4 py-3 rounded shadow-sm hover:bg-[#f1f9ff] cursor-pointer"
                                         onClick={async () => {
                                             setSelectedConvocatoria(convocatoria);
-                                            console.log("Convocatoria seleccionada:", convocatoria); 
+                                            console.log("Convocatoria seleccionada:", convocatoria);
                                             setMostrarUsuarios(false);
+                                            handleSeleccionarConvocatoria(convocatoria);
                                             try {
                                                 const res = await fetch(
                                                     `http://localhost:8080/api/convocatorias/${convocatoria.id}/inscritos`,
@@ -720,6 +751,7 @@ const guardarRubrica = async () => {
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     setModoEdicion(true);
+                                                    setFaseSeleccionada(convocatoria.faseTipoId || null);
                                                     setNuevaConvocatoria({
                                                         ...convocatoria,
                                                         archivoPdfUrl: convocatoria.archivoPdfUrl,
@@ -804,122 +836,122 @@ const guardarRubrica = async () => {
                     {mostrarModalRubrica && (
                         <div className="fixed inset-0 bg-black bg-opacity-40 backdrop-blur-sm flex justify-center items-center z-50">
                             <div className="bg-white p-6 rounded-md shadow-lg w-full max-w-xl">
-                            <h2 className="text-xl font-semibold mb-4">{rubricaAEditar ? "Editar Rúbrica" : "Crear Nueva Rúbrica"}</h2>
-                            
-                            <input
-                                type="text"
-                                placeholder="Nombre"
-                                className="w-full border px-3 py-2 rounded mb-3"
-                                value={nuevaRubrica.nombre}
-                                onChange={(e) => setNuevaRubrica({ ...nuevaRubrica, nombre: e.target.value })}
-                            />
-                            
-                            <textarea
-                                placeholder="Descripción"
-                                className="w-full border px-3 py-2 rounded mb-3"
-                                value={nuevaRubrica.descripcion}
-                                onChange={(e) => setNuevaRubrica({ ...nuevaRubrica, descripcion: e.target.value })}
-                            />
+                                <h2 className="text-xl font-semibold mb-4">{rubricaAEditar ? "Editar Rúbrica" : "Crear Nueva Rúbrica"}</h2>
 
-                            <input
-                            type="number"
-                            placeholder="Puntaje Máximo"
-                            className="w-full border px-3 py-2 rounded mb-4"
-                            value={nuevaRubrica.puntajeMaximo ?? ""}
-                            onChange={(e) =>
-                                setNuevaRubrica({
-                                ...nuevaRubrica,
-                                puntajeMaximo: parseInt(e.target.value) || 0,
-                                })
-                            }
-                            />
-
-
-                            <h4 className="font-semibold mb-2">Criterios:</h4>
-                            {nuevaRubrica.criterios.map((c, i) => (
-                                <div key={i} className="mb-4 border border-gray-300 p-2 rounded">
                                 <input
                                     type="text"
-                                    placeholder="Nombre del criterio"
-                                    className="w-full border px-2 py-1 rounded mb-1"
-                                    value={c.nombre}
-                                    onChange={(e) => handleCriterioChange(i, "nombre", e.target.value)}
+                                    placeholder="Nombre"
+                                    className="w-full border px-3 py-2 rounded mb-3"
+                                    value={nuevaRubrica.nombre}
+                                    onChange={(e) => setNuevaRubrica({ ...nuevaRubrica, nombre: e.target.value })}
                                 />
-                                <input
-                                    type="text"
+
+                                <textarea
                                     placeholder="Descripción"
-                                    className="w-full border px-2 py-1 rounded mb-1"
-                                    value={c.descripcion}
-                                    onChange={(e) => handleCriterioChange(i, "descripcion", e.target.value)}
+                                    className="w-full border px-3 py-2 rounded mb-3"
+                                    value={nuevaRubrica.descripcion}
+                                    onChange={(e) => setNuevaRubrica({ ...nuevaRubrica, descripcion: e.target.value })}
                                 />
+
                                 <input
                                     type="number"
                                     placeholder="Puntaje Máximo"
-                                    className="w-full border px-2 py-1 rounded"
-                                    value={c.puntajeMaximo}
-                                    onChange={(e) => handleCriterioChange(i, "puntajeMaximo", parseInt(e.target.value))}
-                                />
-                                </div>
-                            ))}
-
-                            <button
-                                className="bg-gray-200 text-sm text-gray-800 px-3 py-1 rounded hover:bg-gray-300 mb-4"
-                                onClick={() =>
-                                setNuevaRubrica({
-                                    ...nuevaRubrica,
-                                    criterios: [...nuevaRubrica.criterios, { nombre: "", descripcion: "", puntajeMaximo: 0 }],
-                                })
-                                }
-                            >
-                                ➕ Agregar criterio
-                            </button>
-
-                            <div className="flex justify-end gap-3">
-                                <button
-                                className="bg-gray-300 px-4 py-2 rounded hover:bg-gray-400"
-                                onClick={() => {
-                                    setMostrarModalRubrica(false);
-                                    setRubricaAEditar(null);
-                                }}
-                                >
-                                Cancelar
-                                </button>
-                                <button
-                                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-                                onClick={async () => {
-                                    const url = rubricaAEditar
-                                    ? `http://localhost:8080/api/rubricas/${rubricaAEditar.id}`
-                                    : "http://localhost:8080/api/rubricas";
-                                    const method = rubricaAEditar ? "PUT" : "POST";
-
-                                    const res = await fetch(url, {
-                                    method,
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify(nuevaRubrica),
-                                    });
-
-                                    if (res.ok) {
-                                    alert(rubricaAEditar ? "✅ Rúbrica actualizada" : "✅ Rúbrica creada");
-                                    setMostrarModalRubrica(false);
-                                    setRubricaAEditar(null);
-                                    setNuevaRubrica({
-                                        nombre: "",
-                                        descripcion: "",
-                                        puntajeMaximo: 0,
-                                        criterios: [{ nombre: "", descripcion: "", puntajeMaximo: 0 }],
-                                    });
-                                    await fetchConvocatorias(); // o fetchRubricas si tienes función separada
-                                    } else {
-                                    alert("❌ Error al guardar la rúbrica");
+                                    className="w-full border px-3 py-2 rounded mb-4"
+                                    value={nuevaRubrica.puntajeMaximo ?? ""}
+                                    onChange={(e) =>
+                                        setNuevaRubrica({
+                                            ...nuevaRubrica,
+                                            puntajeMaximo: parseInt(e.target.value) || 0,
+                                        })
                                     }
-                                }}
+                                />
+
+
+                                <h4 className="font-semibold mb-2">Criterios:</h4>
+                                {nuevaRubrica.criterios.map((c, i) => (
+                                    <div key={i} className="mb-4 border border-gray-300 p-2 rounded">
+                                        <input
+                                            type="text"
+                                            placeholder="Nombre del criterio"
+                                            className="w-full border px-2 py-1 rounded mb-1"
+                                            value={c.nombre}
+                                            onChange={(e) => handleCriterioChange(i, "nombre", e.target.value)}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Descripción"
+                                            className="w-full border px-2 py-1 rounded mb-1"
+                                            value={c.descripcion}
+                                            onChange={(e) => handleCriterioChange(i, "descripcion", e.target.value)}
+                                        />
+                                        <input
+                                            type="number"
+                                            placeholder="Puntaje Máximo"
+                                            className="w-full border px-2 py-1 rounded"
+                                            value={c.puntajeMaximo}
+                                            onChange={(e) => handleCriterioChange(i, "puntajeMaximo", parseInt(e.target.value))}
+                                        />
+                                    </div>
+                                ))}
+
+                                <button
+                                    className="bg-gray-200 text-sm text-gray-800 px-3 py-1 rounded hover:bg-gray-300 mb-4"
+                                    onClick={() =>
+                                        setNuevaRubrica({
+                                            ...nuevaRubrica,
+                                            criterios: [...nuevaRubrica.criterios, { nombre: "", descripcion: "", puntajeMaximo: 0 }],
+                                        })
+                                    }
                                 >
-                                Guardar
+                                    ➕ Agregar criterio
                                 </button>
-                            </div>
+
+                                <div className="flex justify-end gap-3">
+                                    <button
+                                        className="bg-gray-300 px-4 py-2 rounded hover:bg-gray-400"
+                                        onClick={() => {
+                                            setMostrarModalRubrica(false);
+                                            setRubricaAEditar(null);
+                                        }}
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                                        onClick={async () => {
+                                            const url = rubricaAEditar
+                                                ? `http://localhost:8080/api/rubricas/${rubricaAEditar.id}`
+                                                : "http://localhost:8080/api/rubricas";
+                                            const method = rubricaAEditar ? "PUT" : "POST";
+
+                                            const res = await fetch(url, {
+                                                method,
+                                                headers: { "Content-Type": "application/json" },
+                                                body: JSON.stringify(nuevaRubrica),
+                                            });
+
+                                            if (res.ok) {
+                                                alert(rubricaAEditar ? "✅ Rúbrica actualizada" : "✅ Rúbrica creada");
+                                                setMostrarModalRubrica(false);
+                                                setRubricaAEditar(null);
+                                                setNuevaRubrica({
+                                                    nombre: "",
+                                                    descripcion: "",
+                                                    puntajeMaximo: 0,
+                                                    criterios: [{ nombre: "", descripcion: "", puntajeMaximo: 0 }],
+                                                });
+                                                await fetchConvocatorias(); // o fetchRubricas si tienes función separada
+                                            } else {
+                                                alert("❌ Error al guardar la rúbrica");
+                                            }
+                                        }}
+                                    >
+                                        Guardar
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                        )}
+                    )}
 
 
                     {/* Perfil lateral */}
@@ -940,6 +972,11 @@ const guardarRubrica = async () => {
                                     <strong>Fechas:</strong> {selectedConvocatoria.fechaPublicacion} –{" "}
                                     {selectedConvocatoria.fechaCierreOficial}
                                 </div>
+                                {selectedConvocatoria && (
+                                    <div>
+                                        <strong>Fase:</strong> {selectedConvocatoria?.faseNombre || "Sin fase registrada"}
+                                    </div>
+                                )}
                                 {selectedConvocatoria.anioEdicion && (
                                     <div>
                                         <strong>Año de edición:</strong> {selectedConvocatoria.anioEdicion}
@@ -980,10 +1017,10 @@ const guardarRubrica = async () => {
                                     </div>
                                 )}
                                 <div className="col-span-2">
-                                <strong>Rúbrica asociada:</strong>{" "}
-                                {selectedConvocatoria.rubrica
-                                    ? selectedConvocatoria.rubrica.nombre
-                                    : "Sin rúbrica o no cargada"}
+                                    <strong>Rúbrica asociada:</strong>{" "}
+                                    {selectedConvocatoria.rubrica
+                                        ? selectedConvocatoria.rubrica.nombre
+                                        : "Sin rúbrica o no cargada"}
                                 </div>
                                 {selectedConvocatoria.modalidad === "equipos" &&
                                     selectedConvocatoria.maximoIntegrantes !== undefined && (
@@ -993,9 +1030,9 @@ const guardarRubrica = async () => {
                                         </div>
                                     )}
                                 {selectedConvocatoria.maximoJueces !== undefined && (
-                                <div>
-                                    <strong>Máximo de jueces:</strong> {selectedConvocatoria.maximoJueces}
-                                </div>
+                                    <div>
+                                        <strong>Máximo de jueces:</strong> {selectedConvocatoria.maximoJueces}
+                                    </div>
                                 )}
                                 {selectedConvocatoria.modalidad === "equipos" &&
                                     selectedConvocatoria.aclaracionesModalidad && (
@@ -1035,86 +1072,86 @@ const guardarRubrica = async () => {
                                     selectedConvocatoria.fechaCierreEvaluacion ||
                                     selectedConvocatoria.fechaPublicacionResultados ||
                                     selectedConvocatoria.fechaCierreOficial) && (
-                                    <div className="col-span-2 mt-4">
-                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Fechas Adicionales</h4>
-                                        <ul className="text-sm space-y-1 text-gray-700">
-                                            {selectedConvocatoria.fechaPublicacion && (
-                                                <li>
-                                                    <strong>Publicación:</strong>{" "}
-                                                    {selectedConvocatoria.fechaPublicacion}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaAperturaRegistro && (
-                                                <li>
-                                                    <strong>Apertura del Registro:</strong>{" "}
-                                                    {selectedConvocatoria.fechaAperturaRegistro}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaCierreRegistro && (
-                                                <li>
-                                                    <strong>Cierre del Registro:</strong>{" "}
-                                                    {selectedConvocatoria.fechaCierreRegistro}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaInicioFase && (
-                                                <li>
-                                                    <strong>Inicio de Fase:</strong>{" "}
-                                                    {selectedConvocatoria.fechaInicioFase}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaCierreFase && (
-                                                <li>
-                                                    <strong>Cierre de Fase:</strong>{" "}
-                                                    {selectedConvocatoria.fechaCierreFase}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaInicioEvaluacion && (
-                                                <li>
-                                                    <strong>Inicio de Evaluación:</strong>{" "}
-                                                    {selectedConvocatoria.fechaInicioEvaluacion}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaCierreEvaluacion && (
-                                                <li>
-                                                    <strong>Cierre de Evaluación:</strong>{" "}
-                                                    {selectedConvocatoria.fechaCierreEvaluacion}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaPublicacionResultados && (
-                                                <li>
-                                                    <strong>Publicación de Resultados:</strong>{" "}
-                                                    {selectedConvocatoria.fechaPublicacionResultados}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaCierreOficial && (
-                                                <li>
-                                                    <strong>Cierre Oficial:</strong>{" "}
-                                                    {selectedConvocatoria.fechaCierreOficial}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.archivoPdfUrl && (
-                                                <div className="col-span-2 mt-4">
-                                                    <h4 className="font-semibold text-[#0A2E5C] mb-2">Archivo PDF</h4>
-                                                    <iframe
-                                                        src={selectedConvocatoria.archivoPdfUrl}
-                                                        title="PDF de convocatoria"
-                                                        width="100%"
-                                                        height="400px"
-                                                        className="border rounded"
-                                                    />
-                                                    <a
-                                                        href={selectedConvocatoria.archivoPdfUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-blue-500 underline mt-2 block"
-                                                    >
-                                                        Descargar PDF
-                                                    </a>
-                                                </div>
-                                            )}
-                                        </ul>
-                                    </div>
-                                )}
+                                        <div className="col-span-2 mt-4">
+                                            <h4 className="font-semibold text-[#0A2E5C] mb-2">Fechas Adicionales</h4>
+                                            <ul className="text-sm space-y-1 text-gray-700">
+                                                {selectedConvocatoria.fechaPublicacion && (
+                                                    <li>
+                                                        <strong>Publicación:</strong>{" "}
+                                                        {selectedConvocatoria.fechaPublicacion}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.fechaAperturaRegistro && (
+                                                    <li>
+                                                        <strong>Apertura del Registro:</strong>{" "}
+                                                        {selectedConvocatoria.fechaAperturaRegistro}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.fechaCierreRegistro && (
+                                                    <li>
+                                                        <strong>Cierre del Registro:</strong>{" "}
+                                                        {selectedConvocatoria.fechaCierreRegistro}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.fechaInicioFase && (
+                                                    <li>
+                                                        <strong>Inicio de Fase:</strong>{" "}
+                                                        {selectedConvocatoria.fechaInicioFase}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.fechaCierreFase && (
+                                                    <li>
+                                                        <strong>Cierre de Fase:</strong>{" "}
+                                                        {selectedConvocatoria.fechaCierreFase}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.fechaInicioEvaluacion && (
+                                                    <li>
+                                                        <strong>Inicio de Evaluación:</strong>{" "}
+                                                        {selectedConvocatoria.fechaInicioEvaluacion}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.fechaCierreEvaluacion && (
+                                                    <li>
+                                                        <strong>Cierre de Evaluación:</strong>{" "}
+                                                        {selectedConvocatoria.fechaCierreEvaluacion}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.fechaPublicacionResultados && (
+                                                    <li>
+                                                        <strong>Publicación de Resultados:</strong>{" "}
+                                                        {selectedConvocatoria.fechaPublicacionResultados}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.fechaCierreOficial && (
+                                                    <li>
+                                                        <strong>Cierre Oficial:</strong>{" "}
+                                                        {selectedConvocatoria.fechaCierreOficial}
+                                                    </li>
+                                                )}
+                                                {selectedConvocatoria.archivoPdfUrl && (
+                                                    <div className="col-span-2 mt-4">
+                                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Archivo PDF</h4>
+                                                        <iframe
+                                                            src={selectedConvocatoria.archivoPdfUrl}
+                                                            title="PDF de convocatoria"
+                                                            width="100%"
+                                                            height="400px"
+                                                            className="border rounded"
+                                                        />
+                                                        <a
+                                                            href={selectedConvocatoria.archivoPdfUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="text-blue-500 underline mt-2 block"
+                                                        >
+                                                            Descargar PDF
+                                                        </a>
+                                                    </div>
+                                                )}
+                                            </ul>
+                                        </div>
+                                    )}
                             </div>
                         </div>
                     )}
@@ -1148,7 +1185,7 @@ const guardarRubrica = async () => {
                                         value={nuevaConvocatoria.modalidad || ""}
                                         onChange={(e) => {
                                             const nuevaModalidad = e.target.value;
-                                            setNuevaConvocatoria({...nuevaConvocatoria, modalidad: nuevaModalidad});
+                                            setNuevaConvocatoria({ ...nuevaConvocatoria, modalidad: nuevaModalidad });
                                             setModalidadSeleccionada(nuevaModalidad.toLowerCase());
                                         }}
                                     >
@@ -1156,19 +1193,31 @@ const guardarRubrica = async () => {
                                         <option value="individual">Individual</option>
                                         <option value="equipos">Equipos</option>
                                     </select>
-                                    <select
-                                    className="w-full border px-3 py-2 rounded col-span-2"
-                                    value={nuevaConvocatoria.rubricaId || ""}
-                                    onChange={(e) =>
-                                        setNuevaConvocatoria({ ...nuevaConvocatoria, rubricaId: parseInt(e.target.value) })
-                                    }
+                                     <select
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={faseSeleccionada || ""}
+                                        onChange={(e) => setFaseSeleccionada(Number(e.target.value))}
                                     >
-                                    <option value="">Selecciona una rúbrica</option>
-                                    {rubricas.map((rubrica) => (
-                                        <option key={rubrica.id} value={rubrica.id}>
-                                        {rubrica.nombre}
-                                        </option>
-                                    ))}
+                                        <option value="">Selecciona una fase del evento</option>
+                                        {fasesDisponibles.map((fase) => (
+                                            <option key={fase.id} value={fase.id}>
+                                                {fase.nombre}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={nuevaConvocatoria.rubricaId || ""}
+                                        onChange={(e) =>
+                                            setNuevaConvocatoria({ ...nuevaConvocatoria, rubricaId: parseInt(e.target.value) })
+                                        }
+                                    >
+                                        <option value="">Selecciona una rúbrica</option>
+                                        {rubricas.map((rubrica) => (
+                                            <option key={rubrica.id} value={rubrica.id}>
+                                                {rubrica.nombre}
+                                            </option>
+                                        ))}
                                     </select>
                                     <input
                                         type="text"
@@ -1234,22 +1283,22 @@ const guardarRubrica = async () => {
                                         disabled={modalidadSeleccionada !== "equipos"}
                                     />
                                     <input
-                                    type="number"
-                                    min={3}
-                                    max={5}
-                                    placeholder="Máximo de jueces (3-5)"
-                                    className="w-full border px-3 py-2 rounded col-span-2"
-                                    value={nuevaConvocatoria.maximoJueces || ""}
-                                    onChange={(e) => {
-                                        const valor = parseInt(e.target.value);
-                                        if (valor >= 3 && valor <= 5) {
-                                        setMensajeError(""); // limpia el error si está dentro del rango
-                                        setNuevaConvocatoria({ ...nuevaConvocatoria, maximoJueces: valor });
-                                        } else {
-                                        setMensajeError("❌ El máximo de jueces debe ser entre 3 y 5.");
-                                        setNuevaConvocatoria({ ...nuevaConvocatoria, maximoJueces: undefined });
-                                        }
-                                    }}
+                                        type="number"
+                                        min={3}
+                                        max={5}
+                                        placeholder="Máximo de jueces (3-5)"
+                                        className="w-full border px-3 py-2 rounded col-span-2"
+                                        value={nuevaConvocatoria.maximoJueces || ""}
+                                        onChange={(e) => {
+                                            const valor = parseInt(e.target.value);
+                                            if (valor >= 3 && valor <= 5) {
+                                                setMensajeError(""); // limpia el error si está dentro del rango
+                                                setNuevaConvocatoria({ ...nuevaConvocatoria, maximoJueces: valor });
+                                            } else {
+                                                setMensajeError("❌ El máximo de jueces debe ser entre 3 y 5.");
+                                                setNuevaConvocatoria({ ...nuevaConvocatoria, maximoJueces: undefined });
+                                            }
+                                        }}
                                     />
                                     <textarea
                                         placeholder="Aclaraciones sobre la modalidad"
@@ -1447,12 +1496,12 @@ const guardarRubrica = async () => {
                                                 return;
                                             }
                                             if (
-                                            nuevaConvocatoria.maximoJueces === undefined ||
-                                            nuevaConvocatoria.maximoJueces < 3 ||
-                                            nuevaConvocatoria.maximoJueces > 5
+                                                nuevaConvocatoria.maximoJueces === undefined ||
+                                                nuevaConvocatoria.maximoJueces < 3 ||
+                                                nuevaConvocatoria.maximoJueces > 5
                                             ) {
-                                            setMensajeError("❌ El número de jueces debe estar entre 3 y 5.");
-                                            return;
+                                                setMensajeError("❌ El número de jueces debe estar entre 3 y 5.");
+                                                return;
                                             }
                                             if (!validarFechas()) return;
 
@@ -1482,6 +1531,7 @@ const guardarRubrica = async () => {
                                                         ?.toISOString()
                                                         .split("T")[0],
                                                     fechaCierreOficial: fechaCierreOficial?.toISOString().split("T")[0],
+                                                    faseTipoId: faseSeleccionada,
                                                 };
 
                                                 formData.append(

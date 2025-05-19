@@ -21,7 +21,8 @@ public class CrearConvocatoriaDTO {
     private Integer maximoJueces;
     private String aclaracionesModalidad;
     private Long rubricaId;
-
+    private Long faseTipoId;
+    private String faseNombre;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate fechaPublicacion;
@@ -240,6 +241,14 @@ public class CrearConvocatoriaDTO {
 
     public void setMaximoJueces(Integer maximoJueces) {
         this.maximoJueces = maximoJueces;
+    }
+
+    public Long getFaseTipoId() {
+        return faseTipoId;
+    }
+
+    public void setFaseTipoId(Long faseTipoId) {
+        this.faseTipoId = faseTipoId;
     }
 
 }

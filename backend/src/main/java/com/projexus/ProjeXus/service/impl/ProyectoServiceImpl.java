@@ -1,8 +1,13 @@
 package com.projexus.ProjeXus.service.impl;
 
+import com.projexus.ProjeXus.dto.CrearProyectoDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
+import com.projexus.ProjeXus.model.Convocatoria;
+import com.projexus.ProjeXus.model.Fase;
 import com.projexus.ProjeXus.model.Proyecto;
 import com.projexus.ProjeXus.repository.CambioProyectoRepository;
+import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
+import com.projexus.ProjeXus.repository.FaseRepository;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
 import com.projexus.ProjeXus.service.ProyectoService;
 import lombok.RequiredArgsConstructor;
@@ -15,12 +20,41 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-
 @Service
 @RequiredArgsConstructor
 public class ProyectoServiceImpl implements ProyectoService {
 
     private final ProyectoRepository proyectoRepository;
+    private final ConvocatoriaRepository convocatoriaRepository;
+    private final FaseRepository faseRepository;
+
+    @Override
+    public Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto) {
+        Convocatoria convocatoria = convocatoriaRepository.findById(dto.getConvocatoriaId())
+                .orElseThrow(() -> new RuntimeException("Convocatoria no encontrada"));
+
+        Fase fase = faseRepository.findByConvocatoriaId(convocatoria.getId())
+                .orElseThrow(() -> new RuntimeException("No hay fase registrada para esta convocatoria"));
+
+        Proyecto proyecto = new Proyecto();
+        proyecto.setTitulo(dto.getTitulo());
+        proyecto.setCategoria(dto.getCategoria());
+        proyecto.setImpacto(dto.getImpacto());
+        proyecto.setResumen(dto.getResumen());
+        proyecto.setPalabrasClave(dto.getPalabrasClave());
+        proyecto.setPresupuesto(dto.getPresupuesto());
+        proyecto.setMetodologia(dto.getMetodologia());
+        proyecto.setImpacto_social(dto.getImpacto_social());
+        proyecto.setInstitucion(dto.getInstitucion());
+        proyecto.setArea_conocimiento(dto.getArea_conocimiento());
+        proyecto.setFechaRegistro(dto.getFechaRegistro());
+        proyecto.setCorreo(""); // puedes completarlo desde el contexto del usuario si aplica
+
+        proyecto.setConvocatoria(convocatoria.getNombre()); // solo si estás guardando el nombre
+        proyecto.setFase(fase); // ✅ asignación automática de la fase
+
+        return proyectoRepository.save(proyecto);
+    }
 
     @Override
     public List<Proyecto> obtenerTodos() {
