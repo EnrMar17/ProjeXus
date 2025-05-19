@@ -16,5 +16,5 @@ public class CrearProyectoDTO {
     private String area_conocimiento;
     private String fechaRegistro; 
 
-    private Integer convocatoriaId;
+    private Long convocatoriaId;
 }

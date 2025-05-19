@@ -9,6 +9,9 @@ public class Convocatoria {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private String faseNombre;
+
+    private Long faseTipoId;
 
     private String nombre;
     private String descripcion;
@@ -162,6 +165,15 @@ public class Convocatoria {
         return archivoPdfUrl;
     }
 
+    public Long getFaseTipoId() {
+        return faseTipoId;
+    }
+
+    public String getFaseNombre() {
+        return faseNombre;
+    }
+
+
     // Setters
     public void setId(Long id) {
         this.id = id;
@@ -260,6 +272,14 @@ public class Convocatoria {
 
     public void setRubrica(Rubrica rubrica) {
         this.rubrica = rubrica;
+    }
+
+    public void setFaseTipoId(Long faseTipoId) {
+        this.faseTipoId = faseTipoId;
+    }
+
+    public void setFaseNombre(String faseNombre) {
+        this.faseNombre = faseNombre;
     }
 
 }

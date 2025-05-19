@@ -1,5 +1,6 @@
 package com.projexus.ProjeXus.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,9 @@ import com.projexus.ProjeXus.repository.RubricaRepository;
 import com.projexus.ProjeXus.dto.CrearConvocatoriaDTO;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.Rubrica;
+import com.projexus.ProjeXus.model.FaseTipo;
+import com.projexus.ProjeXus.repository.FaseRepository;
+import com.projexus.ProjeXus.repository.FaseTipoRepository;
 
 import java.io.IOException;
 import java.util.List;
@@ -17,6 +21,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ConvocatoriaService {
 
+    @Autowired
+    private FaseTipoRepository faseTipoRepository;
+    @Autowired
+    private FaseRepository faseRepository;
     private final ConvocatoriaRepository convocatoriaRepository;
     private final SupabaseStorageService storageService;
     private final RubricaRepository rubricaRepository;
@@ -66,6 +74,13 @@ public class ConvocatoriaService {
                 .orElseThrow(() -> new RuntimeException("Rúbrica no encontrada"));
             convocatoria.setRubrica(rubrica);
         }
+        if (dto.getFaseTipoId() != null) {
+            FaseTipo faseTipo = faseTipoRepository.findById(dto.getFaseTipoId())
+                    .orElseThrow(() -> new RuntimeException("FaseTipo no encontrado"));
+
+            convocatoria.setFaseTipoId(dto.getFaseTipoId());
+            convocatoria.setFaseNombre(faseTipo.getNombre());
+        }
 
         convocatoriaRepository.save(convocatoria);
     }
@@ -109,6 +124,15 @@ public class ConvocatoriaService {
                 throw new RuntimeException("La subida del archivo fue interrumpida", e);
             }
         }
+        
+        if (dto.getFaseTipoId() != null) {
+            FaseTipo faseTipo = faseTipoRepository.findById(dto.getFaseTipoId())
+                    .orElseThrow(() -> new RuntimeException("FaseTipo no encontrado"));
+
+            convocatoria.setFaseTipoId(dto.getFaseTipoId());
+            convocatoria.setFaseNombre(faseTipo.getNombre());
+        }
+
 
         convocatoria.setNombre(dto.getNombre());
         convocatoria.setDescripcion(dto.getDescripcion());

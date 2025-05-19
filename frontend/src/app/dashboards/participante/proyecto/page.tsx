@@ -26,7 +26,10 @@ interface Proyecto {
     institucion: string;
     fechaRegistro: string;
     estado: string;
-    fase: string;
+    fase: {
+        id: number;
+        nombre: string;
+    };
     correo: string;
     area_conocimiento: string;
     metodologia: string;
@@ -39,6 +42,8 @@ interface Convocatoria {
     modalidad: string;
     estado: string;
     maximoIntegrantes?: number;
+    faseNombre?: string;
+    faseTipoId?: number;
 }
 
 interface Institucion {
@@ -100,15 +105,20 @@ export default function ProyectoParticipante() {
         if (!user) return;
 
         const convocatoriaId = convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria)?.id;
-
+        const convocatoriaSeleccionada = convocatoriasInscrito.find(
+            (c) => c.nombre === nuevoProyecto.convocatoria
+        );
         const datosProyecto = {
             ...nuevoProyecto,
             convocatoriaId: convocatoriaId, // ✅ <- importante
             institucion: nuevoProyecto.institucion || "Sin institución",
             fechaRegistro: new Date().toLocaleDateString("es-MX"),
             estado: "Borrador",
-            fase: "Local",
             correo: user.correo,
+            fase: {
+                id: convocatoriaSeleccionada?.faseTipoId,
+                nombre: convocatoriaSeleccionada?.faseNombre,
+            },
         };
 
         try {
@@ -218,14 +228,18 @@ export default function ProyectoParticipante() {
             alert("No hay proyecto seleccionado para editar.");
             return;
         }
+        const convocatoriaSeleccionada = convocatoriasInscrito.find(c => c.nombre === nuevoProyecto.convocatoria);
 
         const proyectoActualizado = {
             ...nuevoProyecto,
             id: editandoProyectoId,
             correo: user.correo,
             fechaRegistro: new Date().toLocaleDateString("es-MX"), // Opcional: actualiza fecha si necesario
-            fase: "Local",
             estado: convocatoriasDisponibles.find((c) => c.nombre === nuevoProyecto.convocatoria)?.estado || "Activo",
+            fase: {
+                id: convocatoriaSeleccionada?.faseTipoId,
+                nombre: convocatoriaSeleccionada?.faseNombre,
+            },
         };
 
         try {
@@ -278,7 +292,6 @@ export default function ProyectoParticipante() {
             institucion: nuevoProyecto.institucion || "Sin institución",
             fechaRegistro: new Date().toLocaleDateString(),
             estado: convocatorias.find((c) => c.nombre === nuevoProyecto.convocatoria)?.estado || "Sin estado",
-            fase: "Local",
             correo: user?.correo || "",
         };
 
@@ -746,8 +759,7 @@ export default function ProyectoParticipante() {
                                             <p className="text-gray-700 mt-1">{p.palabrasClave}</p>
 
                                             <h4 className="font-semibold mt-4">Fase Actual</h4>
-                                            <p className="text-gray-700 mt-1">{p.fase}</p>
-
+                                            <p><strong>Fase:</strong> {p.fase?.nombre || "Sin fase registrada"}</p>
                                             <h4 className="font-semibold mt-4">Estado del Proyecto</h4>
                                             <p
                                                 className={`font-medium ${p.estado === "Borrador"
@@ -940,4 +952,3 @@ export default function ProyectoParticipante() {
         </div>
     );
 }
-

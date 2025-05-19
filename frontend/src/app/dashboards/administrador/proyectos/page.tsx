@@ -29,7 +29,10 @@ interface Proyecto {
     institucion: string;
     fechaRegistro: string;
     estado: string;
-    fase: string;
+    fase: {
+        id: number;
+        nombre: string;
+    };
     correo: string;
 }
 
@@ -54,6 +57,8 @@ interface Convocatoria {
     fechaPublicacionResultados?: string;
     fechaCierreOficial?: string;
     archivo?: File;
+    faseNombre?: string;
+    faseTipoId?: number;
 }
 interface Institucion {
     id: number;
@@ -448,7 +453,7 @@ export default function ProyectosPage() {
                                 <p><strong>Equipo:</strong> {selectedProject.equipo_id || "Sin equipo"}</p>
                                 <p><strong>Correo:</strong> {selectedProject.correo}</p>
                                 <p><strong>Convocatoria:</strong> {selectedProject.convocatoria}</p>
-                                <p><strong>Fase:</strong> {selectedProject.fase}</p>
+                                <p><strong>Fase:</strong> {selectedProject.fase?.nombre || "Sin fase registrada"}</p>
                                 <p><strong>Estado:</strong> {selectedProject.estado}</p>
                                 <p><strong>Resumen:</strong> {selectedProject.resumen}</p>
                                 <p><strong>Palabras clave:</strong> {selectedProject.palabras_clave || "No especificado"}</p>
