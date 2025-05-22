@@ -38,6 +38,18 @@ public class Convocatoria {
     private boolean permiteEquipos;
 
     private String archivoPdfUrl;
+    private String area; // ← campo nuevo
+
+    public String getArea() {
+        return area;
+    }
+
+    public void setArea(String area) {
+        this.area = area;
+    }
+    @Column(name = "jueces_registrados")
+    private int juecesRegistrados = 0;
+
     @Column(name = "maximo_jueces")
     private Integer maximoJueces;
 
@@ -53,9 +65,13 @@ public class Convocatoria {
     public void setMaximoJueces(Integer maximoJueces) {
         this.maximoJueces = maximoJueces;
     }
+    public int getJuecesRegistrados() {
+    return juecesRegistrados;
+    }
 
-
-    
+    public void setJuecesRegistrados(int juecesRegistrados) {
+        this.juecesRegistrados = juecesRegistrados;
+    }    
     // Getters
     public Long getId() {
         return id;

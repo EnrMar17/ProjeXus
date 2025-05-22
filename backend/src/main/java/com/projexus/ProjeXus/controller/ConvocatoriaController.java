@@ -3,9 +3,12 @@ package com.projexus.ProjeXus.controller;
 import com.projexus.ProjeXus.dto.CrearConvocatoriaDTO;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.Usuario;
-import com.projexus.ProjeXus.service.ConvocatoriaService;
-import com.projexus.ProjeXus.service.InscripcionService;
+import com.projexus.ProjeXus.model.Investigador;
+import com.projexus.ProjeXus.repository.InvestigadorRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
+import com.projexus.ProjeXus.service.ConvocatoriaService;
+import com.projexus.ProjeXus.service.ConvocatoriaInvestigadorService;
+import com.projexus.ProjeXus.service.InscripcionService;
 import com.projexus.ProjeXus.util.JwtUtil;
 
 import lombok.RequiredArgsConstructor;
@@ -24,9 +27,11 @@ import java.util.Map;
 public class ConvocatoriaController {
 
     private final ConvocatoriaService convocatoriaService;
-    private final JwtUtil jwtUtil;
+    private final ConvocatoriaInvestigadorService convocatoriaInvestigadorService;
     private final UsuarioRepository usuarioRepository;
+    private final InvestigadorRepository investigadorRepository;
     private final InscripcionService inscripcionService;
+    private final JwtUtil jwtUtil;
 
     @PostMapping
     public ResponseEntity<?> crearConvocatoria(
@@ -73,7 +78,6 @@ public class ConvocatoriaController {
             @RequestHeader("Authorization") String bearerToken) {
 
         String token = bearerToken.replace("Bearer ", "");
-
         String correo = jwtUtil.extraerCorreo(token);
 
         Usuario usuario = usuarioRepository.findByCorreo(correo);
@@ -110,4 +114,62 @@ public class ConvocatoriaController {
         return ResponseEntity.ok(inscripcionService.convocatoriasDeUsuario(usuario.getId()));
     }
 
+    // ✅ REGISTRAR juez en convocatoria
+    @PostMapping("/{id}/registrar-juez")
+    public ResponseEntity<?> registrarJuezAConvocatoria(
+            @PathVariable Long id,
+            @RequestHeader("Authorization") String bearerToken) {
+                
+        try {
+            String token = bearerToken.replace("Bearer ", "");
+            String correo = jwtUtil.extraerCorreo(token);
+
+            Usuario usuario = usuarioRepository.findByCorreo(correo);
+            if (usuario == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("❌ Usuario no válido");
+            }
+
+            Investigador investigador = investigadorRepository.findByUsuario(usuario);
+            if (investigador == null) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("❌ Este usuario no es un juez");
+            }
+
+            // ✅ Validar si ya está registrado
+            boolean registrado = convocatoriaInvestigadorService.estaRegistrado(id, usuario.getId());
+            if (registrado) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("❌ Ya estás registrado como juez");
+            }
+
+            // ✅ Registrar juez
+            convocatoriaInvestigadorService.registrarJuezEnConvocatoria(id, usuario.getId());
+
+            return ResponseEntity.ok("✅ Registro exitoso como juez");
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("❌ Error interno: " + e.getMessage());
+        }
+    }
+
+    // ✅ VERIFICAR si ya está registrado como juez
+    @GetMapping("/{id}/verificar-inscripcion-juez")
+    public ResponseEntity<?> verificarRegistroJuez(
+            @PathVariable Long id,
+            @RequestHeader("Authorization") String bearerToken) {
+
+        String token = bearerToken.replace("Bearer ", "");
+        String correo = jwtUtil.extraerCorreo(token);
+
+        Usuario usuario = usuarioRepository.findByCorreo(correo);
+        if (usuario == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("❌ Usuario no válido");
+        }
+
+        Investigador investigador = investigadorRepository.findByUsuario(usuario);
+        if (investigador == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("❌ No es juez registrado");
+        }
+
+        boolean registrado = convocatoriaInvestigadorService.estaRegistrado(id, usuario.getId());
+        return ResponseEntity.ok(Map.of("inscrito", registrado));
+    }
 }

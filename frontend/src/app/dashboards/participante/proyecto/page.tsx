@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { jwtDecode } from "jwt-decode";
 import { Home, Users, FileText, ClipboardList, UserCircle, Bell } from "lucide-react";
 
+
 interface UsuarioInfo {
     correo: string;
     rol: string;
@@ -50,6 +51,18 @@ interface Institucion {
     id: number;
     nombre: string;
 }
+
+const areasConocimiento = [
+    "Ingeniería Biomédica",
+    "Ciencias de la Computación",
+    "Ingeniería Eléctrica",
+    "Inteligencia Artificial",
+    "Educación",
+    "Medicina",
+    "Matemáticas Aplicadas",
+    "Física Médica"
+];
+
 
 export default function ProyectoParticipante() {
     const router = useRouter();
@@ -523,17 +536,20 @@ export default function ProyectoParticipante() {
                                 value={nuevoProyecto.impacto || ""}
                                 onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, impacto: e.target.value })}
                             />
-
-                            <input
-                                type="text"
-                                placeholder="Área de Conocimiento"
+                           <select
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.area_conocimiento || ""}
                                 onChange={(e) =>
                                     setNuevoProyecto({ ...nuevoProyecto, area_conocimiento: e.target.value })
                                 }
-                            />
-
+                            >
+                                <option value="">Selecciona un área de conocimiento</option>
+                                {areasConocimiento.map((area) => (
+                                    <option key={area} value={area}>
+                                        {area}
+                                    </option>
+                                ))}
+                            </select>
                             <input
                                 type="text"
                                 placeholder="Palabras Clave"
@@ -582,7 +598,6 @@ export default function ProyectoParticipante() {
                                 value={nuevoProyecto.modalidad || ""}
                                 readOnly
                             />
-
                             <select
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.institucion || ""}

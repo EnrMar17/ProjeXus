@@ -23,7 +23,7 @@ public class CrearConvocatoriaDTO {
     private Long rubricaId;
     private Long faseTipoId;
     private String faseNombre;
-
+    private String area;
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate fechaPublicacion;
 
@@ -250,5 +250,11 @@ public class CrearConvocatoriaDTO {
     public void setFaseTipoId(Long faseTipoId) {
         this.faseTipoId = faseTipoId;
     }
+    public String getArea() {
+    return area;
+    }
 
+    public void setArea(String area) {
+        this.area = area;
+}
 }

@@ -6,13 +6,15 @@ import java.time.LocalDate;
 @Entity
 public class Investigador {
 
+    
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "usuario_id")
+    private Long usuarioId;
 
     @OneToOne
     @JoinColumn(name = "usuario_id", referencedColumnName = "id")
     private Usuario usuario;
+    
 
     private String tipoIdentificacion;
     private String claveIdentificacion;
@@ -29,14 +31,14 @@ public class Investigador {
 
     // Getters y Setters
 
-    public Long getId() {
-        return id;
+    public Long getUsuarioId() {
+        return usuarioId;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void setUsuarioId(Long usuarioId) {
+        this.usuarioId = usuarioId;
     }
-
+    
     public Usuario getUsuario() {
         return usuario;
     }

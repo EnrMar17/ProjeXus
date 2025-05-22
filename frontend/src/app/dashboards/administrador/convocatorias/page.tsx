@@ -60,6 +60,7 @@ interface Convocatoria {
     fechaPublicacionResultados?: string;
     fechaCierreOficial?: string;
     archivo?: File;
+    area?: string;
     aclaracionesModalidad?: string;
     maximoIntegrantes?: number;
     maximoJueces?: number;
@@ -136,7 +137,12 @@ export default function ConcocatoriasPage() {
         id: number;
         nombre: string;
     };
-
+useEffect(() => {
+  if (selectedConvocatoria) {
+    console.log("Convocatoria seleccionada:", selectedConvocatoria);
+    console.log("AREA:", selectedConvocatoria.area || "Sin categoría");
+  }
+}, [selectedConvocatoria]);
     const handleSeleccionarConvocatoria = async (conv: Convocatoria) => {
         setSelectedConvocatoria(conv);
         
@@ -968,6 +974,11 @@ export default function ConcocatoriasPage() {
                                 <div>
                                     <strong>Emisor:</strong> {selectedConvocatoria.emisor}
                                 </div>
+                                {selectedConvocatoria.area && (
+                                <div>
+                                <strong>Área:</strong> {selectedConvocatoria.area?.trim() || "Sin categoría"}
+                                </div>
+                                )}
                                 <div>
                                     <strong>Fechas:</strong> {selectedConvocatoria.fechaPublicacion} –{" "}
                                     {selectedConvocatoria.fechaCierreOficial}
@@ -1205,6 +1216,25 @@ export default function ConcocatoriasPage() {
                                             </option>
                                         ))}
                                     </select>
+
+                                    <select
+                                    className="w-full border px-3 py-2 rounded col-span-2"
+                                    value={nuevaConvocatoria.area || ""}
+                                    onChange={(e) =>
+                                        setNuevaConvocatoria({ ...nuevaConvocatoria, area: e.target.value })
+                                    }
+                                    >
+                                    <option value="" disabled>Selecciona tu especialidad</option>
+                                    <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
+                                    <option value="Ciencias de la Computación">Ciencias de la Computación</option>
+                                    <option value="Ingeniería Eléctrica">Ingeniería Eléctrica</option>
+                                    <option value="Inteligencia Artificial">Inteligencia Artificial</option>
+                                    <option value="Educación">Educación</option>
+                                    <option value="Medicina">Medicina</option>
+                                    <option value="Matemáticas Aplicadas">Matemáticas Aplicadas</option>
+                                    <option value="Física Médica">Física Médica</option>
+                                    </select>
+
                                     <select
                                         className="w-full border px-3 py-2 rounded col-span-2"
                                         value={nuevaConvocatoria.rubricaId || ""}
@@ -1510,6 +1540,7 @@ export default function ConcocatoriasPage() {
 
                                                 const bodyToSend = {
                                                     ...nuevaConvocatoria,
+                                                    area: nuevaConvocatoria.area,
                                                     rubricaId: nuevaConvocatoria.rubricaId,
                                                     maximoJueces: nuevaConvocatoria.maximoJueces,
                                                     fechaPublicacion: fechaPublicacion?.toISOString().split("T")[0],

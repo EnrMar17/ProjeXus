@@ -35,6 +35,7 @@ interface Convocatoria {
     institucionOrganizadora?: string;
     correoContacto?: string;
     telefonoContacto?: string;
+    maximoJueces?: number;
 }
 
 
@@ -50,6 +51,7 @@ export default function ConcocatoriasPage() {
     const [mensaje, setMensaje] = useState("");
     const [search, setSearch] = useState("");
     const [ordenAsc, setOrdenAsc] = useState(true);
+    const [juezInscrito, setJuezInscrito] = useState(false);
     const [filtros, setFiltros] = useState({
         modalidad: "",
         estado: "",
@@ -65,6 +67,8 @@ export default function ConcocatoriasPage() {
     const [nuevaConvocatoria, setNuevaConvocatoria] = useState<Partial<Convocatoria>>({});
     const [mensajeError, setMensajeError] = useState("");
     const [modoEdicion, setModoEdicion] = useState(false);
+    const [juezYaRegistrado, setJuezYaRegistrado] = useState(false);
+
 
 
 
@@ -84,7 +88,6 @@ export default function ConcocatoriasPage() {
             setLoading(false);
         }
     };
-
     useEffect(() => {
         fetchConvocatorias();
         const token = localStorage.getItem("token");
@@ -111,6 +114,26 @@ export default function ConcocatoriasPage() {
         setActiveTab(tab);
         router.push(path);
     };
+    const verificarInscripcionJuez = async (convocatoriaId: number) => {
+    try {
+        const res = await fetch(`http://localhost:8080/api/convocatorias/${convocatoriaId}/verificar-inscripcion-juez`, {
+        headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+        });
+
+        if (res.ok) {
+        const data = await res.json();
+        setJuezInscrito(data.inscrito); // true o false
+        } else {
+        setJuezInscrito(false);
+        }
+    } catch (error) {
+        console.error("Error al verificar inscripción del juez:", error);
+        setJuezInscrito(false);
+    }
+    };
+
 
     const convocatoriasFiltradas = convocatorias
     .filter((conv) => {
@@ -301,7 +324,10 @@ export default function ConcocatoriasPage() {
                                         <tr
                                             key={convocatoria.id}
                                             className="bg-[#e6f1fc] hover:bg-[#d2e8fb] cursor-pointer"
-                                            onClick={() => setSelectedConvocatoria(convocatoria)}
+                                           onClick={() => {
+                                                    setSelectedConvocatoria(convocatoria);
+                                                    verificarInscripcionJuez(convocatoria.id);
+                                                }}      
                                         >
                                             <td className="px-4 py-2">{convocatoria.nombre}</td>
                                             <td className="px-4 py-2">{convocatoria.id}</td>
@@ -373,10 +399,73 @@ export default function ConcocatoriasPage() {
                                         )}
                                     </div>
                                 )}
+                                {selectedConvocatoria.maximoJueces !== undefined && (
+                                <div className="col-span-2 mt-4">
+                                    <h4 className="font-semibold text-[#0A2E5C] mb-2">Registro de Jueces</h4>
+                                    <p>
+                                    {selectedConvocatoria.maximoJueces > 0 ? (
+                                        <span className="text-green-600 font-medium">
+                                        Aún puedes registrarte como juez (disponibles: {selectedConvocatoria.maximoJueces})
+                                        </span>
+                                    ) : (
+                                        <span className="text-red-600 font-medium">
+                                        Registro cerrado — ya no hay cupo disponible
+                                        </span>
+                                    )}
+                                    </p>
+                                </div>
+                                )}
+
+                                {selectedConvocatoria.estado === "Abierta" && !juezYaRegistrado && (
+                                <div className="mt-4 flex justify-end">
+                                    <button
+                                    disabled={selectedConvocatoria?.maximoJueces === 0}
+                                    className={`px-4 py-2 rounded text-white transition ${
+                                        selectedConvocatoria?.maximoJueces === 0
+                                        ? "bg-gray-400 cursor-not-allowed"
+                                        : "bg-blue-600 hover:bg-blue-700"
+                                    }`}
+                                    onClick={async () => {
+                                        if (selectedConvocatoria?.maximoJueces === 0) return;
+
+                                        try {
+                                        const res = await fetch(
+                                            `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}/registrar-juez`,
+                                            {
+                                            method: "POST",
+                                            headers: {
+                                                "Content-Type": "application/json",
+                                                Authorization: `Bearer ${localStorage.getItem("token")}`,
+                                            },
+                                            }
+                                        );
+
+                                        if (res.ok) {
+                                            alert("✅ Registro exitoso a la convocatoria");
+                                            setJuezYaRegistrado(true);
+                                            await fetchConvocatorias(); // actualiza datos
+                                        } else {
+                                            const msg = await res.text();
+                                            alert("❌ Error: " + msg);
+                                        }
+                                        } catch (err) {
+                                        alert("❌ Error de red");
+                                        }
+                                    }}
+                                    >
+                                    Registrarme como juez
+                                    </button>
+                                </div>
+                                )}
+
+                                {juezYaRegistrado && (
+                                <p className="mt-4 text-green-700 font-semibold">
+                                    ✅ Ya estás registrado como juez en esta convocatoria.
+                                </p>
+                                )}
                             </div>
                         </div>
                     )}
-
                 </div>
             </main>
         </div>
