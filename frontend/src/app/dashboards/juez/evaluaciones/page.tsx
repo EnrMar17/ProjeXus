@@ -42,6 +42,14 @@ export default function ProyectosJuez() {
   const [user, setUser] = useState<UsuarioInfo | null>(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [activeTab, setActiveTab] = useState("Proyectos");
+  const [mostrarModalEvaluacion, setMostrarModalEvaluacion] = useState(false);
+  const [evaluacion, setEvaluacion] = useState({
+    problema: 0,
+    metodologia: 0,
+    innovacion: 0,
+    impacto: 0,
+  });
+
 
   const handleNavigate = (tab: string, path: string) => {
     setActiveTab(tab);
@@ -165,29 +173,33 @@ export default function ProyectosJuez() {
         </div>
 
         <h2 className="text-2xl font-bold text-[#2E2E2E] mb-6">Proyectos Asignados</h2>
-        <div className="overflow-x-auto shadow-md rounded-lg">
-          <table className="min-w-full border-separate border-spacing-y-2 text-left">
-            <thead>
-              <tr className="text-gray-700 font-semibold">
-                <th className="px-4 py-2">Nombre</th>
-                <th className="px-4 py-2">ID de Equipo</th>
-                <th className="px-4 py-2">Líder de Equipo</th>
-                <th className="px-4 py-2">No. Integrantes</th>
-                <th className="px-4 py-2">Categoría</th>
-                <th className="px-4 py-2">Acciones</th>
+        <div className="overflow-x-auto shadow-lg rounded-xl border border-gray-200">
+          <table className="min-w-full text-left bg-white rounded-xl overflow-hidden">
+            <thead className="sticky top-0 bg-white shadow-sm z-10">
+              <tr className="text-[#1C3F6A] font-semibold text-sm border-b border-gray-200">
+                <th className="px-6 py-4">Nombre</th>
+                <th className="px-6 py-4">ID de Equipo</th>
+                <th className="px-6 py-4">Líder de Equipo</th>
+                <th className="px-6 py-4">No. Integrantes</th>
+                <th className="px-6 py-4">Categoría</th>
+                <th className="px-6 py-4 text-center">Acciones</th>
               </tr>
             </thead>
-            <tbody>
-              {proyectos.map((p) => (
-                <tr key={p.id} className="bg-[#e6f1fc] hover:bg-[#d2e8fb] transition">
-                  <td className="px-4 py-2">{p.nombre}</td>
-                  <td className="px-4 py-2">{p.equipoId}</td>
-                  <td className="px-4 py-2">{p.lider}</td>
-                  <td className="px-4 py-2">{p.integrantes}</td>
-                  <td className="px-4 py-2">{p.categoria}</td>
-                  <td className="px-4 py-2">
+            <tbody className="text-sm text-gray-700">
+              {proyectos.map((p, index) => (
+                <tr
+                  key={p.id}
+                  className={`transition ${index % 2 === 0 ? "bg-[#f5faff]" : "bg-[#eaf4fc]"
+                    } hover:bg-[#d2e8fb]`}
+                >
+                  <td className="px-6 py-4 whitespace-nowrap">{p.nombre}</td>
+                  <td className="px-6 py-4">{p.equipoId}</td>
+                  <td className="px-6 py-4">{p.lider}</td>
+                  <td className="px-6 py-4">{p.integrantes}</td>
+                  <td className="px-6 py-4">{p.categoria}</td>
+                  <td className="px-6 py-4 flex flex-col sm:flex-row justify-center items-center gap-2">
                     <button
-                      className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-4 py-1 rounded"
+                      className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-4 py-1 rounded text-sm shadow-sm"
                       onClick={() => {
                         setProyectoSeleccionado(p);
                         setMostrarModal(true);
@@ -195,12 +207,116 @@ export default function ProyectosJuez() {
                     >
                       Ver
                     </button>
+                    <button
+                      className="bg-green-500 hover:bg-green-600 text-white px-4 py-1 rounded text-sm shadow-sm"
+                      onClick={() => {
+                        setProyectoSeleccionado(p);
+                        setMostrarModalEvaluacion(true);
+                      }}
+                    >
+                      Evaluar
+                    </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {mostrarModalEvaluacion && proyectoSeleccionado && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+            <div className="bg-gradient-to-br from-white via-[#f0f6ff] to-white rounded-2xl shadow-2xl border border-blue-100 w-full max-w-2xl max-h-[90vh] flex flex-col">
+
+              {/* Encabezado */}
+              <div className="bg-[#1C3F6A] text-white px-8 py-4 rounded-t-2xl shadow-md flex items-center gap-3">
+                <div className="text-2xl">📋</div>
+                <h2 className="text-2xl font-semibold">Evaluar Proyecto</h2>
+              </div>
+
+              {/* Cuerpo scrollable */}
+              <div className="px-8 py-6 overflow-y-auto flex-1">
+                <p className="text-sm text-gray-700 mb-6 text-center">
+                  Califica cada criterio con un puntaje de <strong>1 a 5 estrellas</strong> y escribe un comentario.
+                </p>
+
+                <div className="space-y-8 max-w-md mx-auto">
+                  {[
+                    { clave: "problema", texto: "Definición del Problema" },
+                    { clave: "metodologia", texto: "Metodología" },
+                    { clave: "innovacion", texto: "Innovación" },
+                    { clave: "impacto", texto: "Impacto" },
+                  ].map(({ clave, texto }) => (
+                    <div key={clave}>
+                      <label className="block text-lg font-semibold text-[#2E2E2E] mb-1">{texto}</label>
+                      {/* Medias estrellas funcionales */}
+                      <div className="flex justify-center gap-1 mb-2">
+                        {[1, 2, 3, 4, 5].map((i) => {
+                          const value = evaluacion[clave as keyof typeof evaluacion];
+                          const fill = value >= i ? 100 : value >= i - 0.5 ? 50 : 0;
+
+                          return (
+                            <svg
+                              key={i}
+                              viewBox="0 0 24 24"
+                              className="w-6 h-6 cursor-pointer transition-transform duration-150 hover:scale-125"
+                              onClick={(e) => {
+                                const { left, width } = e.currentTarget.getBoundingClientRect();
+                                const isHalf = e.clientX - left < width / 2;
+                                const newValue = isHalf ? i - 0.5 : i;
+                                setEvaluacion((prev) => ({ ...prev, [clave]: newValue }));
+                              }}
+                            >
+                              <defs>
+                                <linearGradient id={`grad-${clave}-${i}`}>
+                                  <stop offset={`${fill}%`} stopColor="#facc15" />
+                                  <stop offset={`${fill}%`} stopColor="#e5e7eb" />
+                                </linearGradient>
+                              </defs>
+                              <path
+                                fill={`url(#grad-${clave}-${i})`}
+                                d="M12 .587l3.668 7.431 8.2 1.193-5.934 5.782 1.4 8.172L12 18.896l-7.334 3.869 1.4-8.172L.132 9.211l8.2-1.193z"
+                              />
+                            </svg>
+                          );
+                        })}
+                      </div>
+                      <textarea
+                        placeholder={`Observaciones sobre ${texto.toLowerCase()}...`}
+                        rows={3}
+                        className="w-full p-3 rounded-lg border border-gray-300 shadow-inner text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Botones */}
+              <div className="px-8 py-4 bg-white rounded-b-2xl flex justify-end gap-4 border-t">
+                <button
+                  className="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-md font-medium border border-gray-300 shadow-sm"
+                  onClick={() => {
+                    setMostrarModalEvaluacion(false);
+                    setEvaluacion({ problema: 0, metodologia: 0, innovacion: 0, impacto: 0 });
+                    setComentario("");
+                    setProyectoSeleccionado(null);
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="px-5 py-2 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-md font-medium shadow-md"
+                  onClick={() => {
+                    console.log("Evaluación enviada:", evaluacion);
+                    setMostrarModalEvaluacion(false);
+                    setEvaluacion({ problema: 0, metodologia: 0, innovacion: 0, impacto: 0 });
+                  }}
+                >
+                  Guardar Evaluación
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {mostrarModal && proyectoSeleccionado && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
