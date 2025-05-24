@@ -11,6 +11,8 @@ import org.springframework.stereotype.Repository;
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Usuario findByCorreo(String correo);
 
+    boolean existsByCorreo(String correo);
+
     Usuario findByTokenVerificacion(String tokenVerificacion);
 
     Usuario findByTokenRecuperacion(String tokenRecuperacion); // ✅ nuevo método

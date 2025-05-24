@@ -55,7 +55,7 @@ export default function Home() {
         <div className="flex justify-end">
           <button
             onClick={() => (window.location.href = "/login")}
-            className="bg-[#4FA2D4] text-white px-6 py-2 rounded hover:bg-[#3b90c3] transition font-bold"
+            className="bg-[#4FA2D4] text-white px-6 py-2 rounded hover:bg-[#3b90c3] transition font-bold cursor-pointer"
           >
             Iniciar Sesión
           </button>
@@ -96,7 +96,7 @@ export default function Home() {
         {/* Botón Soporte flotante */}
         <button
           onClick={() => (window.location.href = "/soporte.html")}
-          className="fixed bottom-6 right-6 bg-[#0F2C60] hover:bg-[#3b90c3] text-white px-6 py-3 rounded-full flex items-center gap-2 shadow-md transition"
+          className="fixed bottom-6 right-6 bg-[#0F2C60] hover:bg-[#3b90c3] text-white px-6 py-3 rounded-full flex items-center gap-2 shadow-md transition cursor-pointer"
         >
           <RiHeadphoneLine className="text-lg" />
           <span className="text-sm font-medium">Soporte</span>

@@ -24,7 +24,9 @@ export default function RegistroJuez() {
   } = useUser();
 
   const [profileImage, setProfileImage] = useState("/avatar.png");
-  const [instituciones, setInstituciones] = useState<{ id: number; nombre: string }[]>([]);
+  const [instituciones, setInstituciones] = useState<
+    { id: number; nombre: string }[]
+  >([]);
   const [institucionSeleccionada, setInstitucionSeleccionada] = useState("");
 
   // Obtener instituciones desde el backend
@@ -53,18 +55,24 @@ export default function RegistroJuez() {
     router.push("/registro/juez/contra"); // Cambiar si el juez tiene otra ruta
   };
 
-  const nombreCompleto = `${apellidoPaterno} ${apellidoMaterno} ${nombres}`.trim();
+  const nombreCompleto =
+    `${nombres} ${apellidoPaterno} ${apellidoMaterno}`.trim();
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-white font-sans">
       <div className="text-center mb-6">
         <img src="/logo.png" alt="Logo" className="w-28 mx-auto mb-2" />
         <h1 className="text-xl font-bold text-gray-800">ProjeXus</h1>
-        <p className="text-sm font-medium text-gray-600">Completa tu registro como Juez</p>
+        <p className="text-sm font-medium text-gray-600">
+          Completa tu registro como Juez
+        </p>
       </div>
 
       <div className="bg-white shadow-md border border-gray-200 rounded-xl px-8 py-10 max-w-6xl w-full">
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 md:grid-cols-4 gap-4"
+        >
           <input
             type="text"
             placeholder="Nombre completo"
@@ -121,14 +129,6 @@ export default function RegistroJuez() {
             onChange={(e) => setTelefono(e.target.value)}
           />
 
-          <input
-            type="text"
-            placeholder="Dirección"
-            required
-            className="col-span-4 border rounded px-3 py-2"
-            onChange={(e) => setDireccion(e.target.value)}
-          />
-
           <select
             className="col-span-1 border rounded px-3 py-2"
             required
@@ -177,7 +177,7 @@ export default function RegistroJuez() {
             <option value="Yucatán">Yucatán</option>
             <option value="Zacatecas">Zacatecas</option>
           </select>
-          
+
           <input
             type="text"
             placeholder="Ciudad"
@@ -194,10 +194,20 @@ export default function RegistroJuez() {
             onChange={(e) => setCodigoPostal(e.target.value)}
           />
 
+          <input
+            type="text"
+            placeholder="Dirección"
+            required
+            className="col-span-4 border rounded px-3 py-2"
+            onChange={(e) => setDireccion(e.target.value)}
+          />
+
           {/* Imagen */}
           <div className="col-span-4 text-center pt-6">
             <div className="flex justify-center items-center flex-col">
-              <h2 className="text-sm font-medium text-gray-700 mb-2">Foto de Perfil</h2>
+              <h2 className="text-sm font-medium text-gray-700 mb-2">
+                Foto de Perfil
+              </h2>
               <div className="relative w-24 h-24">
                 <img
                   src={profileImage || "/avatar.png"}

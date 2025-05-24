@@ -24,7 +24,10 @@ export default function RegistroContraseña() {
     imagenUrl,
     setContrasena,
   } = useUser();
+  const [mensajeError, setMensajeError] = useState("");
+  const [mensajeExito, setMensajeExito] = useState("");
 
+  const [mostrarModal, setMostrarModal] = useState(false);
   const [contrasena, setContrasenaLocal] = useState("");
   const [confirmarContrasena, setConfirmarContrasena] = useState("");
   const recaptchaRef = useRef<ReCAPTCHA>(null);
@@ -33,7 +36,10 @@ export default function RegistroContraseña() {
     e.preventDefault();
 
     if (contrasena !== confirmarContrasena) {
-      alert("Las contraseñas no coinciden");
+      setMensajeError(
+        "Las contraseñas no coinciden. Por favor verifica ambos campos."
+      );
+      setMostrarModal(true);
       return;
     }
 
@@ -80,14 +86,16 @@ export default function RegistroContraseña() {
       if (response.ok) {
         const data = await response.json();
         console.log("Usuario registrado:", data);
-        alert("Usuario registrado correctamente.");
-        router.push("/registro/juez/verificacion");
+        setMensajeExito("Tu registro se ha completado con éxito.");
+        setMostrarModal(true);
+        setTimeout(() => {
+          router.push("/registro/juez/verificacion");
+        }, 2000); // espera 2 segundos antes de redirigir
       } else {
-        const errorData = await response.json();
-        console.error("Error:", errorData);
-        alert(
-          `Error: ${errorData.message || "No se pudo registrar el usuario"}`
-        );
+        const errorText = await response.text();
+        console.error("Error:", errorText);
+        setMensajeError(errorText || "No se pudo registrar el usuario.");
+        setMostrarModal(true);
       }
     } catch (error) {
       console.error("Error al registrar el usuario", error);
@@ -134,7 +142,7 @@ export default function RegistroContraseña() {
           <div className="text-center pt-6">
             <button
               type="submit"
-              className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition"
+              className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition cursor-pointer"
             >
               Finalizar Registro
             </button>
@@ -151,17 +159,54 @@ export default function RegistroContraseña() {
               ✓
             </div>
             <p className="text-sm font-medium mt-2">Datos Principales</p>
-            <p className="text-xs text-gray-500">
-              Nombre y correo electrónico
-            </p>
+            <p className="text-xs text-gray-500">Nombre y correo electrónico</p>
           </div>
           <div className="relative z-10 flex flex-col items-center w-1/2">
             <div className="w-6 h-6 bg-white border-[6px] border-[#4FA2D4] rounded-full" />
             <p className="text-sm font-medium mt-2">Escoge una contraseña</p>
-            <p className="text-xs text-gray-500">Escoge una contraseña segura</p>
+            <p className="text-xs text-gray-500">
+              Escoge una contraseña segura
+            </p>
           </div>
         </div>
       </div>
+      {mostrarModal && (
+        <div className="fixed inset-0 bg-white/30 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center border border-gray-200 transition-all duration-300 transform scale-95 opacity-0 animate-fade-in">
+            <div className="flex flex-col items-center mb-4">
+              <svg
+                className="w-10 h-10 text-[#4FA2D4]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"
+                />
+              </svg>
+              <h2 className="text-base font-semibold text-gray-800 mt-3">
+                {mensajeExito ? "¡Registro exitoso!" : "Aviso"}
+              </h2>
+            </div>
+
+            <p className="text-sm text-gray-600">
+              {mensajeExito || mensajeError}
+            </p>
+
+            {!mensajeExito && (
+              <button
+                onClick={() => setMostrarModal(false)}
+                className="mt-6 px-5 py-2 rounded-md bg-[#4FA2D4] text-white font-medium hover:bg-[#3b90c3] transition cursor-pointer"
+              >
+                Cerrar
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

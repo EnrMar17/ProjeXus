@@ -68,6 +68,12 @@ public class UsuarioController {
     @Autowired
     private CorreoService correoService;
 
+    @GetMapping("/existe")
+    public ResponseEntity<Boolean> correoExiste(@RequestParam String correo) {
+        boolean existe = usuarioRepository.existsByCorreo(correo);
+        return ResponseEntity.ok(existe);
+    }
+
     // REGISTRO CON VERIFICACIÓN
     @PostMapping(consumes = "application/json", produces = "application/json")
     public ResponseEntity<?> registrarUsuario(@RequestBody UsuarioRegistroRequest request,
@@ -120,47 +126,46 @@ public class UsuarioController {
     }
 
     private void enviarCorreoVerificacion(Usuario usuario) {
-    String enlace = "http://localhost:8080/api/usuarios/verificar?token=" + usuario.getTokenVerificacion();
+        String enlace = "http://localhost:8080/api/usuarios/verificar?token=" + usuario.getTokenVerificacion();
 
-    String html;
+        String html;
 
-    if ("juez".equalsIgnoreCase(usuario.getRol())) {
-        html = "<div style='font-family: sans-serif; padding: 20px;'>"
-                + "<h2 style='color: #2e6da4;'>¡Bienvenido a ProjeXus, " + usuario.getNombres() + "!</h2>"
-                + "<p>Gracias por registrarte como <strong>Juez</strong>. Verifica tu correo haciendo clic en el siguiente botón:</p>"
-                + "<a href='" + enlace
-                + "' style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; color: white; text-decoration: none; border-radius: 5px;'>Verificar cuenta</a>"
-                + "<p style='margin-top: 20px;'>Este enlace expira en 24 horas.</p>"
-                + "<p style='color: #888;'>Si no solicitaste esta cuenta, puedes ignorar este correo.</p>"
-                + "</div>";
-    } else {
-        html = "<div style='font-family: sans-serif; padding: 20px;'>"
-                + "<h2 style='color: #2e6da4;'>¡Bienvenido a ProjeXus, " + usuario.getNombres() + "!</h2>"
-                + "<p>Gracias por registrarte como <strong>Participante</strong>. Verifica tu correo haciendo clic en el siguiente botón:</p>"
-                + "<a href='" + enlace
-                + "' style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; color: white; text-decoration: none; border-radius: 5px;'>Verificar cuenta</a>"
-                + "<p style='margin-top: 20px;'>Este enlace expira en 24 horas.</p>"
-                + "<p style='color: #888;'>Si no solicitaste esta cuenta, puedes ignorar este correo.</p>"
-                + "</div>";
+        if ("juez".equalsIgnoreCase(usuario.getRol())) {
+            html = "<div style='font-family: sans-serif; padding: 20px;'>"
+                    + "<h2 style='color: #2e6da4;'>¡Bienvenido a ProjeXus, " + usuario.getNombres() + "!</h2>"
+                    + "<p>Gracias por registrarte como <strong>Juez</strong>. Verifica tu correo haciendo clic en el siguiente botón:</p>"
+                    + "<a href='" + enlace
+                    + "' style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; color: white; text-decoration: none; border-radius: 5px;'>Verificar cuenta</a>"
+                    + "<p style='margin-top: 20px;'>Este enlace expira en 24 horas.</p>"
+                    + "<p style='color: #888;'>Si no solicitaste esta cuenta, puedes ignorar este correo.</p>"
+                    + "</div>";
+        } else {
+            html = "<div style='font-family: sans-serif; padding: 20px;'>"
+                    + "<h2 style='color: #2e6da4;'>¡Bienvenido a ProjeXus, " + usuario.getNombres() + "!</h2>"
+                    + "<p>Gracias por registrarte como <strong>Participante</strong>. Verifica tu correo haciendo clic en el siguiente botón:</p>"
+                    + "<a href='" + enlace
+                    + "' style='display: inline-block; padding: 10px 20px; background-color: #2e6da4; color: white; text-decoration: none; border-radius: 5px;'>Verificar cuenta</a>"
+                    + "<p style='margin-top: 20px;'>Este enlace expira en 24 horas.</p>"
+                    + "<p style='color: #888;'>Si no solicitaste esta cuenta, puedes ignorar este correo.</p>"
+                    + "</div>";
+        }
+
+        try {
+            MimeMessage mensaje = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");
+
+            helper.setTo(usuario.getCorreo());
+            helper.setSubject("Verificación de correo - ProjeXus");
+            helper.setFrom("ProjeXus <noreply.projexus@gmail.com>");
+            helper.setText(html, true);
+
+            mailSender.send(mensaje);
+            System.out.println("✅ Correo de verificación enviado a: " + usuario.getCorreo());
+        } catch (Exception e) {
+            System.out.println("❌ Error al enviar correo HTML:");
+            e.printStackTrace();
+        }
     }
-
-    try {
-        MimeMessage mensaje = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");
-
-        helper.setTo(usuario.getCorreo());
-        helper.setSubject("Verificación de correo - ProjeXus");
-        helper.setFrom("ProjeXus <noreply.projexus@gmail.com>");
-        helper.setText(html, true);
-
-        mailSender.send(mensaje);
-        System.out.println("✅ Correo de verificación enviado a: " + usuario.getCorreo());
-    } catch (Exception e) {
-        System.out.println("❌ Error al enviar correo HTML:");
-        e.printStackTrace();
-    }
-}
-
 
     @GetMapping("/verificar")
     public void verificarCuenta(@RequestParam String token, HttpServletResponse response) throws Exception {
@@ -192,7 +197,6 @@ public class UsuarioController {
 
         response.sendRedirect(redireccion);
     }
-
 
     // CONTRASEÑA ADMIN
     @PutMapping("/actualizarContraseña/{correo}")
@@ -509,6 +513,7 @@ public class UsuarioController {
         System.out.println("✅ Equipo encontrado: " + equipo.getNombre());
         return ResponseEntity.ok(new EquipoDTO(equipo));
     }
+
     @Autowired
     private InstitucionRepository institucionRepository;
 
@@ -526,6 +531,5 @@ public class UsuarioController {
 
         return ResponseEntity.ok(institucion.getNombre());
     }
-
 
 }
