@@ -10,7 +10,11 @@ import com.projexus.ProjeXus.repository.ReconocimientoRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.service.ReconocimientoService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.Map;
+import java.util.HashMap;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -98,4 +102,24 @@ public class ReconocimientoController {
 
         return "Reconocimientos generados exitosamente";
     }
+
+    @GetMapping("/verificar/{clave}")
+    public ResponseEntity<?> verificarReconocimiento(@PathVariable String clave) {
+        Reconocimiento reconocimiento = reconocimientoRepository.findByClaveUnica(clave);
+
+        if (reconocimiento == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("❌ Clave no válida");
+        }
+
+        Map<String, Object> respuesta = new HashMap<>();
+        respuesta.put("nombre", reconocimiento.getUsuario().getNombres() + " " +
+                reconocimiento.getUsuario().getApellidoPaterno() + " " +
+                reconocimiento.getUsuario().getApellidoMaterno());
+        respuesta.put("tipo", reconocimiento.getTipo());
+        respuesta.put("convocatoria", reconocimiento.getConvocatoria().getNombre());
+        respuesta.put("fecha", reconocimiento.getFechaGeneracion());
+
+        return ResponseEntity.ok(respuesta);
+    }
+
 }
