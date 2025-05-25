@@ -48,6 +48,10 @@ export default function RegistroContraseña() {
 
     setContrasena(contrasena);
 
+    const registroSession = JSON.parse(
+      sessionStorage.getItem("registroUsuario") || "{}"
+    );
+
     const usuarioData = {
       nombres,
       apellidoPaterno,
@@ -64,10 +68,13 @@ export default function RegistroContraseña() {
       ciudad,
       codigoPostal,
       institucionId,
-      imagenUrl: imagenUrl || null,
+      imagenUrl: registroSession.imagen || null, // ← ya es solo la URL pública
     };
 
     try {
+      console.log("🚀 Datos que se envían al backend:");
+      console.log(JSON.stringify(usuarioData, null, 2));
+
       const response = await fetch(
         `http://localhost:8080/api/usuarios?recaptchaToken=${token}`,
         {
@@ -134,7 +141,7 @@ export default function RegistroContraseña() {
           <div className="text-center pt-4">
             <button
               type="submit"
-              className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition"
+              className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition cursor-pointer"
             >
               Finalizar Registro
             </button>

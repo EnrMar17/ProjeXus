@@ -36,7 +36,7 @@ public class Usuario {
     @Column(name = "institucion_id")
     private Long institucionId;
 
-    @Column(name = "imagen_url", length = 10000)
+    @Column(name = "imagen_url")
     private String imagenUrl;
 
     @Column(name = "verificado")

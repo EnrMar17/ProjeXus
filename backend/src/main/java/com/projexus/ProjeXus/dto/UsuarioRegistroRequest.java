@@ -10,6 +10,7 @@ public class UsuarioRegistroRequest {
     private String correo;
     private String contrasena;
     private String rol; // "participante" o "juez"
+    private String imagenUrl;
 
     private String sexo;
     private LocalDate fechaNacimiento;
@@ -24,7 +25,7 @@ public class UsuarioRegistroRequest {
     private String codigoPostal;
 
     private Long institucionId;
-    private String imagenUrl; // opcional si se sube antes
+    // private String imagenUrl; // opcional si se sube antes
 
     // Getters y Setters
 
