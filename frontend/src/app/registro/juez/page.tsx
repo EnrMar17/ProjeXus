@@ -240,7 +240,7 @@ export default function RegistroJuez() {
           <div className="col-span-4 text-center pt-6">
             <button
               type="submit"
-              className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition"
+              className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition cursor-pointer"
             >
               Continuar
             </button>

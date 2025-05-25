@@ -397,6 +397,7 @@ public class UsuarioController {
         }
 
         usuario.setVerificacion2FAActivada(dto.isActivo());
+
         usuarioRepository.save(usuario);
 
         String estado = dto.isActivo() ? "activada" : "desactivada";

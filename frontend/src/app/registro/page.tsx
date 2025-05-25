@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useUser } from "@/context/UserContext";
+import { signOut } from "next-auth/react";
+import { useEffect } from "react";
 
 export default function RegistroPage() {
   const router = useRouter();
@@ -15,6 +17,15 @@ export default function RegistroPage() {
   const [correoInput, setCorreoInput] = useState("");
   const [mensajeError, setMensajeError] = useState("");
   const [mostrarModal, setMostrarModal] = useState(false);
+
+  // al iniciar registro manual, cerrar sesión de Google
+  useEffect(() => {
+    signOut({ redirect: false });
+    setNombres("");
+    setApellidoPaterno("");
+    setApellidoMaterno("");
+    setCorreo("");
+  }, []);
 
   const handleRegistro = async (rol: "participante" | "juez") => {
     if (!correoInput) {
@@ -35,6 +46,16 @@ export default function RegistroPage() {
         setMostrarModal(true);
         return;
       }
+
+      // 🧹 Limpiar posibles datos viejos
+      sessionStorage.removeItem("registroUsuario");
+      sessionStorage.removeItem("registroManual");
+
+      // Resetear valores anteriores en el contexto también
+      setNombres("");
+      setApellidoPaterno("");
+      setApellidoMaterno("");
+      setCorreo("");
 
       // Guardar en contexto
       setNombres(nombresInput);
@@ -103,14 +124,14 @@ export default function RegistroPage() {
             <button
               type="button"
               onClick={() => handleRegistro("participante")}
-              className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white font-semibold py-2 rounded transition"
+              className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white font-semibold py-2 rounded transition cursor-pointer"
             >
               Participante
             </button>
             <button
               type="button"
               onClick={() => handleRegistro("juez")}
-              className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white font-semibold py-2 rounded transition"
+              className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white font-semibold py-2 rounded transition cursor-pointer"
             >
               Juez
             </button>
