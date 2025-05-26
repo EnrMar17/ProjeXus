@@ -5,14 +5,49 @@ import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import { useSession } from "next-auth/react";
 import { supabase } from "@/lib/supabase";
+import SelectInstitucion from "@/components/ui/SelectInstitucion";
+import SelectPais from "@/components/ui/SelectPais";
+import { useProteccionDeRutaRegistro } from "@/hooks/useProteccionDeRutaRegistro";
+import ModalConfirm from "@/components/ui/ModalConfirm";
+import { usePathname } from "next/navigation";
 
+const estadosMexico = [
+  "Aguascalientes",
+  "Baja California",
+  "Baja California Sur",
+  "Campeche",
+  "Chiapas",
+  "Chihuahua",
+  "Ciudad de México",
+  "Coahuila",
+  "Colima",
+  "Durango",
+  "Estado de México",
+  "Guanajuato",
+  "Guerrero",
+  "Hidalgo",
+  "Jalisco",
+  "Michoacán",
+  "Morelos",
+  "Nayarit",
+  "Nuevo León",
+  "Oaxaca",
+  "Puebla",
+  "Querétaro",
+  "Quintana Roo",
+  "San Luis Potosí",
+  "Sinaloa",
+  "Sonora",
+  "Tabasco",
+  "Tamaulipas",
+  "Tlaxcala",
+  "Veracruz",
+  "Yucatán",
+  "Zacatecas",
+];
 export default function RegistroJuez() {
   const router = useRouter();
   const {
-    nombres,
-    apellidoPaterno,
-    apellidoMaterno,
-    correo,
     setInstitucionId,
     setSexo,
     setFechaNacimiento,
@@ -22,17 +57,96 @@ export default function RegistroJuez() {
     setEstado,
     setCiudad,
     setCodigoPostal,
-    setImagenUrl,
+    setNombres,
+    setApellidoPaterno,
+    setApellidoMaterno,
+    setCorreo,
+    nombres,
+    apellidoPaterno,
+    apellidoMaterno,
+    correo,
   } = useUser();
 
-  const [profileImage, setProfileImage] = useState("/avatar.png");
-  const [instituciones, setInstituciones] = useState<
-    { id: number; nombre: string }[]
-  >([]);
-  const [institucionSeleccionada, setInstitucionSeleccionada] = useState("");
+  const [instituciones, setInstituciones] = useState<any[]>([]);
+  interface Institucion {
+    id: number;
+    nombre: string;
+  }
+  const [imagenUrl, setImagenUrl] = useState("");
+  const [profileImage, setProfileImage] = useState("");
+  const { data: session } = useSession();
+  const [institucionSeleccionada, setInstitucionSeleccionada] =
+    useState<Institucion | null>(null);
+  const [estadoSeleccionado, setEstadoSeleccionado] = useState("");
+  const [paisSeleccionado, setPaisSeleccionado] = useState("");
+  const [mostrarModal, setMostrarModal] = useState(false);
+  const [rutaPendiente, setRutaPendiente] = useState<string | null>(null);
+  const pathname = usePathname();
+
+  useProteccionDeRutaRegistro({
+    datos: {
+      nombres,
+      apellidoPaterno,
+      apellidoMaterno,
+      correo,
+      imagen: profileImage,
+    },
+    onBloqueo: () => setMostrarModal(true),
+  });
+
+  useEffect(() => {
+    const bloquearRetroceso = (e: PopStateEvent) => {
+      e.preventDefault();
+
+      const previousURL = document.referrer || "/registro";
+      setRutaPendiente(previousURL);
+      setMostrarModal(true);
+
+      // Volver a empujar la ruta actual para bloquear
+      history.pushState(null, "", pathname);
+    };
+
+    // Empuja una entrada falsa para que el botón "atrás" dispare popstate
+    history.pushState(null, "", pathname);
+    window.addEventListener("popstate", bloquearRetroceso);
+
+    return () => {
+      window.removeEventListener("popstate", bloquearRetroceso);
+    };
+  }, [pathname]);
 
   // Obtener instituciones desde el backend
   useEffect(() => {
+    const datosManual = JSON.parse(
+      sessionStorage.getItem("registroManual") || "{}"
+    );
+
+    if (datosManual?.correo) {
+      setApellidoPaterno(datosManual.apellidoPaterno || "");
+      setApellidoMaterno(datosManual.apellidoMaterno || "");
+      setNombres(datosManual.nombres || "");
+      setCorreo(datosManual.correo || "");
+      //setImagenUrl("");
+      return;
+    }
+
+    if (session?.user) {
+      setApellidoPaterno("");
+      setApellidoMaterno("");
+      setNombres(session.user.name || "");
+      setCorreo(session.user.email || "");
+
+      fetch(
+        `http://localhost:8080/api/usuarios/verificar-registro?correo=${session.user.email}`
+      )
+        .then((res) => res.text())
+        .then((estado) => {
+          if (estado === "REGISTRADO") {
+            router.push("/ya-registrado");
+          }
+        });
+    }
+
     const fetchInstituciones = async () => {
       try {
         const res = await fetch("http://localhost:8080/api/instituciones");
@@ -68,18 +182,37 @@ export default function RegistroJuez() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setImagenUrl(profileImage);
 
-    const id = parseInt(institucionSeleccionada);
-    if (id) {
-      setInstitucionId(id);
+    if (!institucionSeleccionada) {
+      alert("Debes seleccionar una institución válida.");
+      return;
     }
+    setInstitucionId(institucionSeleccionada.id);
+    setPais(paisSeleccionado);
+
+    setEstado(estadoSeleccionado);
+
+    // ✅ GUARDAR imagen antes de ir a la siguiente pantalla
+    sessionStorage.setItem(
+      "registroUsuario",
+      JSON.stringify({
+        imagen: profileImage,
+      })
+    );
+
+    // ✅ Comprobación visual (esto lo puedes quitar después)
+    console.log("Imagen guardada en sessionStorage:", profileImage);
 
     router.push("/registro/juez/verificacion"); // Cambiar si el juez tiene otra ruta
   };
 
-  const nombreCompleto =
-    `${nombres} ${apellidoPaterno} ${apellidoMaterno}`.trim();
+  const datosManual = JSON.parse(
+    sessionStorage.getItem("registroManual") || "{}"
+  );
+
+  const nombreCompleto = datosManual?.nombres
+    ? `${datosManual.nombres} ${datosManual.apellidoPaterno} ${datosManual.apellidoMaterno}`
+    : `${nombres} ${apellidoPaterno} ${apellidoMaterno}`;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-white font-sans">
@@ -112,19 +245,11 @@ export default function RegistroJuez() {
             className="col-span-2 border rounded px-3 py-2 bg-gray-100"
           />
 
-          <select
-            className="col-span-2 border rounded px-3 py-2"
-            required
-            value={institucionSeleccionada}
-            onChange={(e) => setInstitucionSeleccionada(e.target.value)}
-          >
-            <option value="">Selecciona tu institución</option>
-            {instituciones.map((inst) => (
-              <option key={inst.id} value={inst.id}>
-                {inst.nombre}
-              </option>
-            ))}
-          </select>
+          <SelectInstitucion
+            instituciones={instituciones}
+            valorSeleccionado={institucionSeleccionada}
+            onChange={setInstitucionSeleccionada}
+          />
 
           <select
             className="col-span-2 border rounded px-3 py-2"
@@ -152,54 +277,35 @@ export default function RegistroJuez() {
             onChange={(e) => setTelefono(e.target.value)}
           />
 
-          <select
-            className="col-span-1 border rounded px-3 py-2"
-            required
-            onChange={(e) => setPais(e.target.value)}
-          >
-            <option value="">País</option>
-            <option value="México">México</option>
-          </select>
+          <SelectPais
+            valorSeleccionado={paisSeleccionado}
+            onChange={setPaisSeleccionado}
+          />
 
-          <select
-            className="col-span-1 border rounded px-3 py-2"
-            required
-            onChange={(e) => setEstado(e.target.value)}
-          >
-            <option value="">Estado</option>
-            <option value="Aguascalientes">Aguascalientes</option>
-            <option value="Baja California">Baja California</option>
-            <option value="Baja California Sur">Baja California Sur</option>
-            <option value="Campeche">Campeche</option>
-            <option value="Chiapas">Chiapas</option>
-            <option value="Chihuahua">Chihuahua</option>
-            <option value="Ciudad de México">Ciudad de México</option>
-            <option value="Coahuila">Coahuila</option>
-            <option value="Colima">Colima</option>
-            <option value="Durango">Durango</option>
-            <option value="Estado de México">Estado de México</option>
-            <option value="Guanajuato">Guanajuato</option>
-            <option value="Guerrero">Guerrero</option>
-            <option value="Hidalgo">Hidalgo</option>
-            <option value="Jalisco">Jalisco</option>
-            <option value="Michoacán">Michoacán</option>
-            <option value="Morelos">Morelos</option>
-            <option value="Nayarit">Nayarit</option>
-            <option value="Nuevo León">Nuevo León</option>
-            <option value="Oaxaca">Oaxaca</option>
-            <option value="Puebla">Puebla</option>
-            <option value="Querétaro">Querétaro</option>
-            <option value="Quintana Roo">Quintana Roo</option>
-            <option value="San Luis Potosí">San Luis Potosí</option>
-            <option value="Sinaloa">Sinaloa</option>
-            <option value="Sonora">Sonora</option>
-            <option value="Tabasco">Tabasco</option>
-            <option value="Tamaulipas">Tamaulipas</option>
-            <option value="Tlaxcala">Tlaxcala</option>
-            <option value="Veracruz">Veracruz</option>
-            <option value="Yucatán">Yucatán</option>
-            <option value="Zacatecas">Zacatecas</option>
-          </select>
+          {paisSeleccionado === "México" ? (
+            <select
+              className="col-span-1 border rounded px-3 py-2"
+              required
+              value={estadoSeleccionado}
+              onChange={(e) => setEstadoSeleccionado(e.target.value)}
+            >
+              <option value="">Estado</option>
+              {estadosMexico.map((estado) => (
+                <option key={estado} value={estado}>
+                  {estado}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              placeholder="Estado / Provincia"
+              className="col-span-1 border rounded px-3 py-2"
+              required
+              value={estadoSeleccionado}
+              onChange={(e) => setEstadoSeleccionado(e.target.value)}
+            />
+          )}
 
           <input
             type="text"
@@ -275,6 +381,24 @@ export default function RegistroJuez() {
           </div>
         </form>
       </div>
+      <ModalConfirm
+        mostrar={mostrarModal}
+        titulo="¿Estás seguro de salir?"
+        descripcion="Si abandonas esta página, se perderán los datos ingresados."
+        onCancelar={() => {
+          setMostrarModal(false);
+          setRutaPendiente(null);
+        }}
+        onConfirmar={() => {
+          sessionStorage.removeItem("registroUsuario");
+          setMostrarModal(false);
+          if (rutaPendiente) {
+            router.push(rutaPendiente);
+          } else {
+            router.push("/registro");
+          }
+        }}
+      />
     </div>
   );
 }

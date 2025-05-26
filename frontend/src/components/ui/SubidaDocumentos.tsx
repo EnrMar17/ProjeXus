@@ -11,20 +11,28 @@ export default function SubidaDocumentos() {
   const [tipoRequisito, setTipoRequisito] = useState("");
   const [mensajeRequisito, setMensajeRequisito] = useState("");
 
-  const subirArchivo = async (archivo: File, tipo: string, categoria: string, setMensaje: (msg: string) => void) => {
+  const subirArchivo = async (
+    archivo: File,
+    tipo: string,
+    categoria: string,
+    setMensaje: (msg: string) => void
+  ) => {
     const formData = new FormData();
     formData.append("archivo", archivo);
     formData.append("tipo", tipo);
     formData.append("categoria", categoria);
 
     try {
-      const res = await fetch("http://localhost:8080/api/investigador/subir-documento", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
-        },
-        body: formData,
-      });
+      const res = await fetch(
+        "http://localhost:8080/api/investigador/subir-documento",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+          },
+          body: formData,
+        }
+      );
 
       if (res.ok) {
         setMensaje("✅ Documento subido correctamente");
@@ -40,14 +48,15 @@ export default function SubidaDocumentos() {
 
   return (
     <div className="space-y-8 mt-6">
-
       {/* DOCUMENTO DE IDENTIDAD */}
-      <div className="bg-white p-6 rounded shadow max-w-xl">
-        <h3 className="text-lg font-bold mb-2 text-[#0A2E5C]">Subir documento de identidad</h3>
+      <div className="bg-white p-6 rounded-lg shadow-md border max-w-xl">
+        <h3 className="text-lg font-bold mb-4 text-[#0A2E5C]">
+          Subir documento de identidad
+        </h3>
         <select
           value={tipoIdentidad}
           onChange={(e) => setTipoIdentidad(e.target.value)}
-          className="w-full mb-2 border px-3 py-2 rounded"
+          className="w-full mb-3 border px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]"
         >
           <option value="">Selecciona un tipo</option>
           <option value="INE">INE</option>
@@ -58,13 +67,18 @@ export default function SubidaDocumentos() {
           type="file"
           accept=".pdf"
           onChange={(e) => setArchivoIdentidad(e.target.files?.[0] || null)}
-          className="mb-2"
+          className="mb-3"
         />
         <button
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className="bg-[#0A2E5C] text-white px-4 py-2 rounded hover:bg-[#143B70] transition"
           onClick={() => {
             if (archivoIdentidad && tipoIdentidad) {
-              subirArchivo(archivoIdentidad, tipoIdentidad, "identidad", setMensajeIdentidad);
+              subirArchivo(
+                archivoIdentidad,
+                tipoIdentidad,
+                "identidad",
+                setMensajeIdentidad
+              );
             } else {
               setMensajeIdentidad("❌ Selecciona tipo y archivo");
             }
@@ -76,30 +90,39 @@ export default function SubidaDocumentos() {
       </div>
 
       {/* DOCUMENTOS DE REQUISITO */}
-      <div className="bg-white p-6 rounded shadow max-w-xl">
-        <h3 className="text-lg font-bold mb-2 text-[#0A2E5C]">Subir requisitos PIIM (1.1 a 1.4)</h3>
+      <div className="bg-white p-6 rounded-lg shadow-md border max-w-xl">
+        <h3 className="text-lg font-bold mb-4 text-[#0A2E5C]">
+          Subir requisitos PIIM (1.1 a 1.4)
+        </h3>
         <select
           value={tipoRequisito}
           onChange={(e) => setTipoRequisito(e.target.value)}
-          className="w-full mb-2 border px-3 py-2 rounded"
+          className="w-full mb-3 border px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]"
         >
           <option value="">Selecciona un requisito</option>
           <option value="Requisito 1.1">Adscripción institucional (1.1)</option>
           <option value="Requisito 1.2">Productividad (1.2)</option>
           <option value="Requisito 1.3">Docencia o difusión (1.3)</option>
-          <option value="Requisito 1.4">Adscripción fuera del estado (1.4)</option>
+          <option value="Requisito 1.4">
+            Adscripción fuera del estado (1.4)
+          </option>
         </select>
         <input
           type="file"
           accept=".pdf"
           onChange={(e) => setArchivoRequisito(e.target.files?.[0] || null)}
-          className="mb-2"
+          className="mb-3"
         />
         <button
-          className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+          className="bg-[#4FA2D4] text-white px-4 py-2 rounded hover:bg-[#3b90c3] transition"
           onClick={() => {
             if (archivoRequisito && tipoRequisito) {
-              subirArchivo(archivoRequisito, tipoRequisito, "requisito", setMensajeRequisito);
+              subirArchivo(
+                archivoRequisito,
+                tipoRequisito,
+                "requisito",
+                setMensajeRequisito
+              );
             } else {
               setMensajeRequisito("❌ Selecciona tipo y archivo");
             }
