@@ -4,6 +4,9 @@ import { useUser } from "@/context/UserContext";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { supabase } from "@/lib/supabase";
+import SelectInstitucion from "@/components/ui/SelectInstitucion";
+import SelectPais from "@/components/ui/SelectPais";
+import ModalConfirm from "@/components/ui/ModalConfirm";
 
 const estadosMexico = [
   "Aguascalientes",
@@ -66,8 +69,64 @@ export default function RegistroParticipante() {
   const [profileImage, setProfileImage] = useState("");
   const [imagenUrl, setImagenUrl] = useState("");
   const [instituciones, setInstituciones] = useState<any[]>([]);
-  const [institucionSeleccionada, setInstitucionSeleccionada] = useState("");
+  interface Institucion {
+    id: number;
+    nombre: string;
+  }
+  const [institucionSeleccionada, setInstitucionSeleccionada] =
+    useState<Institucion | null>(null);
   const [estadoSeleccionado, setEstadoSeleccionado] = useState("");
+  const [paisSeleccionado, setPaisSeleccionado] = useState("");
+  const [mostrarModal, setMostrarModal] = useState(false);
+
+  useEffect(() => {
+    const datos = JSON.parse(sessionStorage.getItem("registroUsuario") || "{}");
+
+    if (!datos?.correo && !session?.user?.email) {
+      router.push("/registro");
+    }
+
+    const bloquearSalida = (e: any) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setMostrarModal(true);
+      return false;
+    };
+
+    // Bloquea recarga y cierre (sin el diálogo del navegador)
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+      setMostrarModal(true);
+      return "";
+    };
+
+    // Detecta clic en “atrás” o cambio de ruta
+    const handlePopState = () => {
+      setMostrarModal(true);
+      // Evita el cambio de ruta
+      router.push("/registro/participante");
+    };
+
+    // Bloquea cambio de pestaña / minimizar
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        setMostrarModal(true);
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("unload", bloquearSalida);
+    window.addEventListener("popstate", handlePopState);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("unload", bloquearSalida);
+      window.removeEventListener("popstate", handlePopState);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     const datosManual = JSON.parse(
@@ -80,24 +139,15 @@ export default function RegistroParticipante() {
       setNombres(datosManual.nombres || "");
       setCorreo(datosManual.correo || "");
       setImagenUrl("");
-      //setProfileImage("");
-
-      // ✅ DETENER aquí si es registro manual
       return;
     }
 
-    // Si no había datos manuales, entonces usa la sesión de Google
     if (session?.user) {
-      //const nombre = session.user.name?.split(" ") || [];
-      //setApellidoPaterno(nombre[0] || "");
-      //setApellidoMaterno(nombre[1] || "");
-      //setNombres(nombre.slice(2).join(" ") || "");
       setApellidoPaterno("");
       setApellidoMaterno("");
       setNombres(session.user.name || "");
       setCorreo(session.user.email || "");
       setImagenUrl(session.user.image || "");
-      //setProfileImage(session.user.image || "");
 
       fetch(
         `http://localhost:8080/api/usuarios/verificar-registro?correo=${session.user.email}`
@@ -110,7 +160,6 @@ export default function RegistroParticipante() {
         });
     }
 
-    // Se ejecuta siempre, no afecta
     fetch("http://localhost:8080/api/instituciones")
       .then((res) => res.json())
       .then((data) => setInstituciones(data))
@@ -141,10 +190,12 @@ export default function RegistroParticipante() {
   const handleContinuar = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const seleccionada = instituciones.find(
-      (i) => i.nombre === institucionSeleccionada
-    );
-    if (seleccionada) setInstitucionId(seleccionada.id);
+    if (!institucionSeleccionada) {
+      alert("Debes seleccionar una institución válida.");
+      return;
+    }
+    setInstitucionId(institucionSeleccionada.id);
+    setPais(paisSeleccionado);
 
     setEstado(estadoSeleccionado);
 
@@ -200,19 +251,11 @@ export default function RegistroParticipante() {
             className="col-span-2 border rounded px-3 py-2 bg-gray-100"
           />
 
-          <select
-            className="col-span-2 border rounded px-3 py-2"
-            required
-            value={institucionSeleccionada}
-            onChange={(e) => setInstitucionSeleccionada(e.target.value)}
-          >
-            <option value="">Selecciona tu institución</option>
-            {instituciones.map((inst) => (
-              <option key={inst.id} value={inst.nombre}>
-                {inst.nombre}
-              </option>
-            ))}
-          </select>
+          <SelectInstitucion
+            instituciones={instituciones}
+            valorSeleccionado={institucionSeleccionada}
+            onChange={setInstitucionSeleccionada}
+          />
 
           <select
             className="col-span-2 border rounded px-3 py-2"
@@ -246,27 +289,36 @@ export default function RegistroParticipante() {
             onChange={(e) => setDireccion(e.target.value)}
           />
 
-          <select
-            className="col-span-1 border rounded px-3 py-2"
-            required
-            onChange={(e) => setPais(e.target.value)}
-          >
-            <option value="">País</option>
-            <option value="México">México</option>
-          </select>
-          <select
-            className="col-span-1 border rounded px-3 py-2"
-            required
-            value={estadoSeleccionado}
-            onChange={(e) => setEstadoSeleccionado(e.target.value)}
-          >
-            <option value="">Estado</option>
-            {estadosMexico.map((estado) => (
-              <option key={estado} value={estado}>
-                {estado}
-              </option>
-            ))}
-          </select>
+          <SelectPais
+            valorSeleccionado={paisSeleccionado}
+            onChange={setPaisSeleccionado}
+          />
+
+          {paisSeleccionado === "México" ? (
+            <select
+              className="col-span-1 border rounded px-3 py-2"
+              required
+              value={estadoSeleccionado}
+              onChange={(e) => setEstadoSeleccionado(e.target.value)}
+            >
+              <option value="">Estado</option>
+              {estadosMexico.map((estado) => (
+                <option key={estado} value={estado}>
+                  {estado}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              placeholder="Estado / Provincia"
+              className="col-span-1 border rounded px-3 py-2"
+              required
+              value={estadoSeleccionado}
+              onChange={(e) => setEstadoSeleccionado(e.target.value)}
+            />
+          )}
+
           <input
             type="text"
             placeholder="Ciudad"
@@ -329,21 +381,19 @@ export default function RegistroParticipante() {
             >
               Continuar
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                console.log(
-                  "Contenido de sessionStorage:",
-                  sessionStorage.getItem("registroUsuario")
-                );
-              }}
-              className="text-blue-500 underline text-sm"
-            >
-              Verificar imagen guardada
-            </button>
           </div>
         </form>
       </div>
+      <ModalConfirm
+        mostrar={mostrarModal}
+        titulo="¿Estás seguro de salir?"
+        descripcion="Si abandonas esta página, se perderán los datos ingresados en el registro."
+        onCancelar={() => setMostrarModal(false)}
+        onConfirmar={() => {
+          sessionStorage.removeItem("registroUsuario");
+          router.push("/registro");
+        }}
+      />
     </div>
   );
 }
