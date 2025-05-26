@@ -3,6 +3,7 @@
     "@supabase/supabase-js": "^2.49.4",
     "jwt-decode": "^4.0.0",
     "next-auth": "^4.24.11",
-    "react-select": "^5.10.1"
+    "react-select": "^5.10.1",
+    "tailwindcss-animate": "^1.0.7"
   }
 }

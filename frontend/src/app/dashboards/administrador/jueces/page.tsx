@@ -378,7 +378,7 @@ export default function JuecesPage() {
                     {/* Tabla */}
                     <div className="max-w-[1000px] w-2/3">
                         {loading ? (
-                            <p>Cargando usuarios...</p>
+                            <p>Cargando jueces...</p>
                         ) : (
                             <table className="w-full text-sm border-separate border-spacing-y-2">
                                 <thead>

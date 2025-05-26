@@ -29,7 +29,8 @@ export default function RegistroPage() {
 
   const handleRegistro = async (rol: "participante" | "juez") => {
     if (!correoInput) {
-      alert("Por favor ingresa tu correo institucional.");
+      setMensajeError("Por favor ingresa tu correo institucional.");
+      setMostrarModal(true);
       return;
     }
 
@@ -163,14 +164,9 @@ export default function RegistroPage() {
                 />
               </svg>
               <h2 className="text-base font-semibold text-gray-800 mt-3">
-                Éste correo ya está en uso
+                {mensajeError}
               </h2>
             </div>
-
-            <p className="text-sm text-gray-600">
-              Ya existe una cuenta registrada con este correo.
-              <br /> Por favor inicia sesión o usa otro.
-            </p>
 
             <button
               onClick={() => setMostrarModal(false)}
