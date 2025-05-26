@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   RiHomeSmileLine,
   RiSettings3Line,
@@ -9,44 +10,39 @@ import {
 } from "react-icons/ri";
 
 export default function ConvocatoriasPage() {
-  const [active, setActive] = useState("convocatorias");
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState("convocatorias");
+
+  const handleNavigate = (tab: string, path: string) => {
+    setActiveTab(tab);
+    router.push(path);
+  };
 
   return (
     <div className="flex h-screen font-sans">
       {/* Sidebar */}
-      <aside className="bg-[#0D1D52] text-white w-56 flex flex-col py-4">
-        <div>
-          <div className="text-center mb-6">
-            <img src="/logo.png" alt="Logo" className="w-20 mx-auto" />
-            <h1 className="text-base mt-2 font-semibold">ProjeXus</h1>
-          </div>
-          <nav>
-            <ul>
-              <li>
-                <Link
-                  href="/"
-                  onClick={() => setActive("inicio")}
-                  className={`flex items-center px-5 py-3 rounded-lg transition duration-200 hover:bg-[#4FA2D4] ${
-                    active === "inicio" ? "bg-[#4FA2D4]" : ""
-                  }`}
-                >
-                  <RiHomeSmileLine className="mr-2" /> Inicio
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/convocatorias"
-                  onClick={() => setActive("convocatorias")}
-                  className={`flex items-center px-5 py-3 rounded-lg transition duration-200 hover:bg-[#4FA2D4] ${
-                    active === "convocatorias" ? "bg-[#4FA2D4]" : ""
-                  }`}
-                >
-                  <RiSettings3Line className="mr-2" /> Convocatorias
-                </Link>
-              </li>
-            </ul>
-          </nav>
+      <aside className="w-60 bg-[#0A2E5C] text-white flex flex-col py-6 px-4">
+        <div className="flex flex-col items-center mb-6">
+          <img src="/logo.png" alt="Logo" className="w-16 mt-2 mb-1" />
+          <h1 className="text-lg font-bold">ProjeXus</h1>
         </div>
+        <nav className="flex flex-col space-y-2">
+          <button
+            onClick={() => handleNavigate("Inicio", "/")}
+            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+              }`}
+          >
+            <RiHomeSmileLine size={18} /> Inicio
+          </button>
+
+          <button
+            onClick={() => handleNavigate("Convocatorias", "convocatorias")}
+            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+              }`}
+          >
+            <RiSettings3Line size={18} /> Convocatorias
+          </button>
+        </nav>
       </aside>
 
       {/* Contenido Principal */}
