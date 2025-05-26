@@ -52,7 +52,7 @@ export default function RegistroJuez() {
       setInstitucionId(id);
     }
 
-    router.push("/registro/juez/contra"); // Cambiar si el juez tiene otra ruta
+    router.push("/registro/juez/verificacion"); // Cambiar si el juez tiene otra ruta
   };
 
   const nombreCompleto =

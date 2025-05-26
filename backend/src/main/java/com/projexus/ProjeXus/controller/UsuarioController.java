@@ -3,15 +3,18 @@ package com.projexus.ProjeXus.controller;
 import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
 import com.projexus.ProjeXus.dto.VerificacionDosPasosDTO;
 import com.projexus.ProjeXus.dto.VerificarCodigoDTO;
+import com.projexus.ProjeXus.model.DocumentoUsuario;
 import com.projexus.ProjeXus.model.Equipo;
 import com.projexus.ProjeXus.model.Institucion;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.model.Verificacion2FA;
+import com.projexus.ProjeXus.repository.DocumentoUsuarioRepository;
 import com.projexus.ProjeXus.repository.InstitucionRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.repository.Verificacion2FARepository;
 import com.projexus.ProjeXus.service.AutenticacionService;
 import com.projexus.ProjeXus.service.CorreoService;
+import com.projexus.ProjeXus.service.SupabaseStorageService;
 import com.projexus.ProjeXus.util.JwtUtil;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,6 +28,8 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.multipart.MultipartFile;
+
 import com.projexus.ProjeXus.util.JwtUtil;
 import com.projexus.ProjeXus.dto.CambioContrasenaDTO;
 import com.projexus.ProjeXus.dto.EquipoDTO;
@@ -67,6 +72,12 @@ public class UsuarioController {
 
     @Autowired
     private CorreoService correoService;
+
+    @Autowired
+    private SupabaseStorageService supabaseStorageService;
+
+    @Autowired
+    private DocumentoUsuarioRepository documentoUsuarioRepository;
 
     @GetMapping("/existe")
     public ResponseEntity<Boolean> correoExiste(@RequestParam String correo) {
@@ -120,6 +131,16 @@ public class UsuarioController {
         usuario.setExpiracionToken(LocalDateTime.now().plusHours(24));
 
         Usuario guardado = usuarioRepository.save(usuario);
+
+        if ("juez".equalsIgnoreCase(guardado.getRol()) && request.getArchivoIdentidad() != null) {
+            DocumentoUsuario documento = new DocumentoUsuario();
+            documento.setUsuarioId(guardado.getId());
+            documento.setTipo("verificacion-identidad");
+            documento.setNombreOriginal("verificacion_juez.pdf");
+            documento.setUrl(request.getArchivoIdentidad());
+            documentoUsuarioRepository.save(documento);
+        }
+
         enviarCorreoVerificacion(guardado);
 
         return ResponseEntity.ok(guardado);
@@ -531,6 +552,101 @@ public class UsuarioController {
         }
 
         return ResponseEntity.ok(institucion.getNombre());
+    }
+
+    // Subida temporal (antes del registro)
+    @PostMapping("/documento-temporal")
+    public ResponseEntity<?> subirDocumentoTemporal(
+            @RequestParam("archivo") MultipartFile archivo) {
+
+        try {
+            if (!archivo.getContentType().equals("application/pdf")) {
+                return ResponseEntity.badRequest().body("Solo se aceptan archivos PDF.");
+            }
+
+            if (archivo.getSize() > 3 * 1024 * 1024) {
+                return ResponseEntity.badRequest().body("El archivo excede 3 MB.");
+            }
+
+            String nombreTemporal = "verificacion_temp_" + UUID.randomUUID() + ".pdf";
+            String url = supabaseStorageService.subirArchivoConNombre(archivo, "documentos-investigadores",
+                    nombreTemporal);
+
+            return ResponseEntity.ok(Map.of(
+                    "url", url,
+                    "nombre", archivo.getOriginalFilename()));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body("Error al subir archivo: " + e.getMessage());
+        }
+    }
+
+    // Registro completo (usuario + archivo juntos)
+    @PostMapping(value = "/registro-completo", consumes = "multipart/form-data")
+    public ResponseEntity<?> registrarConDocumento(
+            @RequestPart("usuario") UsuarioRegistroRequest request,
+            @RequestPart("archivo") MultipartFile archivo,
+            @RequestParam("recaptchaToken") String recaptchaToken) {
+
+        // Validación reCAPTCHA
+        String secretKey = "6LdhZQMrAAAAAPJFIskw-bj-QxTkOhSqpMB218EM";
+        String verifyUrl = "https://www.google.com/recaptcha/api/siteverify"
+                + "?secret=" + secretKey
+                + "&response=" + recaptchaToken;
+
+        RestTemplate restTemplate = new RestTemplate();
+        RecaptchaResponse recaptchaResponse = restTemplate.postForObject(verifyUrl, null, RecaptchaResponse.class);
+
+        if (recaptchaResponse == null || !recaptchaResponse.isSuccess()) {
+            return ResponseEntity.badRequest().body("❌ reCAPTCHA no válido. Intenta nuevamente.");
+        }
+
+        // Crear usuario
+        Usuario usuario = new Usuario();
+        usuario.setNombres(request.getNombres());
+        usuario.setApellidoPaterno(request.getApellidoPaterno());
+        usuario.setApellidoMaterno(request.getApellidoMaterno());
+        usuario.setCorreo(request.getCorreo());
+
+        String contrasenaEncriptada = passwordEncoder.encode(request.getContrasena());
+        usuario.setContrasena(contrasenaEncriptada);
+        usuario.setRol(request.getRol());
+        usuario.setSexo(request.getSexo());
+        usuario.setFechaNacimiento(request.getFechaNacimiento());
+        usuario.setTelefono(request.getTelefono());
+        usuario.setDireccion(request.getDireccion());
+        usuario.setCurp(request.getCurp());
+        usuario.setPais(request.getPais());
+        usuario.setEstado(request.getEstado());
+        usuario.setCiudad(request.getCiudad());
+        usuario.setCodigoPostal(request.getCodigoPostal());
+        usuario.setInstitucionId(request.getInstitucionId());
+        usuario.setImagenUrl(request.getImagenUrl());
+        usuario.setVerificado(false);
+        usuario.setTokenVerificacion(UUID.randomUUID().toString());
+        usuario.setExpiracionToken(LocalDateTime.now().plusHours(24));
+
+        Usuario guardado = usuarioRepository.save(usuario);
+
+        // Subir archivo a Supabase ahora sí con userId
+        try {
+            String nombreFinal = "verificacion_juez_" + guardado.getId() + ".pdf";
+            String url = supabaseStorageService.subirArchivoConNombre(archivo, "documentos-investigadores",
+                    nombreFinal);
+
+            DocumentoUsuario documento = new DocumentoUsuario();
+            documento.setUsuarioId(guardado.getId());
+            documento.setTipo("verificacion-identidad");
+            documento.setNombreOriginal(archivo.getOriginalFilename());
+            documento.setUrl(url);
+            documentoUsuarioRepository.save(documento);
+        } catch (Exception e) {
+            return ResponseEntity.status(500)
+                    .body("Usuario creado, pero falló al subir el documento: " + e.getMessage());
+        }
+
+        enviarCorreoVerificacion(guardado);
+        return ResponseEntity.ok(guardado);
     }
 
 }

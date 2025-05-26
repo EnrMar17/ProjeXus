@@ -26,6 +26,7 @@ public class UsuarioRegistroRequest {
 
     private Long institucionId;
     // private String imagenUrl; // opcional si se sube antes
+    private String archivoIdentidad;
 
     // Getters y Setters
 
@@ -163,5 +164,13 @@ public class UsuarioRegistroRequest {
 
     public void setImagenUrl(String imagenUrl) {
         this.imagenUrl = imagenUrl;
+    }
+
+    public String getArchivoIdentidad() {
+        return archivoIdentidad;
+    }
+
+    public void setArchivoIdentidad(String archivoIdentidad) {
+        this.archivoIdentidad = archivoIdentidad;
     }
 }

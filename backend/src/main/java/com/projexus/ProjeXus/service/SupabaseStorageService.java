@@ -48,7 +48,44 @@ public class SupabaseStorageService {
         if (response.statusCode() == 200 || response.statusCode() == 201) {
             return SUPABASE_URL + "/storage/v1/object/public/" + bucket + "/" + nombreArchivo;
         } else {
-            throw new RuntimeException("Error al subir archivo a Supabase: " + response.statusCode() + " - " + response.body());
+            throw new RuntimeException(
+                    "Error al subir archivo a Supabase: " + response.statusCode() + " - " + response.body());
+        }
+    }
+
+    public String subirDocumentoVerificacionJuez(MultipartFile archivo, Long usuarioId)
+            throws IOException, InterruptedException {
+        String bucket = "documentos-investigadores"; // puedes crear este bucket en Supabase si aún no existe
+        String nombreArchivo = "verificacion_juez_" + usuarioId + "_" + sanitizeFilename(archivo.getOriginalFilename());
+        return subirArchivoConNombre(archivo, bucket, nombreArchivo);
+    }
+
+    // Método de utilidad que reutiliza subirArchivo pero permite nombre
+    // personalizado
+    public String subirArchivoConNombre(MultipartFile archivo, String bucket, String nombreArchivo)
+            throws IOException, InterruptedException {
+        if (archivo.isEmpty()) {
+            throw new IllegalArgumentException("El archivo está vacío");
+        }
+
+        String endpoint = SUPABASE_URL + "/storage/v1/object/" + bucket + "/" + nombreArchivo;
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(endpoint))
+                .header("Authorization", SUPABASE_API_KEY)
+                .header("Content-Type", archivo.getContentType())
+                .header("x-upsert", "true")
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(archivo.getBytes()))
+                .build();
+
+        HttpClient client = HttpClient.newHttpClient();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() == 200 || response.statusCode() == 201) {
+            return SUPABASE_URL + "/storage/v1/object/public/" + bucket + "/" + nombreArchivo;
+        } else {
+            throw new RuntimeException(
+                    "Error al subir archivo a Supabase: " + response.statusCode() + " - " + response.body());
         }
     }
 
@@ -63,7 +100,8 @@ public class SupabaseStorageService {
     }
 
     /**
-     * Limpia el nombre del archivo para evitar errores con espacios u otros caracteres raros
+     * Limpia el nombre del archivo para evitar errores con espacios u otros
+     * caracteres raros
      */
     private String sanitizeFilename(String filename) {
         return filename.replaceAll("[^a-zA-Z0-9._-]", "_");
