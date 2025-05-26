@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
+import { useSession } from "next-auth/react";
+import { supabase } from "@/lib/supabase";
 
 export default function RegistroJuez() {
   const router = useRouter();
@@ -42,6 +44,27 @@ export default function RegistroJuez() {
     };
     fetchInstituciones();
   }, []);
+
+  const handleUpload = async (file: File) => {
+    // ⚠️ Limpia el nombre: sin espacios, sin ~, sin símbolos raros
+    const cleanName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_");
+    const fileName = `perfil-${Date.now()}-${cleanName}`;
+
+    const { data, error } = await supabase.storage
+      .from("fotos-perfil")
+      .upload(fileName, file);
+
+    if (error) {
+      console.error("❌ Error al subir imagen:", error.message);
+      return null;
+    }
+
+    const { data: urlData } = supabase.storage
+      .from("fotos-perfil")
+      .getPublicUrl(fileName);
+
+    return urlData?.publicUrl || null;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,33 +233,38 @@ export default function RegistroJuez() {
               </h2>
               <div className="relative w-24 h-24">
                 <img
-                  src={profileImage || "/avatar.png"}
+                  src={profileImage || "/placeholder.png"}
                   alt="Avatar"
                   className="w-full h-full object-cover rounded-full border border-gray-300"
                 />
-                <label htmlFor="avatarUpload">
+                <label htmlFor="profileUpload">
                   <div className="absolute bottom-0 right-0 bg-[#4FA2D4] text-white rounded-full p-1 cursor-pointer">
                     ✏️
                   </div>
                 </label>
                 <input
-                  id="avatarUpload"
+                  id="profileUpload"
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      const reader = new FileReader();
-                      reader.onload = (ev) =>
-                        setProfileImage(ev.target?.result as string);
-                      reader.readAsDataURL(e.target.files[0]);
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+
+                    const url = await handleUpload(file);
+                    if (url) {
+                      setImagenUrl(url); // se guarda para enviar al backend
+                      setProfileImage(url); // se muestra en pantalla
+                      sessionStorage.setItem(
+                        "registroUsuario",
+                        JSON.stringify({ imagen: url })
+                      );
                     }
                   }}
                 />
               </div>
             </div>
           </div>
-
           <div className="col-span-4 text-center pt-6">
             <button
               type="submit"

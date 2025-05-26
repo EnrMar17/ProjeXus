@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import ReCAPTCHA from "react-google-recaptcha";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 export default function RegistroContraseña() {
   const router = useRouter();
@@ -28,21 +29,27 @@ export default function RegistroContraseña() {
   const [contrasena, setContrasenaLocal] = useState("");
   const [confirmarContrasena, setConfirmarContrasena] = useState("");
   const recaptchaRef = useRef<ReCAPTCHA>(null); // reCAPTCHA ref
-
+  // Estados
+  const [mostrarModal, setMostrarModal] = useState(false);
+  const [tituloModal, setTituloModal] = useState("");
+  const [descripcionModal, setDescripcionModal] = useState("");
   const handleContinuar = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (contrasena !== confirmarContrasena) {
-      alert("Las contraseñas no coinciden");
+      setTituloModal("Las contraseñas no coinciden");
+      setDescripcionModal("Asegúrate de que ambas contraseñas sean iguales.");
+      setMostrarModal(true);
       return;
     }
 
-    // Ejecutar reCAPTCHA
     const token = await recaptchaRef.current?.executeAsync();
     recaptchaRef.current?.reset();
 
     if (!token) {
-      alert("Error al verificar el reCAPTCHA. Intenta de nuevo.");
+      setTituloModal("Error al verificar reCAPTCHA");
+      setDescripcionModal("Intenta de nuevo por favor.");
+      setMostrarModal(true);
       return;
     }
 
@@ -68,7 +75,7 @@ export default function RegistroContraseña() {
       ciudad,
       codigoPostal,
       institucionId,
-      imagenUrl: registroSession.imagen || null, // ← ya es solo la URL pública
+      imagenUrl: registroSession.imagen || null,
     };
 
     try {
@@ -87,18 +94,21 @@ export default function RegistroContraseña() {
       if (response.ok) {
         const data = await response.json();
         console.log("Usuario registrado:", data);
-        alert("Usuario registrado correctamente.");
         router.push("/registro/confirmacion");
       } else {
         const errorData = await response.json();
         console.error("Error:", errorData);
-        alert(
-          `Error: ${errorData.message || "No se pudo registrar el usuario"}`
+        setTituloModal("Error en el registro");
+        setDescripcionModal(
+          errorData.message || "No se pudo registrar el usuario"
         );
+        setMostrarModal(true);
       }
     } catch (error) {
       console.error("Error al registrar el usuario", error);
-      alert("Error en el registro. Intenta más tarde.");
+      setTituloModal("Error de conexión");
+      setDescripcionModal("Intenta más tarde, por favor.");
+      setMostrarModal(true);
     }
   };
 
@@ -177,6 +187,12 @@ export default function RegistroContraseña() {
           </div>
         </div>
       </div>
+      <ModalInfo
+        mostrar={mostrarModal}
+        titulo={tituloModal}
+        descripcion={descripcionModal}
+        onCerrar={() => setMostrarModal(false)}
+      />
     </div>
   );
 }

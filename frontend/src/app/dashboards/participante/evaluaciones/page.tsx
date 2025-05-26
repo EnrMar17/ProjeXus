@@ -88,7 +88,7 @@ export default function EvaluacionesParticipante() {
 
   return (
     <div className="min-h-screen flex font-sans">
-      <aside className="w-60 bg-[#0A2E5C] text-white flex flex-col py-6 px-4">
+      <aside className="fixed top-0 left-0 w-60 h-screen bg-[#0A2E5C] text-white flex flex-col py-6 px-4 z-50">
         <div className="flex flex-col items-center mb-6">
           <img src="/logo.png" alt="Logo" className="w-14 mt-4 mb-2" />
           <h1 className="text-lg font-bold">ProjeXus</h1>
@@ -129,7 +129,7 @@ export default function EvaluacionesParticipante() {
         </nav>
       </aside>
 
-      <main className="flex-1 p-10">
+      <main className="flex-1 p-10 relative ml-60">
         <div className="flex justify-end mb-6 relative" ref={profileRef}>
           <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}

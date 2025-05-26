@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "./Providers";
+import PageTransition from "@/components/ui/PageTransition";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,12 +30,13 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#fdfbfb]`}
       >
         <Providers>
-          <div className="relative min-h-screen">
-            {children}
-          </div>
+          <PageTransition>
+            <div className="relative min-h-screen">
+              {children}
+            </div>
+          </PageTransition>
         </Providers>
       </body>
     </html>
   );
 }
-
