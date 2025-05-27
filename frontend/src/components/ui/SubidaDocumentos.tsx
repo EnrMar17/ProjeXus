@@ -14,26 +14,74 @@ export default function SubidaDocumentos({investigadorId}: {investigadorId: numb
             return;
         }
 
-        const formData = new FormData();
-        formData.append("archivo", archivo);
-        formData.append("tipo", tipo);
-        formData.append("categoria", "requisito");
-        formData.append("investigadorId", investigadorId.toString());
+  const subirArchivo = async (
+    archivo: File,
+    tipo: string,
+    categoria: string,
+    setMensaje: (msg: string) => void
+  ) => {
+    const formData = new FormData();
+    formData.append("archivo", archivo);
+    formData.append("tipo", tipo);
+    formData.append("categoria", categoria);
 
-        try {
-            const res = await fetch("http://localhost:8080/api/investigador/subir-documento", {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
-                },
-                body: formData,
-            });
+    try {
+      const res = await fetch(
+        "http://localhost:8080/api/investigador/subir-documento",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+          },
+          body: formData,
+        }
+      );
 
-            if (res.ok) {
-                setMensaje("✅ Documento subido correctamente");
-                setArchivo(null);
-                setTipo("");
-                cargarDocumentos();
+      if (res.ok) {
+        setMensaje("✅ Documento subido correctamente");
+      } else {
+        const error = await res.text();
+        setMensaje("❌ Error al subir: " + error);
+      }
+    } catch (err) {
+      console.error(err);
+      setMensaje("❌ Error inesperado");
+    }
+  };
+
+  return (
+    <div className="space-y-8 mt-6">
+      {/* DOCUMENTO DE IDENTIDAD */}
+      <div className="bg-white p-6 rounded-lg shadow-md border max-w-xl">
+        <h3 className="text-lg font-bold mb-4 text-[#0A2E5C]">
+          Subir documento de identidad
+        </h3>
+        <select
+          value={tipoIdentidad}
+          onChange={(e) => setTipoIdentidad(e.target.value)}
+          className="w-full mb-3 border px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]"
+        >
+          <option value="">Selecciona un tipo</option>
+          <option value="INE">INE</option>
+          <option value="Pasaporte">Pasaporte</option>
+          <option value="Cédula Profesional">Cédula Profesional</option>
+        </select>
+        <input
+          type="file"
+          accept=".pdf"
+          onChange={(e) => setArchivoIdentidad(e.target.files?.[0] || null)}
+          className="mb-3"
+        />
+        <button
+          className="bg-[#0A2E5C] text-white px-4 py-2 rounded hover:bg-[#143B70] transition"
+          onClick={() => {
+            if (archivoIdentidad && tipoIdentidad) {
+              subirArchivo(
+                archivoIdentidad,
+                tipoIdentidad,
+                "identidad",
+                setMensajeIdentidad
+              );
             } else {
                 const error = await res.text();
                 setMensaje("❌ Error al subir: " + error);

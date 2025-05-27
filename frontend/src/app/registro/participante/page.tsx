@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 import SelectInstitucion from "@/components/ui/SelectInstitucion";
 import SelectPais from "@/components/ui/SelectPais";
 import ModalConfirm from "@/components/ui/ModalConfirm";
+import { usePathname } from "next/navigation";
+import { useProteccionDeRutaRegistro } from "@/hooks/useProteccionDeRutaRegistro";
 
 const estadosMexico = [
   "Aguascalientes",
@@ -78,55 +80,39 @@ export default function RegistroParticipante() {
   const [estadoSeleccionado, setEstadoSeleccionado] = useState("");
   const [paisSeleccionado, setPaisSeleccionado] = useState("");
   const [mostrarModal, setMostrarModal] = useState(false);
+  const [rutaPendiente, setRutaPendiente] = useState<string | null>(null);
+  const pathname = usePathname();
 
+  useProteccionDeRutaRegistro({
+    datos: {
+      nombres,
+      apellidoPaterno,
+      apellidoMaterno,
+      correo,
+      imagen: profileImage,
+    },
+    onBloqueo: () => setMostrarModal(true),
+  });
   useEffect(() => {
-    const datos = JSON.parse(sessionStorage.getItem("registroUsuario") || "{}");
-
-    if (!datos?.correo && !session?.user?.email) {
-      router.push("/registro");
-    }
-
-    const bloquearSalida = (e: any) => {
+    const bloquearRetroceso = (e: PopStateEvent) => {
       e.preventDefault();
-      e.stopPropagation();
+
+      const previousURL = document.referrer || "/registro";
+      setRutaPendiente(previousURL);
       setMostrarModal(true);
-      return false;
+
+      // Volver a empujar la ruta actual para bloquear
+      history.pushState(null, "", pathname);
     };
 
-    // Bloquea recarga y cierre (sin el diálogo del navegador)
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-      setMostrarModal(true);
-      return "";
-    };
-
-    // Detecta clic en “atrás” o cambio de ruta
-    const handlePopState = () => {
-      setMostrarModal(true);
-      // Evita el cambio de ruta
-      router.push("/registro/participante");
-    };
-
-    // Bloquea cambio de pestaña / minimizar
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        setMostrarModal(true);
-      }
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    window.addEventListener("unload", bloquearSalida);
-    window.addEventListener("popstate", handlePopState);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    // Empuja una entrada falsa para que el botón "atrás" dispare popstate
+    history.pushState(null, "", pathname);
+    window.addEventListener("popstate", bloquearRetroceso);
 
     return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-      window.removeEventListener("unload", bloquearSalida);
-      window.removeEventListener("popstate", handlePopState);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("popstate", bloquearRetroceso);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const datosManual = JSON.parse(
@@ -138,7 +124,7 @@ export default function RegistroParticipante() {
       setApellidoMaterno(datosManual.apellidoMaterno || "");
       setNombres(datosManual.nombres || "");
       setCorreo(datosManual.correo || "");
-      setImagenUrl("");
+      //setImagenUrl("");
       return;
     }
 
@@ -147,7 +133,7 @@ export default function RegistroParticipante() {
       setApellidoMaterno("");
       setNombres(session.user.name || "");
       setCorreo(session.user.email || "");
-      setImagenUrl(session.user.image || "");
+      //setImagenUrl(session.user.image || "");
 
       fetch(
         `http://localhost:8080/api/usuarios/verificar-registro?correo=${session.user.email}`
@@ -281,13 +267,6 @@ export default function RegistroParticipante() {
             required
             onChange={(e) => setTelefono(e.target.value)}
           />
-          <input
-            type="text"
-            placeholder="Dirección"
-            className="col-span-4 border rounded px-3 py-2"
-            required
-            onChange={(e) => setDireccion(e.target.value)}
-          />
 
           <SelectPais
             valorSeleccionado={paisSeleccionado}
@@ -333,7 +312,15 @@ export default function RegistroParticipante() {
             required
             onChange={(e) => setCodigoPostal(e.target.value)}
           />
+          <input
+            type="text"
+            placeholder="Dirección"
+            className="col-span-4 border rounded px-3 py-2"
+            required
+            onChange={(e) => setDireccion(e.target.value)}
+          />
 
+          {/* Imagen */}
           <div className="col-span-4 text-center pt-6">
             <div className="flex justify-center items-center flex-col">
               <h2 className="text-sm font-medium text-gray-700 mb-2">
@@ -387,11 +374,19 @@ export default function RegistroParticipante() {
       <ModalConfirm
         mostrar={mostrarModal}
         titulo="¿Estás seguro de salir?"
-        descripcion="Si abandonas esta página, se perderán los datos ingresados en el registro."
-        onCancelar={() => setMostrarModal(false)}
+        descripcion="Si abandonas esta página, se perderán los datos ingresados."
+        onCancelar={() => {
+          setMostrarModal(false);
+          setRutaPendiente(null);
+        }}
         onConfirmar={() => {
           sessionStorage.removeItem("registroUsuario");
-          router.push("/registro");
+          setMostrarModal(false);
+          if (rutaPendiente) {
+            router.push(rutaPendiente);
+          } else {
+            router.push("/registro");
+          }
         }}
       />
     </div>
