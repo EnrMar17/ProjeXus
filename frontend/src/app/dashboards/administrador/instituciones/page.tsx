@@ -53,6 +53,8 @@ export default function InstitucionesPage() {
         subtipo: "",
     });
     const [selectedInstitucion, setSelectedInstitucion] = useState<Institucion | null>(null);
+    const [paginaActual, setPaginaActual] = useState(1);
+    const elementosPorPagina = 10;
 
     useEffect(() => {
         fetchInstituciones();
@@ -236,6 +238,14 @@ export default function InstitucionesPage() {
 
         return coincideBusqueda && coincideEstado && coincideCiudad && coincideSubtipo;
     });
+    const inicio = (paginaActual - 1) * elementosPorPagina;
+    const fin = inicio + elementosPorPagina;
+    const institucionesPaginadas = institucionesFiltradas.slice(inicio, fin);
+    const totalPaginas = Math.ceil(institucionesFiltradas.length / elementosPorPagina);
+    useEffect(() => {
+        setPaginaActual(1);
+    }, [search, filtros.estado, filtros.ciudad, filtros.subtipo]);
+
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -424,7 +434,7 @@ export default function InstitucionesPage() {
 
                 <div className="flex gap-6 w-full">
                     {/* Lista de instituciones */}
-                    <div className="w-2/3 space-y-2">
+                    <div className="w-2/3 space-y-2 max-h-[600px] overflow-y-auto pr-2">
                         <div className="grid grid-cols-5 bg-[#E5F2FA] text-[#0A2E5C] font-semibold py-2 px-4 rounded">
                             <span>Nombre</span>
                             <span>Tipo</span>
@@ -433,7 +443,7 @@ export default function InstitucionesPage() {
                             <span>Acciones</span>
                         </div>
 
-                        {institucionesFiltradas.map((inst) => (
+                        {institucionesPaginadas.map((inst) => (
                             <div
                                 key={inst.id}
                                 className="grid grid-cols-5 bg-white px-4 py-3 rounded shadow-sm hover:bg-[#f1f9ff] cursor-pointer"
@@ -455,7 +465,7 @@ export default function InstitucionesPage() {
                         ))}
 
                     </div>
-
+                    
                     {/* Panel lateral */}
                     {selectedInstitucion && (
                         <div className="w-1/3 bg-white rounded-lg shadow p-6 border border-gray-200 h-fit">
@@ -586,9 +596,29 @@ export default function InstitucionesPage() {
                                 </div>
                             </div>
                         </div>
+                        
                     )
                 }
-
+            {/* Controles de paginación */}
+                    <div className="w-2/3 mt-4 flex justify-center gap-4 items-center">
+                        <button
+                            onClick={() => setPaginaActual((prev) => Math.max(prev - 1, 1))}
+                            disabled={paginaActual === 1}
+                            className="px-4 py-1 bg-gray-200 text-gray-800 rounded disabled:opacity-50"
+                        >
+                            Anterior
+                        </button>
+                        <span className="text-[#0A2E5C] font-medium">
+                            Página {paginaActual} de {totalPaginas}
+                        </span>
+                        <button
+                            onClick={() => setPaginaActual((prev) => Math.min(prev + 1, totalPaginas))}
+                            disabled={paginaActual === totalPaginas}
+                            className="px-4 py-1 bg-gray-200 text-gray-800 rounded disabled:opacity-50"
+                        >
+                            Siguiente
+                        </button>
+                    </div>
 
             </main >
         </div >
