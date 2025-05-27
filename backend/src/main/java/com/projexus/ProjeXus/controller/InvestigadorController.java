@@ -6,7 +6,10 @@ import com.projexus.ProjeXus.model.Investigador;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.repository.InvestigadorRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
+import com.projexus.ProjeXus.service.SupabaseStorageService;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,6 +25,13 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.Map;
+import java.util.Optional;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 
 @RestController
 @RequestMapping("/api/investigador")
@@ -37,15 +47,28 @@ public class InvestigadorController {
     @Autowired
     private DocumentoInvestigadorRepository documentoInvestigadorRepository;
 
-    @PostMapping("/guardar-datos")
-    public String guardarDatos(@RequestBody InvestigadorDTO dto) {
-        Usuario usuario = usuarioRepository.findById(dto.getUsuarioId()).orElse(null);
-        if (usuario == null)
-            return "Usuario no encontrado";
+    @Autowired
+    private SupabaseStorageService supabaseStorageService;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @PostMapping("/guardar-datos")
+    public ResponseEntity<?> guardarDatos(@RequestBody InvestigadorDTO dto) {
+        Optional<Usuario> usuarioOpt = usuarioRepository.findById(dto.getUsuarioId());
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                    "mensaje", "Usuario no encontrado"));
+        }
+
+        if (investigadorRepository.existsById(dto.getUsuarioId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "mensaje", "Ya existe un registro de investigador para este usuario"));
+        }
+
+        Usuario usuario = usuarioOpt.get();
         Investigador investigador = new Investigador();
         investigador.setUsuario(usuario);
-        investigador.setTipoIdentificacion(dto.getTipoIdentificacion());
         investigador.setClaveIdentificacion(dto.getClaveIdentificacion());
         investigador.setAfiliaciones(dto.getAfiliaciones());
         investigador.setInstitucionAdscripcion(dto.getInstitucionAdscripcion());
@@ -57,15 +80,20 @@ public class InvestigadorController {
         investigador.setEstatusValidacion(false);
 
         investigadorRepository.save(investigador);
-        return "Datos guardados correctamente";
+
+        return ResponseEntity.ok(Map.of(
+                "mensaje", "Datos guardados correctamente",
+                "usuarioId", usuario.getId()));
     }
 
     @GetMapping("/verificar-registro")
-    public boolean verificarRegistro(@RequestParam String correo) {
+    public ResponseEntity<?> verificarRegistro(@RequestParam String correo) {
         Usuario usuario = usuarioRepository.findByCorreo(correo);
-        if (usuario == null)
-            return false;
-        return investigadorRepository.existsByUsuario(usuario);
+        if (usuario == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(false);
+        }
+        boolean yaRegistrado = investigadorRepository.existsById(usuario.getId());
+        return ResponseEntity.ok(yaRegistrado);
     }
 
     @GetMapping
@@ -81,7 +109,6 @@ public class InvestigadorController {
                     usuario.getId(),
                     usuario.getNombres(),
                     usuario.getCorreo(),
-                    investigador.getTipoIdentificacion(),
                     investigador.getClaveIdentificacion(),
                     investigador.getAfiliaciones(),
                     investigador.getInstitucionAdscripcion(),
@@ -111,59 +138,35 @@ public class InvestigadorController {
     }
 
     @PostMapping("/subir-documento")
-    public ResponseEntity<?> subirDocumento(@RequestParam("archivo") MultipartFile archivo,
+    public ResponseEntity<?> subirDocumento(
+            @RequestParam("archivo") MultipartFile archivo,
             @RequestParam("tipo") String tipo,
             @RequestParam("categoria") String categoria,
-            Principal principal) throws IOException, InterruptedException {
+            @RequestParam("investigadorId") Long investigadorId) {
 
-        Usuario usuario = usuarioRepository.findByCorreo(principal.getName());
-        if (usuario == null)
-            return ResponseEntity.status(401).body("Usuario no autenticado");
-
-        if (categoria.equalsIgnoreCase("identidad")) {
-            boolean yaExiste = documentoInvestigadorRepository
-                    .findByInvestigadorIdAndCategoria(usuario.getId(), "identidad")
-                    .size() > 0;
-
-            if (yaExiste) {
-                return ResponseEntity.badRequest().body("❌ Ya has subido un documento de identidad");
+        try {
+            if (!archivo.getContentType().equals("application/pdf")) {
+                return ResponseEntity.badRequest().body("Solo se permiten archivos PDF.");
             }
+
+            String nombreFinal = "investigador_" + investigadorId + "_" + UUID.randomUUID() + ".pdf";
+            String bucket = "documentos-investigadores";
+
+            String url = supabaseStorageService.subirArchivoConNombre(archivo, bucket, nombreFinal);
+
+            DocumentoInvestigador doc = new DocumentoInvestigador();
+            doc.setInvestigadorId(investigadorId);
+            doc.setTipo(tipo);
+            doc.setCategoria(categoria);
+            doc.setUrl(url);
+            doc.setNombreOriginal(archivo.getOriginalFilename());
+            documentoInvestigadorRepository.save(doc);
+
+            return ResponseEntity.ok("✅ Documento subido correctamente");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body("❌ Error al subir el documento: " + e.getMessage());
         }
-
-        // Subir a Supabase
-        String supabaseUrl = "https://<TU_PROYECTO>.supabase.co";
-        String supabaseBucket = "documentos-investigadores";
-        String supabaseKey = "<TU_SUPABASE_SERVICE_ROLE_KEY>"; // Debe ser secreta, no usar anon-key aquí
-
-        String fileName = "investigador_" + usuario.getId() + "/" + System.currentTimeMillis() + "_"
-                + archivo.getOriginalFilename();
-
-        HttpClient httpClient = HttpClient.newHttpClient();
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(supabaseUrl + "/storage/v1/object/" + supabaseBucket + "/" + fileName))
-                .header("Authorization", "Bearer " + supabaseKey)
-                .header("Content-Type", archivo.getContentType())
-                .PUT(HttpRequest.BodyPublishers.ofByteArray(archivo.getBytes()))
-                .build();
-
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200 && response.statusCode() != 201) {
-            return ResponseEntity.status(500).body("Error al subir archivo: " + response.body());
-        }
-
-        // Construir URL pública
-        String publicUrl = supabaseUrl + "/storage/v1/object/public/" + supabaseBucket + "/" + fileName;
-
-        // Guardar en base de datos
-        DocumentoInvestigador doc = new DocumentoInvestigador();
-        doc.setInvestigadorId(usuario.getId());
-        doc.setTipo(tipo);
-        doc.setCategoria(categoria);
-        doc.setNombreOriginal(archivo.getOriginalFilename());
-        doc.setUrl(publicUrl);
-        documentoInvestigadorRepository.save(doc);
-
-        return ResponseEntity.ok("✅ Documento subido correctamente");
     }
 
 }

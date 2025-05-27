@@ -24,7 +24,6 @@ public class InvestigadorDTO {
             Long usuarioId,
             String nombres,
             String correo,
-            String tipoIdentificacion,
             String claveIdentificacion,
             String afiliaciones,
             String institucionAdscripcion,
@@ -36,7 +35,6 @@ public class InvestigadorDTO {
         this.usuarioId = usuarioId;
         this.nombres = nombres;
         this.correo = correo;
-        this.tipoIdentificacion = tipoIdentificacion;
         this.claveIdentificacion = claveIdentificacion;
         this.afiliaciones = afiliaciones;
         this.institucionAdscripcion = institucionAdscripcion;
@@ -71,14 +69,6 @@ public class InvestigadorDTO {
 
     public void setCorreo(String correo) {
         this.correo = correo;
-    }
-
-    public String getTipoIdentificacion() {
-        return tipoIdentificacion;
-    }
-
-    public void setTipoIdentificacion(String tipoIdentificacion) {
-        this.tipoIdentificacion = tipoIdentificacion;
     }
 
     public String getClaveIdentificacion() {

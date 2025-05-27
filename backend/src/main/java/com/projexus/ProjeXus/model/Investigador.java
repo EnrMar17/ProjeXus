@@ -6,15 +6,14 @@ import java.time.LocalDate;
 @Entity
 public class Investigador {
 
-    
     @Id
     @Column(name = "usuario_id")
     private Long usuarioId;
 
     @OneToOne
+    @MapsId
     @JoinColumn(name = "usuario_id", referencedColumnName = "id")
     private Usuario usuario;
-    
 
     private String tipoIdentificacion;
     private String claveIdentificacion;
@@ -38,7 +37,7 @@ public class Investigador {
     public void setUsuarioId(Long usuarioId) {
         this.usuarioId = usuarioId;
     }
-    
+
     public Usuario getUsuario() {
         return usuario;
     }
