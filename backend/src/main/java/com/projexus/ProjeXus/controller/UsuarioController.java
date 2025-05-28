@@ -3,12 +3,15 @@ package com.projexus.ProjeXus.controller;
 import com.projexus.ProjeXus.dto.UsuarioRegistroRequest;
 import com.projexus.ProjeXus.dto.VerificacionDosPasosDTO;
 import com.projexus.ProjeXus.dto.VerificarCodigoDTO;
+import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.DocumentoUsuario;
 import com.projexus.ProjeXus.model.Equipo;
+import com.projexus.ProjeXus.model.InscripcionConvocatoria;
 import com.projexus.ProjeXus.model.Institucion;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.model.Verificacion2FA;
 import com.projexus.ProjeXus.repository.DocumentoUsuarioRepository;
+import com.projexus.ProjeXus.repository.InscripcionConvocatoriaRepository;
 import com.projexus.ProjeXus.repository.InstitucionRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.repository.Verificacion2FARepository;
@@ -40,6 +43,7 @@ import com.projexus.ProjeXus.dto.RestablecerContrasenaDTO;
 import com.projexus.ProjeXus.dto.UsuarioDTO;
 import com.projexus.ProjeXus.dto.UsuarioPerfilDTO;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -48,6 +52,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.Optional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.MediaType;
@@ -80,6 +85,44 @@ public class UsuarioController {
 
     @Autowired
     private DocumentoUsuarioRepository documentoUsuarioRepository;
+
+    @Autowired
+    private InscripcionConvocatoriaRepository inscripcionRepo;
+
+    @Autowired
+    private UsuarioRepository usuarioRepo;
+
+    @GetMapping("/convocatoria-asignada")
+    public ResponseEntity<?> verificarConvocatoria(@RequestParam String correo) {
+        Optional<Usuario> usuarioOpt = usuarioRepo.findUsuarioOptionalByCorreo(correo);
+
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+        }
+
+        Usuario usuario = usuarioOpt.get();
+        List<InscripcionConvocatoria> inscripciones = inscripcionRepo.findByUsuarioId(usuario.getId());
+
+        if (!inscripciones.isEmpty()) {
+            List<Map<String, Object>> convocatorias = inscripciones.stream().map(ins -> {
+                Convocatoria c = ins.getConvocatoria();
+                Map<String, Object> map = new HashMap<>();
+                map.put("id", c.getId());
+                map.put("nombre", c.getNombre());
+                map.put("estado", c.getEstado());
+                map.put("modalidad", c.getModalidad());
+                return map;
+            }).collect(Collectors.toList());
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("asignado", true);
+            response.put("convocatorias", convocatorias);
+
+            return ResponseEntity.ok(response);
+        }
+
+        return ResponseEntity.ok(Map.of("asignado", false));
+    }
 
     @GetMapping("/existe")
     public ResponseEntity<Boolean> correoExiste(@RequestParam String correo) {

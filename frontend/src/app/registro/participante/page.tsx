@@ -9,6 +9,8 @@ import SelectPais from "@/components/ui/SelectPais";
 import ModalConfirm from "@/components/ui/ModalConfirm";
 import { usePathname } from "next/navigation";
 import { useProteccionDeRutaRegistro } from "@/hooks/useProteccionDeRutaRegistro";
+import PhoneInput from "react-phone-input-2";
+import "react-phone-input-2/lib/style.css"; // Estilos por defecto
 
 const estadosMexico = [
   "Aguascalientes",
@@ -65,6 +67,12 @@ export default function RegistroParticipante() {
     apellidoPaterno,
     apellidoMaterno,
     correo,
+    sexo,
+    fechaNacimiento, // ✅ agregar
+    telefono,
+    direccion, // ✅ agregar
+    ciudad, // ✅ agregar
+    codigoPostal,
   } = useUser();
 
   const { data: session } = useSession();
@@ -115,6 +123,14 @@ export default function RegistroParticipante() {
   }, [pathname]);
 
   useEffect(() => {
+    // 🧼 Limpieza total antes de iniciar
+    sessionStorage.removeItem("registroUsuario");
+    setTelefono(""); // limpia valor del contexto
+    setDireccion("");
+    setCiudad("");
+    setCodigoPostal("");
+    setEstado("");
+    setPais("");
     const datosManual = JSON.parse(
       sessionStorage.getItem("registroManual") || "{}"
     );
@@ -124,7 +140,9 @@ export default function RegistroParticipante() {
       setApellidoMaterno(datosManual.apellidoMaterno || "");
       setNombres(datosManual.nombres || "");
       setCorreo(datosManual.correo || "");
-      //setImagenUrl("");
+      setTelefono(datosManual.telefono || "");
+      setTelefono("");
+      sessionStorage.removeItem("registroUsuario");
       return;
     }
 
@@ -133,6 +151,10 @@ export default function RegistroParticipante() {
       setApellidoMaterno("");
       setNombres(session.user.name || "");
       setCorreo(session.user.email || "");
+
+      // 🧼 Limpiar teléfono viejo
+      setTelefono("");
+      sessionStorage.removeItem("registroUsuario");
       //setImagenUrl(session.user.image || "");
 
       fetch(
@@ -180,22 +202,32 @@ export default function RegistroParticipante() {
       alert("Debes seleccionar una institución válida.");
       return;
     }
+
     setInstitucionId(institucionSeleccionada.id);
     setPais(paisSeleccionado);
-
     setEstado(estadoSeleccionado);
 
-    // ✅ GUARDAR imagen antes de ir a la siguiente pantalla
-    sessionStorage.setItem(
-      "registroUsuario",
-      JSON.stringify({
-        imagen: profileImage,
-      })
-    );
+    // ✅ Guardar todos los datos importantes para el paso siguiente
+    const datosParaContra = {
+      nombres,
+      apellidoPaterno,
+      apellidoMaterno,
+      correo,
+      sexo,
+      fechaNacimiento,
+      telefono,
+      direccion,
+      pais: paisSeleccionado,
+      estado: estadoSeleccionado,
+      ciudad,
+      codigoPostal,
+      institucionId: institucionSeleccionada.id,
+      imagen: profileImage,
+    };
 
-    // ✅ Comprobación visual (esto lo puedes quitar después)
-    //console.log("Imagen guardada en sessionStorage:", profileImage);
+    sessionStorage.setItem("registroUsuario", JSON.stringify(datosParaContra));
 
+    // ✅ Redirige solo después de guardar los datos
     router.push("/registro/participante/contra");
   };
 
@@ -251,7 +283,7 @@ export default function RegistroParticipante() {
             <option value="">Género</option>
             <option value="Masculino">Masculino</option>
             <option value="Femenino">Femenino</option>
-            <option value="Otro">Otro</option>
+            <option value="Otro">39 tipos de gei</option>
           </select>
 
           <input
@@ -260,13 +292,36 @@ export default function RegistroParticipante() {
             required
             onChange={(e) => setFechaNacimiento(e.target.value)}
           />
-          <input
-            type="tel"
-            placeholder="Número telefónico"
-            className="col-span-2 border rounded px-3 py-2"
-            required
-            onChange={(e) => setTelefono(e.target.value)}
-          />
+
+          <div className="col-span-2">
+            <PhoneInput
+              country={"mx"}
+              value={telefono}
+              onChange={(value) => setTelefono(value)}
+              inputStyle={{
+                width: "100%",
+                height: "40px",
+                borderRadius: "0.375rem",
+                border: "1px solid #d1d5db",
+                paddingLeft: "48px",
+                fontSize: "0.875rem",
+              }}
+              buttonStyle={{
+                border: "none",
+                background: "none",
+                padding: 0,
+                margin: 0,
+              }}
+              containerStyle={{ width: "100%" }}
+              disableCountryCode={false}
+              disableDropdown={false}
+              countryCodeEditable={false}
+              inputProps={{
+                name: "telefono",
+                required: true,
+              }}
+            />
+          </div>
 
           <SelectPais
             valorSeleccionado={paisSeleccionado}
@@ -350,9 +405,12 @@ export default function RegistroParticipante() {
                     if (url) {
                       setImagenUrl(url); // se guarda para enviar al backend
                       setProfileImage(url); // se muestra en pantalla
+                      const datosActuales = JSON.parse(
+                        sessionStorage.getItem("registroUsuario") || "{}"
+                      );
                       sessionStorage.setItem(
                         "registroUsuario",
-                        JSON.stringify({ imagen: url })
+                        JSON.stringify({ ...datosActuales, imagen: url })
                       );
                     }
                   }}

@@ -26,6 +26,10 @@ public class Proyecto {
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
     @ManyToOne
+    @JoinColumn(name = "usuario_id")
+    private Usuario usuario;
+
+    @ManyToOne
     @JoinColumn(name = "fase_id")
     private Fase fase;
     @ManyToOne

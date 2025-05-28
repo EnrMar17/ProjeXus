@@ -1,6 +1,9 @@
 package com.projexus.ProjeXus.repository;
 
+import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.Proyecto;
+import com.projexus.ProjeXus.model.Usuario;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

@@ -24,6 +24,9 @@ public class Equipo {
     private Institucion institucion;
     @Column(nullable = false)
     private boolean activo = true;
+    @ManyToOne
+    @JoinColumn(name = "convocatoria_id")
+    private Convocatoria convocatoria;
 
     @Column(name = "cod_invitacion")
     private String codInvitacion;
