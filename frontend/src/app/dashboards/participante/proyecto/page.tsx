@@ -23,7 +23,7 @@ interface Proyecto {
     resumen: string;
     palabrasClave: string;
     presupuesto: string;
-    convocatoria: string;
+    convocatoria: Convocatoria;
     institucion: string;
     fechaRegistro: string;
     estado: string;
@@ -35,6 +35,7 @@ interface Proyecto {
     area_conocimiento: string;
     metodologia: string;
     impacto_social: string;
+
 }
 
 interface Convocatoria {
@@ -117,13 +118,13 @@ export default function ProyectoParticipante() {
     const handleGuardarComoBorrador = async () => {
         if (!user) return;
 
-        const convocatoriaId = convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria)?.id;
+        const convocatoriaId = convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria?.nombre)?.id;
         const convocatoriaSeleccionada = convocatoriasInscrito.find(
-            (c) => c.nombre === nuevoProyecto.convocatoria
+            (c) => c.nombre === nuevoProyecto.convocatoria?.nombre
         );
         const datosProyecto = {
             ...nuevoProyecto,
-            convocatoriaId: convocatoriaId, // ✅ <- importante
+            convocatoria: { id: convocatoriaSeleccionada?.id },
             institucion: nuevoProyecto.institucion || "Sin institución",
             fechaRegistro: new Date().toLocaleDateString("es-MX"),
             estado: "Borrador",
@@ -241,14 +242,17 @@ export default function ProyectoParticipante() {
             alert("No hay proyecto seleccionado para editar.");
             return;
         }
-        const convocatoriaSeleccionada = convocatoriasInscrito.find(c => c.nombre === nuevoProyecto.convocatoria);
+        const convocatoriaSeleccionada = convocatoriasInscrito.find(c => c.nombre === nuevoProyecto.convocatoria?.nombre);
 
         const proyectoActualizado = {
             ...nuevoProyecto,
             id: editandoProyectoId,
             correo: user.correo,
             fechaRegistro: new Date().toLocaleDateString("es-MX"), // Opcional: actualiza fecha si necesario
-            estado: convocatoriasDisponibles.find((c) => c.nombre === nuevoProyecto.convocatoria)?.estado || "Activo",
+            estado: convocatoriasDisponibles.find((c) => c.nombre === nuevoProyecto.convocatoria?.nombre)?.estado || "Activo",
+            convocatoria: {
+                id: convocatoriaSeleccionada?.id,
+            },
             fase: {
                 id: convocatoriaSeleccionada?.faseTipoId,
                 nombre: convocatoriaSeleccionada?.faseNombre,
@@ -292,7 +296,7 @@ export default function ProyectoParticipante() {
         if (!user) return;
 
         // ✅ Verificar inscripción a la convocatoria seleccionada
-        const inscrito = convocatoriasInscrito.some((conv) => conv.nombre === nuevoProyecto.convocatoria);
+        const inscrito = convocatoriasInscrito.some((conv) => conv.nombre === nuevoProyecto.convocatoria?.nombre);
 
         if (!inscrito) {
             alert("No estás inscrito en esta convocatoria. Debes inscribirte primero.");
@@ -301,10 +305,10 @@ export default function ProyectoParticipante() {
 
         const proyectoCompleto = {
             ...nuevoProyecto,
-            convocatoriaId: convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria)?.id,
+            convocatoriaId: convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria?.nombre)?.id,
             institucion: nuevoProyecto.institucion || "Sin institución",
             fechaRegistro: new Date().toLocaleDateString(),
-            estado: convocatorias.find((c) => c.nombre === nuevoProyecto.convocatoria)?.estado || "Sin estado",
+            estado: convocatorias.find((c) => c.nombre === nuevoProyecto.convocatoria?.nombre)?.estado || "Sin estado",
             correo: user?.correo || "",
         };
 
@@ -356,11 +360,10 @@ export default function ProyectoParticipante() {
             const convocatoria = JSON.parse(convocatoriaGuardada);
             setNuevoProyecto({
                 ...nuevoProyecto,
-                convocatoria: convocatoria.nombre,
-                modalidad: convocatoria.modalidad,
+                convocatoria: convocatoria, // ✅ pasa todo el objeto Convocatoria
             });
-            setModalidadPreseleccionada(convocatoria.modalidad); // Si quieres mostrar la modalidad
-            setBloquearConvocatoria(true); // ✅ Bloquea el cambio
+            setModalidadPreseleccionada(convocatoria.modalidad); // esto está bien
+            setBloquearConvocatoria(true);
             setFormularioVisible(true);
             localStorage.removeItem("convocatoriaSeleccionada");
         }
@@ -536,7 +539,7 @@ export default function ProyectoParticipante() {
                                 value={nuevoProyecto.impacto || ""}
                                 onChange={(e) => setNuevoProyecto({ ...nuevoProyecto, impacto: e.target.value })}
                             />
-                           <select
+                            <select
                                 className="border px-3 py-2 rounded"
                                 value={nuevoProyecto.area_conocimiento || ""}
                                 onChange={(e) =>
@@ -569,16 +572,14 @@ export default function ProyectoParticipante() {
                             <select
                                 className="border px-3 py-2 rounded"
                                 value={
-                                    convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria)?.id || ""
+                                    convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria?.nombre)?.id || ""
                                 }
                                 onChange={(e) => {
                                     const selectedId = parseInt(e.target.value);
                                     const selectedConv = convocatoriasInscrito.find((c) => c.id === selectedId);
                                     setNuevoProyecto({
                                         ...nuevoProyecto,
-                                        convocatoria: selectedConv?.nombre || "",
-                                        modalidad: selectedConv?.modalidad || "",
-                                        convocatoriaId: selectedConv?.id || null,
+                                        convocatoria: selectedConv || undefined,
                                     });
                                 }}
                                 disabled={bloquearConvocatoria} // ✅ Solo se bloquea si viene desde el botón
@@ -595,7 +596,7 @@ export default function ProyectoParticipante() {
                                 type="text"
                                 placeholder="Modalidad"
                                 className="border px-3 py-2 rounded"
-                                value={nuevoProyecto.modalidad || ""}
+                                value={nuevoProyecto.convocatoria?.modalidad || ""}
                                 readOnly
                             />
                             <select
@@ -713,10 +714,10 @@ export default function ProyectoParticipante() {
                                 <strong>Presupuesto:</strong> {nuevoProyecto.presupuesto}
                             </p>
                             <p>
-                                <strong>Convocatoria:</strong> {nuevoProyecto.convocatoria}
+                                <strong>Convocatoria:</strong> {nuevoProyecto.convocatoria?.nombre}
                             </p>
                             <p>
-                                <strong>Modalidad:</strong> {nuevoProyecto.modalidad}
+                                <strong>Modalidad:</strong> {nuevoProyecto.convocatoria?.modalidad}
                             </p>
                             <p>
                                 <strong>Institución:</strong> {nuevoProyecto.institucion}
@@ -805,7 +806,7 @@ export default function ProyectoParticipante() {
                                                 <strong>Impacto:</strong> {p.impacto}
                                             </p>
                                             <p>
-                                                <strong>Convocatoria:</strong> {p.convocatoria}
+                                                <strong>Convocatoria:</strong> {p.convocatoria?.nombre}
                                             </p>
                                         </div>
                                     </div>
@@ -816,9 +817,7 @@ export default function ProyectoParticipante() {
                                                     setFormularioVisible(true);
                                                     setNuevoProyecto({
                                                         ...p,
-                                                        modalidad:
-                                                            convocatorias.find((c) => c.nombre === p.convocatoria)
-                                                                ?.modalidad || "",
+                                                        convocatoria: convocatorias.find((c) => c.nombre === p.convocatoria?.nombre),
                                                     });
                                                     setEditandoProyectoId(p.id);
                                                 }}

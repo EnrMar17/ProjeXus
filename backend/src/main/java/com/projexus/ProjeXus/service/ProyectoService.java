@@ -11,6 +11,7 @@ public interface ProyectoService {
     void eliminar(Integer id);
     Proyecto obtenerPorId(Integer id);
     Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto);
+    List<Proyecto> obtenerProyectosAsignadosPorInvestigador(Long investigadorId);
     
 }
 

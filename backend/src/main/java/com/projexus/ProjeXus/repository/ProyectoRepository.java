@@ -11,10 +11,17 @@ import java.util.List;
 
 public interface ProyectoRepository extends JpaRepository<Proyecto, Integer> {
     List<Proyecto> findByCorreo(String correo); // si tienes campo correo, o ajusta el nombre
+
     List<Proyecto> findByEquipo_Id(Long equipoId);
 
     @Modifying
     @Transactional
     @Query("UPDATE Proyecto p SET p.equipo.id = :equipoId WHERE p.id = :proyectoId")
     void actualizarEquipoEnProyecto(@Param("proyectoId") Integer proyectoId, @Param("equipoId") Long equipoId);
+
+    @Query("SELECT p FROM Proyecto p " +
+            "JOIN ConvocatoriaInvestigador ci ON ci.convocatoria.id = p.convocatoria.id " +
+            "WHERE ci.investigador.usuario.id = :usuarioId")
+    List<Proyecto> findProyectosAsignadosPorInvestigador(@Param("usuarioId") Long usuarioId);
+
 }
