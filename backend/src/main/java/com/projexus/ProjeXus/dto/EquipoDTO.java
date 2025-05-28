@@ -12,6 +12,7 @@ public class EquipoDTO {
     private Long liderId;
     private String liderNombre;
     private String institucionNombre; 
+    private int cantidadIntegrantes;
 
     public EquipoDTO() {
     }
@@ -102,5 +103,13 @@ public class EquipoDTO {
 
     public void setInstitucionNombre(String institucionNombre) {
         this.institucionNombre = institucionNombre;
+    }
+
+    public int getCantidadIntegrantes() {
+        return cantidadIntegrantes;
+    }
+
+    public void setCantidadIntegrantes(int cantidadIntegrantes) {
+        this.cantidadIntegrantes = cantidadIntegrantes;
     }
 }

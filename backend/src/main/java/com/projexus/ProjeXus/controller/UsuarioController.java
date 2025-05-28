@@ -49,6 +49,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 import java.util.Optional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -401,8 +403,8 @@ public class UsuarioController {
                 usuario.getEstado(),
                 usuario.getCiudad(),
                 usuario.getCodigoPostal(),
-                usuario.isVerificacion2FAActivada() // ✅ este campo estaba fuera
-        );
+                usuario.isVerificacion2FAActivada(), // ✅ este campo estaba fuera
+                usuario.getImagenUrl());
 
         return ResponseEntity.ok(dto);
     }
@@ -647,6 +649,36 @@ public class UsuarioController {
 
         enviarCorreoVerificacion(guardado);
         return ResponseEntity.ok(guardado);
+    }
+
+    @PutMapping("/actualizar-perfil/{id}")
+    public ResponseEntity<?> actualizarPerfil(
+            @PathVariable Long id,
+            @RequestBody UsuarioPerfilDTO perfilDTO) {
+
+        Optional<Usuario> optionalUsuario = usuarioRepository.findById(id);
+        if (optionalUsuario.isEmpty()) {
+            return ResponseEntity.status(404).body("Usuario no encontrado");
+        }
+
+        Usuario usuario = optionalUsuario.get();
+
+        usuario.setNombres(perfilDTO.getNombres());
+        usuario.setApellidoPaterno(perfilDTO.getApellidoPaterno());
+        usuario.setApellidoMaterno(perfilDTO.getApellidoMaterno());
+        usuario.setCorreo(perfilDTO.getCorreo());
+        usuario.setTelefono(perfilDTO.getTelefono());
+        usuario.setSexo(perfilDTO.getSexo());
+        usuario.setDireccion(perfilDTO.getDireccion());
+        usuario.setPais(perfilDTO.getPais());
+        usuario.setEstado(perfilDTO.getEstado());
+        usuario.setCiudad(perfilDTO.getCiudad());
+        usuario.setCodigoPostal(perfilDTO.getCodigoPostal());
+        usuario.setImagenUrl(perfilDTO.getImagenUrl());
+
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok("✅ Perfil actualizado correctamente");
     }
 
 }

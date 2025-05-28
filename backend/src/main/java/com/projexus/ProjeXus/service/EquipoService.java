@@ -22,4 +22,6 @@ public interface EquipoService {
 
     Equipo asociarEquipoAProyecto(Long proyectoId, Long equipoId);
 
+    
+
 }

@@ -19,6 +19,7 @@ import {
     SlidersHorizontal,
     UserCircle,
 } from "lucide-react";
+import {motion} from "framer-motion";
 
 interface Equipo {
     id: number;
@@ -58,6 +59,17 @@ export default function EquiposPage() {
     const [nuevoNombre, setNuevoNombre] = useState("");
     const [mensajeEdicion, setMensajeEdicion] = useState("");
     const [proyectosEquipo, setProyectosEquipo] = useState([]);
+    const [paginaActual, setPaginaActual] = useState(1);
+    const equiposPorPagina = 6;
+    const indiceUltimo = paginaActual * equiposPorPagina;
+    const indicePrimero = indiceUltimo - equiposPorPagina;
+    const equiposFiltrados = equipos.filter((eq) => eq.nombre.toLowerCase().includes(search.toLowerCase()));
+    const equiposPaginados = equiposFiltrados.slice(indicePrimero, indiceUltimo);
+    const totalPaginas = Math.ceil(equiposFiltrados.length / equiposPorPagina);
+
+    const handlePagina = (nuevaPagina) => {
+        if (nuevaPagina >= 1 && nuevaPagina <= totalPaginas) setPaginaActual(nuevaPagina);
+    };
 
     const formatearFecha = (fecha: string) => {
         const fechaObj = new Date(fecha);
@@ -69,7 +81,7 @@ export default function EquiposPage() {
         return integrantes.filter((i) => i.equipo_id === equipoId);
     };
 
-     const fetchProyectosPorEquipo = async (equipoId: number) => {
+    const fetchProyectosPorEquipo = async (equipoId: number) => {
         try {
             const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/proyectos`);
             const data = await response.json();
@@ -414,7 +426,15 @@ export default function EquiposPage() {
                         </div>
                     )}
                 </div>
-                <h2 className="text-2xl font-semibold text-[#2E2E2E] mb-6">Equipos Registrados</h2>
+
+                <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-2xl font-semibold text-[#2E2E2E]">
+                        Equipos Registrados
+                        <span className="ml-3 bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-bold">
+                            {equiposFiltrados.length} registrados
+                        </span>
+                    </h2>
+                </div>
 
                 {/* Filtros */}
                 <div className="flex items-center gap-4 mb-6">
@@ -442,102 +462,100 @@ export default function EquiposPage() {
                 {/* Tabla + Perfil */}
                 <div className="flex gap-8">
                     {/* Tabla */}
-                    <div className="max-w-[1000px] w-2/3">
+                    <div className="max-w-[1000px] w-2/3 flex flex-col">
                         {loading ? (
                             <p>Cargando equipos...</p>
+                        ) : equiposPaginados.length === 0 ? (
+                            <p className="text-gray-400 py-20 text-center">No hay equipos registrados</p>
                         ) : (
-                            <table className="w-full text-sm border-separate border-spacing-y-2">
-                                <thead>
-                                    <tr className="bg-[#E5F2FA] text-[#0A2E5C] font-semibold">
-                                        <th className="px-4 py-2 text-left">Nombre</th>
-                                        <th className="px-4 py-2 text-left">Fecha creación</th>
-                                        <th className="px-4 py-2 text-left">Líder ID</th>
-                                        <th className="px-4 py-2 text-left">Institución ID</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {equipos.map((eq) => (
-                                        <tr
-                                            key={eq.id}
-                                            onClick={() => {
-                                                setSelectedEquipo(eq);
-                                                fetchIntegrantesPorEquipo(eq.id);
-                                                fetchProyectosPorEquipo(eq.id);
-                                            }}
-                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${
-                                                selectedEquipo?.id === eq.id ? "ring-2 ring-[#4FA2D4]" : ""
-                                            }`}
-                                        >
-                                            <td className="px-4 py-3">{eq.nombre}</td>
-                                            <td className="px-4 py-3">{formatearFecha(eq.fechaCreacion)}</td>
-                                            <td className="px-4 py-3">{eq.liderNombre}</td>{" "}
-                                            {/* ✅ Mostrar nombre completo */}
-                                            <td className="px-4 py-3">{eq.institucionNombre}</td>{" "}
-                                            {/* ✅ Mostrar nombre institución */}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                            equiposPaginados.map((eq) => (
+                                <motion.div
+                                    key={eq.id}
+                                    onClick={() => {
+                                        setSelectedEquipo(eq);
+                                        fetchIntegrantesPorEquipo(eq.id);
+                                        fetchProyectosPorEquipo(eq.id);
+                                    }}
+                                    whileHover={{
+                                        scale: 1.03,
+                                        boxShadow: "0 4px 24px 0 rgba(79,162,212,0.12)",
+                                    }}
+                                    className={`
+          bg-white rounded-2xl border transition-all duration-200 cursor-pointer p-5 relative
+          flex flex-col gap-2 mb-2
+          ${selectedEquipo?.id === eq.id ? "border-[#4FA2D4] bg-[#f2faff]" : "border-gray-200"}
+        `}
+                                    style={{minHeight: "90px"}}
+                                >
+                                    <div className="flex items-center justify-between mb-1">
+                                        <span className="text-xl font-bold text-[#0A2E5C]">{eq.nombre}</span>
+                                        <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs font-bold ml-2">
+                                            {integrantes.filter((i) => i.equipo_id === eq.id).length} integrantes
+                                        </span>
+                                    </div>
+                                    <div className="text-sm text-gray-500 flex flex-wrap gap-x-6">
+                                        <span>
+                                            <span className="font-semibold">Líder:</span> {eq.liderNombre}
+                                        </span>
+                                        <span>
+                                            <span className="font-semibold">Institución:</span> {eq.institucionNombre}
+                                        </span>
+                                        <span>
+                                            <span className="font-semibold">Creado:</span>{" "}
+                                            {formatearFecha(eq.fechaCreacion)}
+                                        </span>
+                                    </div>
+                                </motion.div>
+                            ))
+                        )}
+                        {/* Paginación */}
+                        {totalPaginas > 1 && (
+                            <div className="flex justify-end gap-2 mt-6">
+                                <button
+                                    className="px-3 py-1 rounded bg-gray-200 text-gray-700 hover:bg-[#4FA2D4] hover:text-white transition"
+                                    onClick={() => handlePagina(paginaActual - 1)}
+                                    disabled={paginaActual === 1}
+                                >
+                                    Anterior
+                                </button>
+                                {[...Array(totalPaginas)].map((_, idx) => (
+                                    <button
+                                        key={idx}
+                                        className={`px-3 py-1 rounded transition ${
+                                            paginaActual === idx + 1
+                                                ? "bg-[#4FA2D4] text-white"
+                                                : "bg-gray-100 text-gray-700 hover:bg-[#eaf7ff]"
+                                        }`}
+                                        onClick={() => handlePagina(idx + 1)}
+                                    >
+                                        {idx + 1}
+                                    </button>
+                                ))}
+                                <button
+                                    className="px-3 py-1 rounded bg-gray-200 text-gray-700 hover:bg-[#4FA2D4] hover:text-white transition"
+                                    onClick={() => handlePagina(paginaActual + 1)}
+                                    disabled={paginaActual === totalPaginas}
+                                >
+                                    Siguiente
+                                </button>
+                            </div>
                         )}
                     </div>
 
                     {/* Perfil lateral */}
-                    <div className="w-1/3 bg-white shadow-md rounded-lg p-6 text-sm">
+                    <div className="w-1/3 bg-white shadow-md rounded-2xl p-8 text-base flex flex-col items-center">
                         {selectedEquipo ? (
                             <>
-                                <div className="flex justify-center mb-4">
-                                    <div className="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center">
-                                        <Users2 size={36} className="text-gray-500" />
+                                <div className="flex flex-col items-center mb-5">
+                                    <div className="w-28 h-28 bg-gray-100 rounded-full flex items-center justify-center mb-3 shadow-inner">
+                                        <Users2 size={48} className="text-[#4FA2D4]" />
                                     </div>
-                                </div>
-
-                                {editandoNombre ? (
-                                    <div>
-                                        <input
-                                            type="text"
-                                            value={nuevoNombre}
-                                            onChange={(e) => setNuevoNombre(e.target.value)}
-                                            className="border px-2 py-1 rounded w-full mt-2 mb-2"
-                                        />
-                                        {mensajeEdicion && (
-                                            <p className="text-sm text-red-600 mb-2">{mensajeEdicion}</p>
-                                        )}
+                                    <h2 className="text-2xl font-extrabold text-[#175A8B] text-center mb-2">
+                                        {selectedEquipo.nombre}
+                                    </h2>
+                                    {!editandoNombre && (
                                         <button
-                                            className="bg-green-600 text-white px-2 py-1 rounded mr-2 hover:bg-green-700"
-                                            onClick={() => {
-                                                if (!nuevoNombre.trim()) {
-                                                    setMensajeEdicion("❌ El nombre no puede estar vacío.");
-                                                    return;
-                                                }
-                                                if (nuevoNombre.trim() === selectedEquipo.nombre) {
-                                                    setMensajeEdicion("❌ El nombre es igual al actual.");
-                                                    return;
-                                                }
-
-                                                editarNombreEquipo(selectedEquipo.id, nuevoNombre);
-                                                setEditandoNombre(false);
-                                                setMensajeEdicion(""); // Limpiar mensaje
-                                            }}
-                                        >
-                                            Guardar
-                                        </button>
-                                        <button
-                                            className="bg-gray-400 text-white px-2 py-1 rounded hover:bg-gray-500"
-                                            onClick={() => {
-                                                setEditandoNombre(false);
-                                                setMensajeEdicion(""); // Limpiar mensaje
-                                            }}
-                                        >
-                                            Cancelar
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div className="flex items-center justify-between mt-2">
-                                        <p>
-                                            <strong>Nombre del Equipo:</strong> {selectedEquipo.nombre}
-                                        </p>
-                                        <button
-                                            className="flex items-center gap-1 bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600"
+                                            className="flex items-center gap-1 bg-[#4FA2D4] text-white px-3 py-1 rounded-full mt-2 hover:bg-[#2a7bbb] transition cursor-pointer"
                                             onClick={() => {
                                                 setNuevoNombre(selectedEquipo.nombre);
                                                 setEditandoNombre(true);
@@ -545,63 +563,115 @@ export default function EquiposPage() {
                                         >
                                             <Pencil size={16} /> Editar
                                         </button>
+                                    )}
+                                    {editandoNombre && (
+                                        <div className="w-full mt-2 flex flex-col items-center">
+                                            <input
+                                                type="text"
+                                                value={nuevoNombre}
+                                                onChange={(e) => setNuevoNombre(e.target.value)}
+                                                className="border px-2 py-1 rounded w-full mb-2"
+                                            />
+                                            {mensajeEdicion && (
+                                                <p className="text-sm text-red-600 mb-2">{mensajeEdicion}</p>
+                                            )}
+                                            <div className="flex gap-2">
+                                                <button
+                                                    className="bg-green-600 text-white px-4 py-1 rounded hover:bg-green-700"
+                                                    onClick={() => {
+                                                        if (!nuevoNombre.trim()) {
+                                                            setMensajeEdicion("❌ El nombre no puede estar vacío.");
+                                                            return;
+                                                        }
+                                                        if (nuevoNombre.trim() === selectedEquipo.nombre) {
+                                                            setMensajeEdicion("❌ El nombre es igual al actual.");
+                                                            return;
+                                                        }
+                                                        editarNombreEquipo(selectedEquipo.id, nuevoNombre);
+                                                        setEditandoNombre(false);
+                                                        setMensajeEdicion(""); // Limpiar mensaje
+                                                    }}
+                                                >
+                                                    Guardar
+                                                </button>
+                                                <button
+                                                    className="bg-gray-400 text-white px-4 py-1 rounded hover:bg-gray-500"
+                                                    onClick={() => {
+                                                        setEditandoNombre(false);
+                                                        setMensajeEdicion(""); // Limpiar mensaje
+                                                    }}
+                                                >
+                                                    Cancelar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="w-full mb-2">
+                                    <div className="mb-1">
+                                        <span className="font-bold text-[#0A2E5C]">Fecha de Creación:</span>{" "}
+                                        <span className="text-[#333]">
+                                            {formatearFecha(selectedEquipo.fechaCreacion)}
+                                        </span>
                                     </div>
-                                )}
+                                    <div className="mb-1">
+                                        <span className="font-bold text-[#0A2E5C]">Líder:</span>{" "}
+                                        <span className="text-[#333]">{selectedEquipo.liderNombre}</span>
+                                    </div>
+                                    <div>
+                                        <span className="font-bold text-[#0A2E5C]">Institución:</span>{" "}
+                                        <span className="text-[#333]">{selectedEquipo.institucionNombre}</span>
+                                    </div>
+                                </div>
 
-                                <p>
-                                    <strong>Fecha de Creación:</strong> {formatearFecha(selectedEquipo.fechaCreacion)}
-                                </p>
-                                <p>
-                                    <strong>Líder:</strong> {selectedEquipo.liderNombre}
-                                </p>
-                                <p>
-                                    <strong>Institución:</strong> {selectedEquipo.institucionNombre}
-                                </p>
-
-                                <div className="mt-4">
-                                    <p className="font-semibold text-[#0A2E5C]">Integrantes:</p>
-                                    <ul className="list-disc list-inside mt-1 space-y-1 text-sm text-gray-800">
-                                        {obtenerIntegrantes().map((int) => {
+                                <div className="w-full mt-4">
+                                    <p className="font-bold text-[#0A2E5C] mb-1">Integrantes:</p>
+                                    <ul className="list-disc list-inside text-sm text-gray-800 pl-4">
+                                        {obtenerIntegrantes(selectedEquipo.id).map((int) => {
                                             const nombreCompleto = `${int.nombres} ${int.apellidoPaterno} ${int.apellidoMaterno}`;
-
                                             return (
-                                                <li key={int.usuario_id}>
-                                                    <p className="inline">
-                                                        {nombreCompleto}
-                                                        {nombreCompleto === selectedEquipo.liderNombre && (
-                                                            <span className="ml-1 text-yellow-500" title="Líder del equipo">👑</span>
-                                                        )}
-                                                    </p>
-                                                    <span className="block text-gray-500 text-xs">{int.correo}</span>
+                                                <li key={int.usuario_id} className="mb-1">
+                                                    <span className="font-semibold">{nombreCompleto}</span>
+                                                    {nombreCompleto === selectedEquipo.liderNombre && (
+                                                        <span className="ml-1 text-yellow-500" title="Líder del equipo">
+                                                            👑
+                                                        </span>
+                                                    )}
+                                                    <div className="text-gray-500 text-xs ml-1">{int.correo}</div>
                                                 </li>
                                             );
                                         })}
                                     </ul>
                                 </div>
-                                <div className="mt-4">
-                                    <p className="font-semibold text-[#0A2E5C]">Proyectos del equipo:</p>
+
+                                <div className="w-full mt-6 mb-4">
+                                    <p className="font-bold text-[#0A2E5C] mb-1">Proyecto del equipo:</p>
                                     {proyectosEquipo.length === 0 ? (
-                                        <p className="text-gray-500 text-sm mt-1">No hay proyectos registrados.</p>
+                                        <p className="text-gray-500 text-sm">No hay proyecto registrado.</p>
                                     ) : (
-                                        <ul className="list-disc list-inside mt-1">
-                                            {proyectosEquipo.map((proj) => (
-                                                <li key={proj.id}>
-                                                    <span className="font-medium">{proj.titulo}</span> - <span className="text-gray-600 text-sm">{proj.estado_proyecto}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
+                                        <div className="bg-[#F2FAFF] p-3 rounded-lg shadow-sm">
+                                            <span className="font-semibold text-[#175A8B]">
+                                                {proyectosEquipo[0].titulo}
+                                            </span>
+                                        </div>
                                     )}
                                 </div>
 
                                 <button
-                                    className="mt-4 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                                    className="mt-2 bg-red-600 text-white px-6 py-2 rounded-full font-bold text-base hover:bg-red-700 transition cursor-pointer"
                                     onClick={() => desactivarEquipo(selectedEquipo.id)}
                                 >
                                     Desactivar equipo
                                 </button>
                             </>
                         ) : (
-                            <p className="text-gray-500 text-center">Selecciona un equipo para ver detalles</p>
+                            <div className="flex flex-col justify-center items-center h-full w-full py-20">
+                                <Users2 size={56} className="text-[#4FA2D4] mb-5" />
+                                <p className="text-gray-500 text-center text-lg">
+                                    Selecciona un equipo para ver detalles
+                                </p>
+                            </div>
                         )}
                     </div>
                 </div>
