@@ -47,6 +47,7 @@ public class Convocatoria {
     public void setArea(String area) {
         this.area = area;
     }
+
     @Column(name = "jueces_registrados")
     private int juecesRegistrados = 0;
 
@@ -57,21 +58,26 @@ public class Convocatoria {
     @JoinColumn(name = "rubrica_id")
     private Rubrica rubrica;
 
+    @Column(name = "imagen_url")
+    private String imagenUrl;
 
     // Getter y Setter
     public Integer getMaximoJueces() {
         return maximoJueces;
     }
+
     public void setMaximoJueces(Integer maximoJueces) {
         this.maximoJueces = maximoJueces;
     }
+
     public int getJuecesRegistrados() {
-    return juecesRegistrados;
+        return juecesRegistrados;
     }
 
     public void setJuecesRegistrados(int juecesRegistrados) {
         this.juecesRegistrados = juecesRegistrados;
-    }    
+    }
+
     // Getters
     public Long getId() {
         return id;
@@ -189,7 +195,6 @@ public class Convocatoria {
         return faseNombre;
     }
 
-
     // Setters
     public void setId(Long id) {
         this.id = id;
@@ -262,15 +267,15 @@ public class Convocatoria {
     public Integer getMaximoIntegrantes() {
         return maximoIntegrantes;
     }
-    
+
     public void setMaximoIntegrantes(Integer maximoIntegrantes) {
         this.maximoIntegrantes = maximoIntegrantes;
     }
-    
+
     public String getAclaracionesModalidad() {
         return aclaracionesModalidad;
     }
-    
+
     public void setAclaracionesModalidad(String aclaracionesModalidad) {
         this.aclaracionesModalidad = aclaracionesModalidad;
     }
@@ -282,6 +287,7 @@ public class Convocatoria {
     public void setPermiteEquipos(boolean permiteEquipos) {
         this.permiteEquipos = permiteEquipos;
     }
+
     public Rubrica getRubrica() {
         return rubrica;
     }
@@ -296,6 +302,14 @@ public class Convocatoria {
 
     public void setFaseNombre(String faseNombre) {
         this.faseNombre = faseNombre;
+    }
+
+    public String getImagenUrl() {
+        return imagenUrl;
+    }
+
+    public void setImagenUrl(String imagenUrl) {
+        this.imagenUrl = imagenUrl;
     }
 
 }

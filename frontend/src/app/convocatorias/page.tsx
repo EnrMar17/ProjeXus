@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { RiHomeSmileLine, RiSettings3Line } from "react-icons/ri";
-import { motion, AnimatePresence } from "framer-motion";
+import { X } from "lucide-react";
 
 interface Convocatoria {
   id: number;
@@ -19,14 +19,17 @@ interface Convocatoria {
   correoContacto?: string;
   telefonoContacto?: string;
   archivoPdfUrl?: string;
+  imagenUrl?: string;
+  modalidad?: string;
 }
 
 export default function ConvocatoriasPage() {
   const router = useRouter();
   const [convocatorias, setConvocatorias] = useState<Convocatoria[]>([]);
-  const [modal, setModal] = useState<Convocatoria | null>(null);
   const [activeTab, setActiveTab] = useState("convocatorias");
   const [search, setSearch] = useState("");
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [convocatoriaSeleccionada, setConvocatoriaSeleccionada] = useState<Convocatoria | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,19 +46,15 @@ export default function ConvocatoriasPage() {
   }, []);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
-        setModal(null);
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
+        setModalAbierto(false);
+        setConvocatoriaSeleccionada(null);
       }
     };
-    if (modal) document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [modal]);
-
-  const handleNavigate = (tab: string, path: string) => {
-    setActiveTab(tab);
-    router.push(path);
-  };
+    if (modalAbierto) document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [modalAbierto]);
 
   const convocatoriasFiltradas = convocatorias.filter((conv) => {
     const texto = search.toLowerCase();
@@ -63,7 +62,6 @@ export default function ConvocatoriasPage() {
       conv.nombre.toLowerCase().includes(texto) ||
       conv.emisor.toLowerCase().includes(texto) ||
       conv.area?.toLowerCase().includes(texto) ||
-      conv.descripcion?.toLowerCase().includes(texto) ||
       conv.institucionOrganizadora?.toLowerCase().includes(texto)
     );
   });
@@ -76,10 +74,10 @@ export default function ConvocatoriasPage() {
           <h1 className="text-lg font-bold">ProjeXus</h1>
         </div>
         <nav className="flex flex-col space-y-2">
-          <button onClick={() => handleNavigate("Inicio", "/")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
+          <button onClick={() => router.push("/")} className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A]">
             <RiHomeSmileLine size={18} /> Inicio
           </button>
-          <button onClick={() => handleNavigate("Convocatorias", "/convocatorias")} className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}>
+          <button onClick={() => setActiveTab("convocatorias")} className="flex items-center gap-2 px-4 py-2 rounded bg-[#4FA2D4] text-white">
             <RiSettings3Line size={18} /> Convocatorias
           </button>
         </nav>
@@ -97,50 +95,65 @@ export default function ConvocatoriasPage() {
           <input type="text" placeholder="Buscar por nombre, emisor, área o institución" className="w-full sm:w-96 border px-4 py-2 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
 
-        {convocatoriasFiltradas.length === 0 ? (
-          <p className="text-gray-500">No hay convocatorias disponibles.</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {convocatoriasFiltradas.map((conv) => (
-              <div key={conv.id} onClick={() => setModal(conv)} className="bg-white border border-gray-100 p-6 rounded-xl shadow-md hover:shadow-xl hover:border-[#4FA2D4] cursor-pointer transition duration-200">
-                <h2 className="text-xl font-bold text-[#0A2E5C] mb-2">{conv.nombre}</h2>
-                <p className="text-sm text-gray-600"><strong>Emisor:</strong> {conv.emisor}</p>
-                <p className="text-sm text-gray-600"><strong>Área:</strong> {conv.area || "Sin categoría"}</p>
-                <p className="text-sm text-gray-600"><strong>Fechas:</strong> {conv.fechaPublicacion} — {conv.fechaCierreOficial}</p>
-                <p className="text-sm text-gray-600 mt-2">{conv.descripcion ? conv.descripcion.slice(0, 80) + "..." : "Sin descripción"}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          {convocatoriasFiltradas.map((conv) => (
+            <div key={conv.id} className="bg-white border border-gray-200 rounded-xl shadow-lg hover:shadow-xl overflow-hidden">
+              <div className="w-full h-40 bg-gray-100">
+                <img
+                  src={conv.imagenUrl?.trim() || "/banner-convocatoria.png"}
+                  alt={conv.nombre}
+                  className="object-cover w-full h-full"
+                />
               </div>
-            ))}
+              <div className="p-4 flex flex-col items-center text-center">
+                <h2 className="text-lg font-bold text-[#0A2E5C] mb-1">{conv.nombre}</h2>
+                <p className="text-sm text-gray-500 mb-1">
+                  {conv.fechaPublicacion} — {conv.fechaCierreOficial}
+                </p>
+                <button
+                  onClick={() => {
+                    setConvocatoriaSeleccionada(conv);
+                    setModalAbierto(true);
+                  }}
+                  className="mt-3 bg-[#1a73e8] hover:bg-[#1558b0] text-white text-sm px-4 py-2 rounded shadow font-medium"
+                >
+                  Más Información
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {modalAbierto && convocatoriaSeleccionada && (
+          <div className="fixed inset-0 backdrop-blur-sm bg-white/50 flex justify-center items-center z-50">
+            <div ref={modalRef} className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-lg relative text-center">
+              <button onClick={() => setModalAbierto(false)} className="absolute top-3 right-3 text-gray-500 hover:text-gray-700">
+                <X size={20} />
+              </button>
+              {convocatoriaSeleccionada.imagenUrl && (
+                <img
+                  src={convocatoriaSeleccionada.imagenUrl.trim()}
+                  alt={convocatoriaSeleccionada.nombre}
+                  className="w-full h-48 object-cover rounded-t-md mb-4"
+                />
+              )}
+              <h2 className="text-xl font-bold text-[#0A2E5C] mb-2">{convocatoriaSeleccionada.nombre}</h2>
+              <p><strong>Fecha de publicación:</strong> {convocatoriaSeleccionada.fechaPublicacion}</p>
+              <p><strong>Vigencia:</strong> {convocatoriaSeleccionada.fechaPublicacion} — {convocatoriaSeleccionada.fechaCierreOficial}</p>
+              <p><strong>Área:</strong> {convocatoriaSeleccionada.area || "No especificado"}</p>
+              <p><strong>Modalidad:</strong> {convocatoriaSeleccionada.modalidad || "No especificado"}</p>
+              {convocatoriaSeleccionada.descripcion && <p><strong>Descripción:</strong> {convocatoriaSeleccionada.descripcion}</p>}
+              {convocatoriaSeleccionada.archivoPdfUrl && (
+                <div className="mt-4">
+                  <a href={convocatoriaSeleccionada.archivoPdfUrl} target="_blank" rel="noopener noreferrer">
+                    <img src="/pdf-icon.png" alt="PDF" className="w-8 h-8 mx-auto" />
+                    <p className="text-sm text-blue-700 underline mt-1">Convocatoria</p>
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
         )}
-
-        <AnimatePresence>
-          {modal && (
-            <motion.div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <motion.div ref={modalRef} initial={{ scale: 0.8 }} animate={{ scale: 1 }} exit={{ scale: 0.8 }} transition={{ duration: 0.2 }} className="bg-white rounded-xl shadow-2xl w-full max-w-xl p-6 relative border border-gray-200">
-                <button onClick={() => setModal(null)} className="absolute top-4 right-4 text-gray-500 hover:text-red-500 text-lg">&times;</button>
-                <h2 className="text-2xl font-bold text-[#0A2E5C] mb-4 border-b pb-2">{modal.nombre}</h2>
-                <div className="text-sm text-gray-700 space-y-3">
-                  <p><strong>📨 Emisor:</strong> {modal.emisor}</p>
-                  {modal.institucionOrganizadora && <p><strong>🏫 Institución:</strong> {modal.institucionOrganizadora}</p>}
-                  <p><strong>🧠 Área:</strong> {modal.area || "Sin categoría"}</p>
-                  <p><strong>📅 Fechas:</strong> {modal.fechaPublicacion} — {modal.fechaCierreOficial}</p>
-                  {modal.correoContacto && <p><strong>📧 Correo:</strong> <a href={`mailto:${modal.correoContacto}`} className="text-blue-600 underline">{modal.correoContacto}</a></p>}
-                  {modal.telefonoContacto && <p><strong>📞 Teléfono:</strong> {modal.telefonoContacto}</p>}
-                  <div>
-                    <p className="font-semibold">📝 Descripción:</p>
-                    <p className="text-gray-600 whitespace-pre-line">{modal.descripcion || "Sin descripción disponible."}</p>
-                  </div>
-                  {modal.archivoPdfUrl && (
-                    <div className="mt-2">
-                      <p className="font-semibold">📎 Archivo PDF:</p>
-                      <a href={modal.archivoPdfUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">Ver o descargar archivo</a>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </main>
     </div>
   );
