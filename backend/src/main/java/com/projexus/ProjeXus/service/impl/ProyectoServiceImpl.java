@@ -9,6 +9,7 @@ import com.projexus.ProjeXus.repository.CambioProyectoRepository;
 import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
 import com.projexus.ProjeXus.repository.FaseRepository;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
+import com.projexus.ProjeXus.service.ActividadRecienteService;
 import com.projexus.ProjeXus.service.ProyectoService;
 import lombok.RequiredArgsConstructor;
 
@@ -27,6 +28,9 @@ public class ProyectoServiceImpl implements ProyectoService {
     private final ProyectoRepository proyectoRepository;
     private final ConvocatoriaRepository convocatoriaRepository;
     private final FaseRepository faseRepository;
+
+    @Autowired
+    private ActividadRecienteService actividadRecienteService;
 
     @Override
     public Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto) {
@@ -52,6 +56,10 @@ public class ProyectoServiceImpl implements ProyectoService {
 
         proyecto.setConvocatoria(convocatoria.getNombre()); // solo si estás guardando el nombre
         proyecto.setFase(fase); // ✅ asignación automática de la fase
+
+        actividadRecienteService.registrarActividad(
+                "Sistema",
+                "Se creó un nuevo proyecto titulado: " + proyecto.getTitulo());
 
         return proyectoRepository.save(proyecto);
     }

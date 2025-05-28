@@ -33,4 +33,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
             """, nativeQuery = true)
     List<Usuario> buscarPorInscripcion(@Param("convocatoriaId") Long convocatoriaId);
 
+    long countByRol(String rol);
+
 }

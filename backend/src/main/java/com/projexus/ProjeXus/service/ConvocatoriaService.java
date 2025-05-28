@@ -1,6 +1,7 @@
 package com.projexus.ProjeXus.service;
 
 import com.projexus.ProjeXus.dto.CrearConvocatoriaDTO;
+import com.projexus.ProjeXus.dto.EventoProximoDTO;
 import com.projexus.ProjeXus.model.*;
 import com.projexus.ProjeXus.repository.*;
 import com.projexus.ProjeXus.util.JwtUtil;
@@ -11,20 +12,32 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class ConvocatoriaService {
 
-    @Autowired private FaseTipoRepository faseTipoRepository;
-    @Autowired private FaseRepository faseRepository;
-    @Autowired private ConvocatoriaRepository convocatoriaRepository;
-    @Autowired private SupabaseStorageService storageService;
-    @Autowired private RubricaRepository rubricaRepository;
+    @Autowired
+    private FaseTipoRepository faseTipoRepository;
+    @Autowired
+    private FaseRepository faseRepository;
+    @Autowired
+    private ConvocatoriaRepository convocatoriaRepository;
+    @Autowired
+    private SupabaseStorageService storageService;
+    @Autowired
+    private RubricaRepository rubricaRepository;
 
-    @Autowired private ConvocatoriaInvestigadorRepository relacionRepo;
-    @Autowired private InvestigadorRepository investigadorRepo;
+    @Autowired
+    private ConvocatoriaInvestigadorRepository relacionRepo;
+    @Autowired
+    private InvestigadorRepository investigadorRepo;
+
+    @Autowired
+    private ActividadRecienteService actividadRecienteService;
 
     public void crearConvocatoria(CrearConvocatoriaDTO dto, MultipartFile archivo) throws IOException {
         if (dto.getFechaCierreOficial().isBefore(dto.getFechaPublicacion())) {
@@ -69,7 +82,7 @@ public class ConvocatoriaService {
 
         if (dto.getRubricaId() != null) {
             Rubrica rubrica = rubricaRepository.findById(dto.getRubricaId())
-                .orElseThrow(() -> new RuntimeException("Rúbrica no encontrada"));
+                    .orElseThrow(() -> new RuntimeException("Rúbrica no encontrada"));
             convocatoria.setRubrica(rubrica);
         }
         if (dto.getFaseTipoId() != null) {
@@ -81,6 +94,10 @@ public class ConvocatoriaService {
         }
 
         convocatoriaRepository.save(convocatoria);
+
+        actividadRecienteService.registrarActividad(
+                "Sistema", // o puedes poner null, o dejarlo como "Sistema"
+                "Se creó una nueva convocatoria llamada: " + convocatoria.getNombre());
     }
 
     public List<Convocatoria> obtenerTodas() {
@@ -154,13 +171,18 @@ public class ConvocatoriaService {
         convocatoria.setArea(dto.getArea());
 
         convocatoriaRepository.save(convocatoria);
+
+        actividadRecienteService.registrarActividad(
+                "Sistema", // o puedes poner null, o dejarlo como "Sistema"
+                "Se modifico la convocatoria llamada: " + convocatoria.getNombre());
     }
 
     public boolean registrarJuezConRelacion(Long convocatoriaId, Long investigadorId) {
         Optional<Convocatoria> optConvocatoria = convocatoriaRepository.findById(convocatoriaId);
         Optional<Investigador> optInvestigador = investigadorRepo.findById(investigadorId);
 
-        if (optConvocatoria.isEmpty() || optInvestigador.isEmpty()) return false;
+        if (optConvocatoria.isEmpty() || optInvestigador.isEmpty())
+            return false;
 
         Convocatoria convocatoria = optConvocatoria.get();
         Investigador investigador = optInvestigador.get();
@@ -189,4 +211,38 @@ public class ConvocatoriaService {
         convocatoriaRepository.save(convocatoria);
         return true;
     }
+
+    public List<Convocatoria> getConvocatoriasRecientes() {
+        return convocatoriaRepository.findTop5ByOrderByFechaPublicacionDesc();
+    }
+
+    public List<EventoProximoDTO> getEventosProximos(int limite) {
+        List<Convocatoria> convocatorias = convocatoriaRepository.findConvocatoriasConEventosProximos();
+        List<EventoProximoDTO> eventos = new ArrayList<>();
+
+        LocalDate hoy = LocalDate.now();
+
+        for (Convocatoria c : convocatorias) {
+            if (c.getFechaCierreRegistro() != null && c.getFechaCierreRegistro().isAfter(hoy)) {
+                eventos.add(new EventoProximoDTO("Cierre de convocatoria", c.getNombre(), c.getFechaCierreRegistro()));
+            }
+            if (c.getFechaPublicacionResultados() != null && c.getFechaPublicacionResultados().isAfter(hoy)) {
+                eventos.add(new EventoProximoDTO("Publicación de resultados", c.getNombre(),
+                        c.getFechaPublicacionResultados()));
+            }
+            if (c.getFechaCierreOficial() != null && c.getFechaCierreOficial().isAfter(hoy)) {
+                eventos.add(new EventoProximoDTO("Cierre oficial", c.getNombre(), c.getFechaCierreOficial()));
+            }
+        }
+
+        // Ordena por fecha ascendente
+        eventos.sort((e1, e2) -> e1.getFecha().compareTo(e2.getFecha()));
+        // Limita a los N primeros eventos
+        if (eventos.size() > limite) {
+            return eventos.subList(0, limite);
+        } else {
+            return eventos;
+        }
+    }
+
 }

@@ -1,6 +1,7 @@
 package com.projexus.ProjeXus.controller;
 
 import com.projexus.ProjeXus.dto.CrearConvocatoriaDTO;
+import com.projexus.ProjeXus.dto.EventoProximoDTO;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.model.Investigador;
@@ -119,7 +120,7 @@ public class ConvocatoriaController {
     public ResponseEntity<?> registrarJuezAConvocatoria(
             @PathVariable Long id,
             @RequestHeader("Authorization") String bearerToken) {
-                
+
         try {
             String token = bearerToken.replace("Bearer ", "");
             String correo = jwtUtil.extraerCorreo(token);
@@ -171,5 +172,16 @@ public class ConvocatoriaController {
 
         boolean registrado = convocatoriaInvestigadorService.estaRegistrado(id, usuario.getId());
         return ResponseEntity.ok(Map.of("inscrito", registrado));
+    }
+
+    @GetMapping("/recientes")
+    public List<Convocatoria> getConvocatoriasRecientes() {
+        return convocatoriaService.getConvocatoriasRecientes();
+    }
+
+    @GetMapping("/eventos-proximos")
+    public List<EventoProximoDTO> getEventosProximos(
+            @RequestParam(defaultValue = "7") int limite) {
+        return convocatoriaService.getEventosProximos(limite);
     }
 }
