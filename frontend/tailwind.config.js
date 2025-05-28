@@ -7,14 +7,20 @@ module.exports = {
     extend: {
       animation: {
         'fade-in': 'fadeIn 1s ease-in-out',
+        'halo': 'halo 2s infinite',
       },
       keyframes: {
         fadeIn: {
-          '0%': { opacity: 0 },
-          '100%': { opacity: 1 },
+          '0%': { opacity: 0, transform: 'translateY(20px)' },
+          '100%': { opacity: 1, transform: 'translateY(0)' },
+        },
+        halo: {
+          '0%': { boxShadow: '0 0 0 0 rgba(79, 162, 212, 0.4)' },
+          '100%': { boxShadow: '0 0 0 15px rgba(79, 162, 212, 0)' },
         },
       },
     },
   },
   plugins: [],
-};
+  darkMode: 'class',
+}

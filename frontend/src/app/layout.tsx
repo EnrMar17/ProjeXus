@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "./Providers";
 import PageTransition from "@/components/ui/PageTransition";
+import { Toaster } from "react-hot-toast";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,11 +32,27 @@ export default function RootLayout({
       >
         <Providers>
           <PageTransition>
-            <div className="relative min-h-screen">
-              {children}
-            </div>
+            <div className="relative min-h-screen">{children}</div>
           </PageTransition>
         </Providers>
+
+        {/* ✅ Toaster para alertas bonitas */}
+        <Toaster
+          position="bottom-center"
+          toastOptions={{
+            style: {
+              fontSize: "0.9rem",
+              borderRadius: "10px",
+              padding: "12px 16px",
+            },
+            success: {
+              style: { background: "#e6fffa", color: "#175A8B" },
+            },
+            error: {
+              style: { background: "#fff1f2", color: "#b91c1c" },
+            },
+          }}
+        />
       </body>
     </html>
   );
