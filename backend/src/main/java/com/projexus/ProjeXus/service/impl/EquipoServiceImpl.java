@@ -113,14 +113,7 @@ public class EquipoServiceImpl implements EquipoService {
             throw new IllegalStateException("Este proyecto ya tiene un equipo asociado");
         }
 
-        Convocatoria convocatoria;
-        try {
-            Long convocatoriaId = Long.parseLong(proyecto.getConvocatoria());
-            convocatoria = convocatoriaRepository.findById(convocatoriaId)
-                    .orElseThrow(() -> new IllegalArgumentException("Convocatoria no encontrada"));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("El ID de la convocatoria no es válido");
-        }
+        Convocatoria convocatoria = proyecto.getConvocatoria();
 
         if (!"equipos".equalsIgnoreCase(convocatoria.getModalidad())) {
             throw new IllegalStateException("La convocatoria no permite equipos");
@@ -162,8 +155,7 @@ public class EquipoServiceImpl implements EquipoService {
         Equipo equipo = equipoRepository.findById(equipoId)
                 .orElseThrow(() -> new IllegalArgumentException("Equipo no encontrado"));
 
-        Convocatoria convocatoria = convocatoriaRepository.findByNombre(proyecto.getConvocatoria())
-                .orElseThrow(() -> new IllegalArgumentException("Convocatoria no encontrada"));
+        Convocatoria convocatoria = proyecto.getConvocatoria();
 
         if (!"equipos".equalsIgnoreCase(convocatoria.getModalidad())) {
             throw new IllegalStateException("La convocatoria no permite equipos");

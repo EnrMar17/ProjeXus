@@ -32,13 +32,19 @@ interface Proyecto {
   convocatoriaId?: number;
   rubricaId?: number;
 }
-interface CriterioEvaluacion {
-  id: number;
+interface Criterio {
   nombre: string;
   descripcion: string;
   puntajeMaximo: number;
 }
 
+interface Rubrica {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  puntajeMaximo: number;
+  criterios: Criterio[];
+}
 
 export default function ProyectosJuez() {
   const router = useRouter();
@@ -53,22 +59,32 @@ export default function ProyectosJuez() {
   const [activeTab, setActiveTab] = useState("Evaluaciones");
   const [mostrarModalEvaluacion, setMostrarModalEvaluacion] = useState(false);
   const [investigadorId, setInvestigadorId] = useState<number | null>(null);
+  const [mostrarModalRubrica, setMostrarModalRubrica] = useState(false);
+  const [rubricaAEditar, setRubricaAEditar] = useState<any | null>(null);
+  const [indiceRubricaActual, setIndiceRubricaActual] = useState(0);
+  const [rubricas, setRubricas] = useState<any[]>([]);
+  const rubrica = rubricas[indiceRubricaActual];
 
-  const [criterios, setCriterios] = useState<CriterioEvaluacion[]>([]);
-  const [evaluacion, setEvaluacion] = useState<Record<string, number>>({});
+  const [criterios, setCriterios] = useState<Criterio[]>([]);
+  const nuevaEvaluacion: Record<string, number> = {};
+  criterios.forEach((criterio) => {
+    nuevaEvaluacion[criterio.nombre] = 0;
+  });
+  //setEvaluacion(nuevaEvaluacion);
 
-
-  const fetchCriteriosDeRubrica = async (rubricaId: number) => {
+  const cargarRubricas = async () => {
     try {
-      const res = await fetch(`http://localhost:8080/api/rubricas/${rubricaId}/criterios`);
+      const res = await fetch("http://localhost:8080/api/rubricas");
       const data = await res.json();
-      setCriterios(data);
-    } catch (error) {
-      console.error("Error al obtener criterios:", error);
-      setCriterios([]);
+      setRubricas(data);
+    } catch (e) {
+      console.error("Error al cargar rubricas", e);
     }
   };
 
+  useEffect(() => {
+    cargarRubricas();
+  }, []);
 
   const handleNavigate = (tab: string, path: string) => {
     setActiveTab(tab);
@@ -132,7 +148,7 @@ export default function ProyectosJuez() {
     criterios.forEach((criterio) => {
       nuevaEvaluacion[criterio.nombre] = 0;
     });
-    setEvaluacion(nuevaEvaluacion);
+    //setEvaluacion(nuevaEvaluacion);
   }, [criterios]);
 
 
@@ -281,93 +297,42 @@ export default function ProyectosJuez() {
               {/* Encabezado */}
               <div className="bg-[#1C3F6A] text-white px-8 py-4 rounded-t-2xl shadow-md flex items-center gap-3">
                 <div className="text-2xl">📋</div>
-                <h2 className="text-2xl font-semibold">Evaluar Proyecto</h2>
+                <h2 className="text-2xl font-semibold">Criterios de Evaluación</h2>
               </div>
 
               {/* Cuerpo scrollable */}
               <div className="px-8 py-6 overflow-y-auto flex-1">
                 <p className="text-sm text-gray-700 mb-6 text-center">
-                  Califica cada criterio con un puntaje de <strong>1 a 5 estrellas</strong> y escribe un comentario.
+                  Estos son los criterios que se utilizarán para evaluar el proyecto.
                 </p>
 
-                <div className="space-y-8 max-w-md mx-auto">
-                  {criterios.map((criterio) => (
-                    <div key={criterio.id}>
-                      <label className="block text-lg font-semibold text-[#2E2E2E] mb-1">{criterio.nombre}</label>
-                      <div className="text-sm text-gray-600 mb-2">{criterio.descripcion}</div>
-
-                      <div className="flex justify-center gap-1 mb-2">
-                        {[1, 2, 3, 4, 5].map((i) => {
-                          const value = evaluacion[criterio.nombre] || 0;
-                          const fill = value >= i ? 100 : value >= i - 0.5 ? 50 : 0;
-
-                          return (
-                            <svg
-                              key={i}
-                              viewBox="0 0 24 24"
-                              className="w-6 h-6 cursor-pointer transition-transform duration-150 hover:scale-125"
-                              onClick={(e) => {
-                                const { left, width } = e.currentTarget.getBoundingClientRect();
-                                const isHalf = e.clientX - left < width / 2;
-                                const newValue = isHalf ? i - 0.5 : i;
-                                setEvaluacion((prev) => ({
-                                  ...prev,
-                                  [criterio.nombre]: newValue,
-                                }));
-                              }}
-                            >
-                              <defs>
-                                <linearGradient id={`grad-${criterio.id}-${i}`}>
-                                  <stop offset={`${fill}%`} stopColor="#facc15" />
-                                  <stop offset={`${fill}%`} stopColor="#e5e7eb" />
-                                </linearGradient>
-                              </defs>
-                              <path
-                                fill={`url(#grad-${criterio.id}-${i})`}
-                                d="M12 .587l3.668 7.431 8.2 1.193-5.934 5.782 1.4 8.172L12 18.896l-7.334 3.869 1.4-8.172L.132 9.211l8.2-1.193z"
-                              />
-                            </svg>
-                          );
-                        })}
-                      </div>
-
-                      <textarea
-                        placeholder={`Observaciones sobre ${criterio.nombre.toLowerCase()}...`}
-                        rows={3}
-                        className="w-full p-3 rounded-lg border border-gray-300 shadow-inner text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"
-                      />
+                <div className="space-y-6 max-w-md mx-auto">
+                  {criterios.map((criterio, index) => (
+                    <div key={index} className="border border-gray-200 rounded-lg p-4 shadow-sm bg-white">
+                      <h4 className="text-lg font-semibold text-[#1C3F6A]">{criterio.nombre}</h4>
+                      <p className="text-gray-700 mt-1">{criterio.descripcion}</p>
+                      <p className="text-sm text-gray-500 mt-2">Puntaje máximo: {criterio.puntajeMaximo}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Botones */}
-              <div className="px-8 py-4 bg-white rounded-b-2xl flex justify-end gap-4 border-t">
+              <div className="px-8 py-4 bg-white rounded-b-2xl flex justify-end">
                 <button
                   className="px-5 py-2 bg-white hover:bg-gray-100 text-gray-700 rounded-md font-medium border border-gray-300 shadow-sm"
                   onClick={() => {
                     setMostrarModalEvaluacion(false);
-                    setEvaluacion({ problema: 0, metodologia: 0, innovacion: 0, impacto: 0 });
-                    setComentario("");
                     setProyectoSeleccionado(null);
                   }}
                 >
-                  Cancelar
-                </button>
-                <button
-                  className="px-5 py-2 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-md font-medium shadow-md"
-                  onClick={() => {
-                    console.log("Evaluación enviada:", evaluacion);
-                    setMostrarModalEvaluacion(false);
-                    setEvaluacion({ problema: 0, metodologia: 0, innovacion: 0, impacto: 0 });
-                  }}
-                >
-                  Guardar Evaluación
+                  Cerrar
                 </button>
               </div>
             </div>
           </div>
         )}
+
 
         {mostrarModal && proyectoSeleccionado && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">

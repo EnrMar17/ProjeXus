@@ -71,7 +71,7 @@ public class ProyectoController {
             proyecto.setPresupuesto(dto.getPresupuesto());
             proyecto.setMetodologia(dto.getMetodologia());
             proyecto.setImpacto_social(dto.getImpacto_social());
-            proyecto.setConvocatoria(convocatoria.getNombre()); // ✅ Muestra el nombre
+            proyecto.setConvocatoria(convocatoria); // ✅ Muestra el nombre
             proyecto.setCorreo(correo);
             proyecto.setEstado("En revisión");
             proyecto.setFechaRegistro(dto.getFechaRegistro());
