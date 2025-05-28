@@ -23,6 +23,13 @@ public class InscripcionConvocatoria {
     @Column(name = "fecha_inscripcion", nullable = false)
     private LocalDateTime fechaInscripcion = LocalDateTime.now();
 
+    @Column(name = "fase")
+    private String fase; // o Enum si prefieres
+
+    public String getFase() {
+        return fase;
+    }
+
     public InscripcionConvocatoria() {
     }
 

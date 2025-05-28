@@ -1,5 +1,6 @@
 package com.projexus.ProjeXus.repository;
 
+import java.util.Optional;
 import com.projexus.ProjeXus.model.Usuario;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,9 +10,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
-    Usuario findByCorreo(String correo);
 
     boolean existsByCorreo(String correo);
+
+    Usuario findByCorreo(String correo);
 
     Usuario findByTokenVerificacion(String tokenVerificacion);
 
@@ -22,6 +24,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     List<Usuario> findByEquipo_Id(Long equipoId);
 
     List<Usuario> findByConvocatoria_Id(Long convocatoriaId); // ✅ CORRECTO
+
+    Optional<Usuario> findUsuarioOptionalByCorreo(String correo);
 
     @Query("SELECT u FROM Usuario u JOIN InscripcionConvocatoria ic ON u.id = ic.usuario.id WHERE ic.convocatoria.id = :convocatoriaId")
     List<Usuario> findUsuariosInscritosEnConvocatoria(@Param("convocatoriaId") Long convocatoriaId);
