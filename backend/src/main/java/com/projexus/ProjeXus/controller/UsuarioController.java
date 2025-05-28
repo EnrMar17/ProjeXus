@@ -6,17 +6,13 @@ import com.projexus.ProjeXus.dto.VerificarCodigoDTO;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.DocumentoUsuario;
 import com.projexus.ProjeXus.model.Equipo;
-import com.projexus.ProjeXus.model.Evaluacion;
 import com.projexus.ProjeXus.model.InscripcionConvocatoria;
 import com.projexus.ProjeXus.model.Institucion;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.model.Verificacion2FA;
 import com.projexus.ProjeXus.repository.DocumentoUsuarioRepository;
-import com.projexus.ProjeXus.repository.EquipoRepository;
-import com.projexus.ProjeXus.repository.EvaluacionRepository;
 import com.projexus.ProjeXus.repository.InscripcionConvocatoriaRepository;
 import com.projexus.ProjeXus.repository.InstitucionRepository;
-import com.projexus.ProjeXus.repository.ProyectoRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.repository.Verificacion2FARepository;
 import com.projexus.ProjeXus.service.AutenticacionService;
@@ -94,15 +90,6 @@ public class UsuarioController {
     @Autowired
     private UsuarioRepository usuarioRepo;
 
-    @Autowired
-    private ProyectoRepository proyectoRepo;
-
-    @Autowired
-    private EvaluacionRepository evaluacionRepo;
-
-    @Autowired
-    private EquipoRepository equipoRepo; // O usa usuario.getEquipos() si ya están mapeados
-
     @GetMapping("/convocatoria-asignada")
     public ResponseEntity<?> verificarConvocatoria(@RequestParam String correo) {
         Optional<Usuario> usuarioOpt = usuarioRepo.findUsuarioOptionalByCorreo(correo);
@@ -122,27 +109,6 @@ public class UsuarioController {
                 map.put("nombre", c.getNombre());
                 map.put("estado", c.getEstado());
                 map.put("modalidad", c.getModalidad());
-                map.put("fase", c.getFase()); // suponiendo que tienes getFase()
-
-                // Verificar si tiene equipo
-                boolean equipoAsignado = equipoRepo.existsByUsuarioAndConvocatoria(usuario, c);
-                map.put("equipoAsignado", equipoAsignado);
-
-                // Verificar si tiene proyecto
-                boolean proyectoRegistrado = proyectoRepo.existsByUsuarioAndConvocatoria(usuario, c);
-                map.put("proyectoRegistrado", proyectoRegistrado);
-
-                // Obtener evaluación (si existe)
-                Optional<Evaluacion> evaluacionOpt = evaluacionRepo.findByUsuarioAndConvocatoria(usuario, c);
-                if (evaluacionOpt.isPresent()) {
-                    Evaluacion e = evaluacionOpt.get();
-                    Map<String, Object> evalMap = new HashMap<>();
-                    evalMap.put("calificacion", e.getCalificacion());
-                    evalMap.put("comentarios", e.getComentarios());
-                    evalMap.put("fechaEvaluacion", e.getFechaEvaluacion());
-                    map.put("evaluacion", evalMap);
-                }
-
                 return map;
             }).collect(Collectors.toList());
 

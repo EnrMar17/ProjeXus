@@ -14,7 +14,8 @@ public interface EvaluacionRepository extends JpaRepository<Evaluacion, Long> {
     // ✅ Verificar si ya evaluó el mismo proyecto en la misma fase
     boolean existsByInvestigadorAndProyectoAndFase(Usuario investigador, Proyecto proyecto, Fase fase);
 
-    Optional<Evaluacion> findByUsuarioAndConvocatoria(Usuario usuario, Convocatoria convocatoria);
+    // Optional<Evaluacion> findByUsuarioAndConvocatoria(Usuario usuario,
+    // Convocatoria convocatoria);
 
     // ✅ Buscar evaluación específica por juez, proyecto y fase
     Optional<Evaluacion> findByInvestigadorAndProyectoAndFase(Usuario investigador, Proyecto proyecto, Fase fase);

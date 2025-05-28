@@ -17,8 +17,6 @@ public interface ProyectoRepository extends JpaRepository<Proyecto, Integer> {
 
     List<Proyecto> findByEquipo_Id(Long equipoId);
 
-    boolean existsByUsuarioAndConvocatoria(Usuario usuario, Convocatoria convocatoria);
-
     @Modifying
     @Transactional
     @Query("UPDATE Proyecto p SET p.equipo.id = :equipoId WHERE p.id = :proyectoId")

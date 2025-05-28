@@ -16,6 +16,6 @@ public interface EquipoRepository extends JpaRepository<Equipo, Long> {
 
     List<Equipo> findByActivoTrue();
 
-    boolean existsByIntegrantesContainingAndConvocatoria(Usuario usuario, Convocatoria convocatoria);
+    boolean existsByUsuariosContainingAndConvocatoria(Usuario usuario, Convocatoria convocatoria);
 
 }
