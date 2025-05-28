@@ -113,4 +113,9 @@ public class ProyectoController {
         return cambioRepo.findByProyecto(proyecto);
     }
 
+    @GetMapping("/proyectos-asignados/{investigadorId}")
+    public List<Proyecto> getProyectosAsignados(@PathVariable Long investigadorId) {
+        return proyectoService.obtenerProyectosAsignadosPorInvestigador(investigadorId);
+    }
+
 }

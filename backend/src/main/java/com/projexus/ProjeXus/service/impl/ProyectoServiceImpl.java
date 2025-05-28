@@ -114,4 +114,8 @@ public class ProyectoServiceImpl implements ProyectoService {
         return proyectoRepository.findById(id).orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
     }
 
+    public List<Proyecto> obtenerProyectosAsignadosPorInvestigador(Long investigadorId) {
+        return proyectoRepository.findProyectosAsignadosPorInvestigador(investigadorId);
+    }
+
 }

@@ -15,7 +15,6 @@ public class Proyecto {
     private String resumen;
     private String palabrasClave;
     private String presupuesto;
-    private String convocatoria;
     private String institucion;
     private String fechaRegistro;
     private String estado;
@@ -29,5 +28,8 @@ public class Proyecto {
     @ManyToOne
     @JoinColumn(name = "fase_id")
     private Fase fase;
+    @ManyToOne
+    @JoinColumn(name = "convocatoria_id")
+    private Convocatoria convocatoria;
 
 }

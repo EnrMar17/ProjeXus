@@ -15,7 +15,7 @@ interface UsuarioInfo {
 
 interface Proyecto {
   id: number;
-  nombre: string;
+  titulo: string;
   equipoId: number;
   lider: string;
   integrantes: number;
@@ -29,7 +29,16 @@ interface Proyecto {
   presupuesto?: string;
   impacto?: string;
   convocatoria?: string;
+  convocatoriaId?: number;
+  rubricaId?: number;
 }
+interface CriterioEvaluacion {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  puntajeMaximo: number;
+}
+
 
 export default function ProyectosJuez() {
   const router = useRouter();
@@ -43,12 +52,22 @@ export default function ProyectosJuez() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [activeTab, setActiveTab] = useState("Evaluaciones");
   const [mostrarModalEvaluacion, setMostrarModalEvaluacion] = useState(false);
-  const [evaluacion, setEvaluacion] = useState({
-    problema: 0,
-    metodologia: 0,
-    innovacion: 0,
-    impacto: 0,
-  });
+  const [investigadorId, setInvestigadorId] = useState<number | null>(null);
+
+  const [criterios, setCriterios] = useState<CriterioEvaluacion[]>([]);
+  const [evaluacion, setEvaluacion] = useState<Record<string, number>>({});
+
+
+  const fetchCriteriosDeRubrica = async (rubricaId: number) => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/rubricas/${rubricaId}/criterios`);
+      const data = await res.json();
+      setCriterios(data);
+    } catch (error) {
+      console.error("Error al obtener criterios:", error);
+      setCriterios([]);
+    }
+  };
 
 
   const handleNavigate = (tab: string, path: string) => {
@@ -61,23 +80,31 @@ export default function ProyectosJuez() {
     router.push("/login");
   };
 
-  const fetchProyectos = async () => {
+  const fetchProyectos = async (id: number) => {
     try {
-      const res = await fetch("http://localhost:8080/api/proyectos");
+      const res = await fetch(`http://localhost:8080/api/proyectos/proyectos-asignados/${id}`);
+      if (!res.ok) throw new Error("Error al obtener proyectos asignados");
+
       const data = await res.json();
-      setProyectos(data);
+      console.log("Proyectos asignados:", data);
+      if (Array.isArray(data)) {
+        setProyectos(data);
+      } else {
+        console.warn("La respuesta no es un arreglo:", data);
+        setProyectos([]);
+      }
     } catch (err) {
       console.error("Error al obtener proyectos:", err);
+      setProyectos([]);
     }
   };
 
   useEffect(() => {
-    fetchProyectos();
-
     const token = localStorage.getItem("token");
     if (token) {
       try {
         const decoded: any = jwtDecode(token);
+        console.log("ID del investigador decodificado:", decoded.id);
         setUser({
           correo: decoded.sub,
           rol: decoded.rol,
@@ -85,6 +112,7 @@ export default function ProyectosJuez() {
           apellidoPaterno: decoded.apellidoPaterno,
           apellidoMaterno: decoded.apellidoMaterno,
         });
+        setInvestigadorId(decoded.id); // Este cambio es observado por el siguiente useEffect
       } catch (err) {
         console.error("Token inválido", err);
         logout();
@@ -93,6 +121,26 @@ export default function ProyectosJuez() {
       logout();
     }
   }, []);
+  useEffect(() => {
+    if (proyectoSeleccionado?.rubricaId) {
+      fetchCriteriosDeRubrica(proyectoSeleccionado.rubricaId);
+    }
+  }, [proyectoSeleccionado]);
+
+  useEffect(() => {
+    const nuevaEvaluacion: Record<string, number> = {};
+    criterios.forEach((criterio) => {
+      nuevaEvaluacion[criterio.nombre] = 0;
+    });
+    setEvaluacion(nuevaEvaluacion);
+  }, [criterios]);
+
+
+  useEffect(() => {
+    if (investigadorId !== null) {
+      fetchProyectos(investigadorId);
+    }
+  }, [investigadorId]);
 
   return (
     <div className="min-h-screen flex font-sans">
@@ -192,7 +240,7 @@ export default function ProyectosJuez() {
                   className={`transition ${index % 2 === 0 ? "bg-[#f5faff]" : "bg-[#eaf4fc]"
                     } hover:bg-[#d2e8fb]`}
                 >
-                  <td className="px-6 py-4 whitespace-nowrap">{p.nombre}</td>
+                  <td className="px-6 py-4 whitespace-nowrap">{p.titulo}</td>
                   <td className="px-6 py-4">{p.equipoId}</td>
                   <td className="px-6 py-4">{p.lider}</td>
                   <td className="px-6 py-4">{p.integrantes}</td>
@@ -211,6 +259,9 @@ export default function ProyectosJuez() {
                       className="bg-green-500 hover:bg-green-600 text-white px-4 py-1 rounded text-sm shadow-sm"
                       onClick={() => {
                         setProyectoSeleccionado(p);
+                        if (p.rubricaId) {
+                          fetchCriteriosDeRubrica(p.rubricaId);
+                        }
                         setMostrarModalEvaluacion(true);
                       }}
                     >
@@ -240,18 +291,14 @@ export default function ProyectosJuez() {
                 </p>
 
                 <div className="space-y-8 max-w-md mx-auto">
-                  {[
-                    { clave: "problema", texto: "Definición del Problema" },
-                    { clave: "metodologia", texto: "Metodología" },
-                    { clave: "innovacion", texto: "Innovación" },
-                    { clave: "impacto", texto: "Impacto" },
-                  ].map(({ clave, texto }) => (
-                    <div key={clave}>
-                      <label className="block text-lg font-semibold text-[#2E2E2E] mb-1">{texto}</label>
-                      {/* Medias estrellas funcionales */}
+                  {criterios.map((criterio) => (
+                    <div key={criterio.id}>
+                      <label className="block text-lg font-semibold text-[#2E2E2E] mb-1">{criterio.nombre}</label>
+                      <div className="text-sm text-gray-600 mb-2">{criterio.descripcion}</div>
+
                       <div className="flex justify-center gap-1 mb-2">
                         {[1, 2, 3, 4, 5].map((i) => {
-                          const value = evaluacion[clave as keyof typeof evaluacion];
+                          const value = evaluacion[criterio.nombre] || 0;
                           const fill = value >= i ? 100 : value >= i - 0.5 ? 50 : 0;
 
                           return (
@@ -263,25 +310,29 @@ export default function ProyectosJuez() {
                                 const { left, width } = e.currentTarget.getBoundingClientRect();
                                 const isHalf = e.clientX - left < width / 2;
                                 const newValue = isHalf ? i - 0.5 : i;
-                                setEvaluacion((prev) => ({ ...prev, [clave]: newValue }));
+                                setEvaluacion((prev) => ({
+                                  ...prev,
+                                  [criterio.nombre]: newValue,
+                                }));
                               }}
                             >
                               <defs>
-                                <linearGradient id={`grad-${clave}-${i}`}>
+                                <linearGradient id={`grad-${criterio.id}-${i}`}>
                                   <stop offset={`${fill}%`} stopColor="#facc15" />
                                   <stop offset={`${fill}%`} stopColor="#e5e7eb" />
                                 </linearGradient>
                               </defs>
                               <path
-                                fill={`url(#grad-${clave}-${i})`}
+                                fill={`url(#grad-${criterio.id}-${i})`}
                                 d="M12 .587l3.668 7.431 8.2 1.193-5.934 5.782 1.4 8.172L12 18.896l-7.334 3.869 1.4-8.172L.132 9.211l8.2-1.193z"
                               />
                             </svg>
                           );
                         })}
                       </div>
+
                       <textarea
-                        placeholder={`Observaciones sobre ${texto.toLowerCase()}...`}
+                        placeholder={`Observaciones sobre ${criterio.nombre.toLowerCase()}...`}
                         rows={3}
                         className="w-full p-3 rounded-lg border border-gray-300 shadow-inner text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"
                       />
