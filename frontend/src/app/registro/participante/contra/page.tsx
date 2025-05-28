@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import ReCAPTCHA from "react-google-recaptcha";
 import ModalInfo from "@/components/ui/ModalInfo";
+import { useProteccionDeRutaRegistro } from "@/hooks/useProteccionDeRutaRegistro";
 
 export default function RegistroContraseña() {
   const router = useRouter();
@@ -26,6 +27,17 @@ export default function RegistroContraseña() {
     setContrasena,
   } = useUser();
 
+  useProteccionDeRutaRegistro({
+    datos: {
+      nombres,
+      apellidoPaterno,
+      apellidoMaterno,
+      correo,
+      //imagen: profileImage,
+    },
+    onBloqueo: () => setMostrarModal(true),
+  });
+
   const [contrasena, setContrasenaLocal] = useState("");
   const [confirmarContrasena, setConfirmarContrasena] = useState("");
   const recaptchaRef = useRef<ReCAPTCHA>(null); // reCAPTCHA ref
@@ -33,84 +45,92 @@ export default function RegistroContraseña() {
   const [mostrarModal, setMostrarModal] = useState(false);
   const [tituloModal, setTituloModal] = useState("");
   const [descripcionModal, setDescripcionModal] = useState("");
+  const [cargando, setCargando] = useState(false);
+
   const handleContinuar = async (e: React.FormEvent) => {
-    e.preventDefault();
+  e.preventDefault();
+  setCargando(true);
 
-    if (contrasena !== confirmarContrasena) {
-      setTituloModal("Las contraseñas no coinciden");
-      setDescripcionModal("Asegúrate de que ambas contraseñas sean iguales.");
-      setMostrarModal(true);
-      return;
-    }
+  if (contrasena !== confirmarContrasena) {
+    setTituloModal("Las contraseñas no coinciden");
+    setDescripcionModal("Asegúrate de que ambas contraseñas sean iguales.");
+    setMostrarModal(true);
+    setCargando(false);
+    return;
+  }
 
-    const token = await recaptchaRef.current?.executeAsync();
-    recaptchaRef.current?.reset();
+  const token = await recaptchaRef.current?.executeAsync();
+  recaptchaRef.current?.reset();
 
-    if (!token) {
-      setTituloModal("Error al verificar reCAPTCHA");
-      setDescripcionModal("Intenta de nuevo por favor.");
-      setMostrarModal(true);
-      return;
-    }
+  if (!token) {
+    setTituloModal("Error al verificar reCAPTCHA");
+    setDescripcionModal("Intenta de nuevo por favor.");
+    setMostrarModal(true);
+    setCargando(false);
+    return;
+  }
 
-    setContrasena(contrasena);
+  setContrasena(contrasena);
 
-    const registroSession = JSON.parse(
-      sessionStorage.getItem("registroUsuario") || "{}"
+  const registroSession = JSON.parse(
+    sessionStorage.getItem("registroUsuario") || "{}"
+  );
+
+  const usuarioData = {
+    nombres,
+    apellidoPaterno,
+    apellidoMaterno,
+    correo,
+    contrasena,
+    rol: "participante",
+    sexo,
+    fechaNacimiento,
+    telefono,
+    direccion,
+    pais,
+    estado,
+    ciudad,
+    codigoPostal,
+    institucionId,
+    imagenUrl: registroSession.imagen || null,
+  };
+
+  try {
+    console.log("🚀 Datos que se envían al backend:");
+    console.log(JSON.stringify(usuarioData, null, 2));
+
+    const response = await fetch(
+      `http://localhost:8080/api/usuarios?recaptchaToken=${token}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(usuarioData),
+      }
     );
 
-    const usuarioData = {
-      nombres,
-      apellidoPaterno,
-      apellidoMaterno,
-      correo,
-      contrasena,
-      rol: "participante",
-      sexo,
-      fechaNacimiento,
-      telefono,
-      direccion,
-      pais,
-      estado,
-      ciudad,
-      codigoPostal,
-      institucionId,
-      imagenUrl: registroSession.imagen || null,
-    };
-
-    try {
-      console.log("🚀 Datos que se envían al backend:");
-      console.log(JSON.stringify(usuarioData, null, 2));
-
-      const response = await fetch(
-        `http://localhost:8080/api/usuarios?recaptchaToken=${token}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(usuarioData),
-        }
+    if (response.ok) {
+      const data = await response.json();
+      console.log("Usuario registrado:", data);
+      router.push("/registro/confirmacion");
+    } else {
+      const errorData = await response.json();
+      console.error("Error:", errorData);
+      setTituloModal("Error en el registro");
+      setDescripcionModal(
+        errorData.message || "No se pudo registrar el usuario"
       );
-
-      if (response.ok) {
-        const data = await response.json();
-        console.log("Usuario registrado:", data);
-        router.push("/registro/confirmacion");
-      } else {
-        const errorData = await response.json();
-        console.error("Error:", errorData);
-        setTituloModal("Error en el registro");
-        setDescripcionModal(
-          errorData.message || "No se pudo registrar el usuario"
-        );
-        setMostrarModal(true);
-      }
-    } catch (error) {
-      console.error("Error al registrar el usuario", error);
-      setTituloModal("Error de conexión");
-      setDescripcionModal("Intenta más tarde, por favor.");
       setMostrarModal(true);
     }
-  };
+  } catch (error) {
+    console.error("Error al registrar el usuario", error);
+    setTituloModal("Error de conexión");
+    setDescripcionModal("Intenta más tarde, por favor.");
+    setMostrarModal(true);
+  } finally {
+    setCargando(false);
+  }
+};
+
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-white font-sans">
@@ -151,9 +171,14 @@ export default function RegistroContraseña() {
           <div className="text-center pt-4">
             <button
               type="submit"
-              className="bg-[#4FA2D4] text-white font-semibold px-6 py-2 rounded hover:bg-[#3b90c3] transition cursor-pointer"
+              disabled={cargando}
+              className={`px-6 py-2 rounded font-semibold transition cursor-pointer ${
+                cargando
+                  ? "bg-gray-400 text-white cursor-not-allowed"
+                  : "bg-[#4FA2D4] text-white hover:bg-[#3b90c3]"
+              }`}
             >
-              Finalizar Registro
+              {cargando ? "Registrando..." : "Finalizar Registro"}
             </button>
           </div>
         </form>
