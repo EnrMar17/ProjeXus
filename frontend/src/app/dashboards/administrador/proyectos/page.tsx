@@ -140,7 +140,7 @@ export default function ProyectosPage() {
         doc.text(`${proyecto.id || ""}`, 50, y);
         y += 8;
         label("Convocatoria:");
-        doc.text(`${proyecto.convocatoria || ""}`, 50, y);
+        doc.text(`${proyecto.convocatoria?.nombre || ""}`, 50, y);
         y += 8;
         label("Correo:");
         doc.text(`${proyecto.correo || ""}`, 50, y);
@@ -276,7 +276,7 @@ export default function ProyectosPage() {
     // Aplica primero el filtro por búsqueda y convocatoria:
     const filteredProjects = proyectos.filter(
         (proy) =>
-            (selectedConvocatoria ? proy.convocatoria === selectedConvocatoria : true) &&
+            (selectedConvocatoria ? String(proy.convocatoria?.id) === String(selectedConvocatoria) : true) &&
             (search
                 ? proy.titulo.toLowerCase().includes(search.toLowerCase()) ||
                   proy.correo?.toLowerCase().includes(search.toLowerCase())
@@ -522,7 +522,7 @@ export default function ProyectosPage() {
                     >
                         <option value="">Todas las convocatorias</option>
                         {convocatorias.map((conv) => (
-                            <option key={conv.id} value={conv.nombre}>
+                            <option key={conv.id} value={conv.id}>
                                 {conv.nombre}
                             </option>
                         ))}
@@ -567,7 +567,7 @@ export default function ProyectosPage() {
                                                 <div className="text-sm text-gray-500">
                                                     <span className="font-semibold">Categoría:</span> {proy.categoria}
                                                     <span className="ml-4 font-semibold">Convocatoria:</span>{" "}
-                                                    {proy.convocatoria}
+                                                    {proy.convocatoria?.nombre}
                                                     <div>
                                                         <span className="font-semibold">Institución:</span>{" "}
                                                         {proy.institucion}
@@ -668,7 +668,7 @@ export default function ProyectosPage() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 mb-3">
                                     <div>
-                                        <b>Convocatoria:</b> {selectedProject.convocatoria}
+                                        <b>Convocatoria:</b> {selectedProject.convocatoria?.nombre}
                                     </div>
                                     <div>
                                         <b>Correo:</b>{" "}
