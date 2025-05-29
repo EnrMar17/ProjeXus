@@ -1,6 +1,7 @@
 package com.projexus.ProjeXus.controller;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
+import com.projexus.ProjeXus.dto.ProyectoDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.Proyecto;
@@ -114,7 +115,7 @@ public class ProyectoController {
     }
 
     @GetMapping("/proyectos-asignados/{investigadorId}")
-    public List<Proyecto> getProyectosAsignados(@PathVariable Long investigadorId) {
+    public List<ProyectoDTO> getProyectosAsignados(@PathVariable Long investigadorId) {
         return proyectoService.obtenerProyectosAsignadosPorInvestigador(investigadorId);
     }
 

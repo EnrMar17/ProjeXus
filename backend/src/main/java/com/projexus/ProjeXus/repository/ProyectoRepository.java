@@ -24,7 +24,7 @@ public interface ProyectoRepository extends JpaRepository<Proyecto, Integer> {
 
     @Query("SELECT p FROM Proyecto p " +
             "JOIN ConvocatoriaInvestigador ci ON ci.convocatoria.id = p.convocatoria.id " +
-            "WHERE ci.investigador.usuario.id = :usuarioId")
+            "WHERE ci.investigador.id = :usuarioId")
     List<Proyecto> findProyectosAsignadosPorInvestigador(@Param("usuarioId") Long usuarioId);
 
 }

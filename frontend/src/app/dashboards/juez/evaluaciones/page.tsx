@@ -99,9 +99,11 @@ export default function ProyectosJuez() {
   const fetchProyectos = async (id: number) => {
     try {
       const res = await fetch(`http://localhost:8080/api/proyectos/proyectos-asignados/${id}`);
+      const data = await res.json(); 
+      console.log("Respuesta de backend completa:", data);
+
       if (!res.ok) throw new Error("Error al obtener proyectos asignados");
 
-      const data = await res.json();
       console.log("Proyectos asignados:", data);
       if (Array.isArray(data)) {
         setProyectos(data);

@@ -1,5 +1,7 @@
 package com.projexus.ProjeXus.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*; // u otras según tu configuración
 import lombok.Data;
 

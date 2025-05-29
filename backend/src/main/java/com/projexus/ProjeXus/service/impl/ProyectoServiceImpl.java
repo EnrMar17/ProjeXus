@@ -1,6 +1,7 @@
 package com.projexus.ProjeXus.service.impl;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
+import com.projexus.ProjeXus.dto.ProyectoDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.Fase;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -122,8 +124,28 @@ public class ProyectoServiceImpl implements ProyectoService {
         return proyectoRepository.findById(id).orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
     }
 
-    public List<Proyecto> obtenerProyectosAsignadosPorInvestigador(Long investigadorId) {
-        return proyectoRepository.findProyectosAsignadosPorInvestigador(investigadorId);
-    }
+    public List<ProyectoDTO> obtenerProyectosAsignadosPorInvestigador(Long usuarioId) {
+    List<Proyecto> proyectos = proyectoRepository.findProyectosAsignadosPorInvestigador(usuarioId);
+
+    return proyectos.stream().map(p -> {
+        ProyectoDTO dto = new ProyectoDTO();
+        dto.setId(p.getId());
+        dto.setTitulo(p.getTitulo());
+        dto.setResumen(p.getResumen());
+        dto.setCategoria(p.getCategoria());
+        dto.setImpacto(p.getImpacto());
+        dto.setEquipoId(p.getEquipo() != null ? p.getEquipo().getId() : null);
+        dto.setInstitucion(p.getInstitucion());
+        dto.setEstado(p.getEstado());
+        dto.setFechaRegistro(p.getFechaRegistro());
+        dto.setPalabrasClave(p.getPalabrasClave());
+        dto.setConvocatoria(p.getConvocatoria() != null ? p.getConvocatoria().getNombre() : null);
+        dto.setConvocatoriaId(p.getConvocatoria() != null ? p.getConvocatoria().getId() : null);
+        dto.setAreaConocimiento(p.getArea_conocimiento());
+        dto.setMetodologia(p.getMetodologia());
+        dto.setImpactoSocial(p.getImpacto_social());
+        return dto;
+    }).collect(Collectors.toList());
+}
 
 }

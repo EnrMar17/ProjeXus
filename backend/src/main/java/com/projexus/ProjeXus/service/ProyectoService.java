@@ -1,6 +1,7 @@
 package com.projexus.ProjeXus.service;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
+import com.projexus.ProjeXus.dto.ProyectoDTO;
 import com.projexus.ProjeXus.model.Proyecto;
 import java.util.List;
 
@@ -11,7 +12,7 @@ public interface ProyectoService {
     void eliminar(Integer id);
     Proyecto obtenerPorId(Integer id);
     Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto);
-    List<Proyecto> obtenerProyectosAsignadosPorInvestigador(Long investigadorId);
+    List<ProyectoDTO> obtenerProyectosAsignadosPorInvestigador(Long investigadorId);
     
 }
 
