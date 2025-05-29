@@ -198,15 +198,18 @@ export default function UsuarioDashboard() {
           </button>
           <button
             onClick={() =>
-              handleNavigate("Equipo", "/dashboards/participante/equipo")
+              handleNavigate(
+                "Convocatorias",
+                "/dashboards/participante/convocatorias"
+              )
             }
             className={`flex items-center gap-2 px-4 py-2 rounded ${
-              activeTab === "Equipo"
+              activeTab === "Convocatorias"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
             } cursor-pointer`}
           >
-            <Users size={20} /> Equipo
+            <ClipboardList size={20} /> Convocatorias
           </button>
           <button
             onClick={() =>
@@ -222,6 +225,19 @@ export default function UsuarioDashboard() {
           </button>
           <button
             onClick={() =>
+              handleNavigate("Equipo", "/dashboards/participante/equipo")
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded ${
+              activeTab === "Equipo"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            } cursor-pointer`}
+          >
+            <Users size={20} /> Equipo
+          </button>
+
+          <button
+            onClick={() =>
               handleNavigate(
                 "Evaluaciones",
                 "/dashboards/participante/evaluaciones"
@@ -234,21 +250,6 @@ export default function UsuarioDashboard() {
             } cursor-pointer`}
           >
             <ClipboardList size={20} /> Evaluaciones
-          </button>
-          <button
-            onClick={() =>
-              handleNavigate(
-                "Convocatorias",
-                "/dashboards/participante/convocatorias"
-              )
-            }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
-              activeTab === "Convocatorias"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            } cursor-pointer`}
-          >
-            <ClipboardList size={20} /> Convocatorias
           </button>
         </nav>
       </aside>
