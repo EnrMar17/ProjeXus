@@ -65,13 +65,13 @@ public class EquipoServiceImpl implements EquipoService {
             return false;
 
         // Validar límite de integrantes
-        long integrantesActuales = usuarioRepository.countByEquipoId(equipo.getId());
-        if (integrantesActuales >= equipo.getIntegrantes())
+        //long integrantesActuales = usuarioRepository.countByEquipoId(equipo.getId());
+        //if (integrantesActuales >= equipo.getIntegrantes())
             return false;
 
-        usuario.setEquipo(equipo);
-        usuarioRepository.save(usuario);
-        return true;
+        //usuario.setEquipo(equipo);
+        //usuarioRepository.save(usuario);
+        //return true;
     }
 
     @Override
@@ -124,7 +124,7 @@ public class EquipoServiceImpl implements EquipoService {
 
         Equipo equipo = new Equipo();
         equipo.setNombre(nombreEquipo);
-        equipo.setIntegrantes(convocatoria.getMaximoIntegrantes());
+        //equipo.setIntegrantes(convocatoria.getMaximoIntegrantes());
         equipo.setLider(lider);
         // Buscar la institución del líder por su ID
         Integer institucionId = lider.getInstitucionId().intValue();
@@ -161,9 +161,9 @@ public class EquipoServiceImpl implements EquipoService {
             throw new IllegalStateException("La convocatoria no permite equipos");
         }
 
-        if (equipo.getIntegrantes() > convocatoria.getMaximoIntegrantes()) {
-            throw new IllegalStateException("El equipo excede el número máximo de integrantes permitido");
-        }
+        //if (equipo.getIntegrantes() > convocatoria.getMaximoIntegrantes()) {
+        //    throw new IllegalStateException("El equipo excede el número máximo de integrantes permitido");
+        //}
 
         proyecto.setEquipo(equipo);
         proyectoRepository.save(proyecto);

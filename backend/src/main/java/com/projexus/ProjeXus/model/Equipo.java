@@ -14,7 +14,6 @@ public class Equipo {
     private Long id;
 
     private String nombre;
-    private int integrantes;
     private String area;
     @ManyToOne
     @JoinColumn(name = "lider_id", nullable = false)

@@ -89,7 +89,7 @@ export default function SoportePage() {
           <div className="text-gray-700 text-md">
             <p className="font-semibold text-center mb-1">🕘 Horario de atención:</p>
             <p>
-              Lunes a viernes: 9:00 AM – 6:00 PM <br />
+              Lunes a viernes: 9:00 AM – 12:00 PM <br />
               Sábados: 10:00 AM – 10:05 AM <br />
               (Zona horaria: GMT-6, Ciudad de México)
             </p>

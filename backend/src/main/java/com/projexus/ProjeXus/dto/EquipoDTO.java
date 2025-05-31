@@ -5,7 +5,6 @@ import com.projexus.ProjeXus.model.Equipo;
 public class EquipoDTO {
     private Long id;
     private String nombre;
-    private int integrantes;
     private String area;
     private String codInvitacion;
     private String fechaCreacion;
@@ -20,7 +19,6 @@ public class EquipoDTO {
     public EquipoDTO(Equipo equipo) {
         this.id = equipo.getId();
         this.nombre = equipo.getNombre();
-        this.integrantes = equipo.getIntegrantes();
         this.area = equipo.getArea();
         this.codInvitacion = equipo.getCodInvitacion();
         this.fechaCreacion = equipo.getFechaCreacion().toString();
@@ -47,14 +45,6 @@ public class EquipoDTO {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
-    }
-
-    public int getIntegrantes() {
-        return integrantes;
-    }
-
-    public void setIntegrantes(int integrantes) {
-        this.integrantes = integrantes;
     }
 
     public String getArea() {
