@@ -80,7 +80,7 @@ public class EquipoController {
             equipo.setNombre(nombre);
             equipo.setInstitucion(institucionOpt.get());
             equipo.setArea(area);
-            equipo.setIntegrantes(integrantes);
+            //equipo.setIntegrantes(integrantes);
             equipo.setCodInvitacion(UUID.randomUUID().toString().substring(0, 8));
             equipo.setLider(lider);
             equipo.setFechaCreacion(LocalDateTime.now());
