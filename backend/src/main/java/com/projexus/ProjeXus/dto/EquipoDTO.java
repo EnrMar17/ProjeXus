@@ -5,14 +5,14 @@ import com.projexus.ProjeXus.model.Equipo;
 public class EquipoDTO {
     private Long id;
     private String nombre;
-    private int integrantes;
     private String area;
     private String codInvitacion;
     private String fechaCreacion;
     private Long liderId;
     private String liderNombre;
-    private String institucionNombre; 
+    private String institucionNombre;
     private int cantidadIntegrantes;
+    private String nombreProyecto;
 
     public EquipoDTO() {
     }
@@ -20,15 +20,28 @@ public class EquipoDTO {
     public EquipoDTO(Equipo equipo) {
         this.id = equipo.getId();
         this.nombre = equipo.getNombre();
-        this.integrantes = equipo.getIntegrantes();
         this.area = equipo.getArea();
         this.codInvitacion = equipo.getCodInvitacion();
-        this.fechaCreacion = equipo.getFechaCreacion().toString();
-        this.liderId = equipo.getLider().getId();
-        this.liderNombre = equipo.getLider().getNombres() + " " +
-                           equipo.getLider().getApellidoPaterno() + " " +
-                           equipo.getLider().getApellidoMaterno();
-        this.institucionNombre = equipo.getInstitucion().getNombre(); 
+        this.fechaCreacion = equipo.getFechaCreacion() != null ? equipo.getFechaCreacion().toString() : null;
+
+        if (equipo.getLider() != null) {
+            this.liderId = equipo.getLider().getId();
+            this.liderNombre = equipo.getLider().getNombres() + " " +
+                    (equipo.getLider().getApellidoPaterno() != null ? equipo.getLider().getApellidoPaterno() : "") + " "
+                    +
+                    (equipo.getLider().getApellidoMaterno() != null ? equipo.getLider().getApellidoMaterno() : "");
+        }
+        if (equipo.getInstitucion() != null) {
+            this.institucionNombre = equipo.getInstitucion().getNombre();
+        }
+        // La cantidad real de integrantes
+        this.cantidadIntegrantes = equipo.getIntegrantes() != null ? equipo.getIntegrantes().size() : 0;
+
+        if (equipo.getProyecto() != null) {
+            this.nombreProyecto = equipo.getProyecto().getTitulo();
+        } else {
+            this.nombreProyecto = "Sin proyecto";
+        }
     }
 
     // Getters y Setters
@@ -47,14 +60,6 @@ public class EquipoDTO {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
-    }
-
-    public int getIntegrantes() {
-        return integrantes;
-    }
-
-    public void setIntegrantes(int integrantes) {
-        this.integrantes = integrantes;
     }
 
     public String getArea() {
@@ -111,5 +116,13 @@ public class EquipoDTO {
 
     public void setCantidadIntegrantes(int cantidadIntegrantes) {
         this.cantidadIntegrantes = cantidadIntegrantes;
+    }
+
+    public String getNombreProyecto() {
+        return nombreProyecto;
+    }
+
+    public void setNombreProyecto(String nombreProyecto) {
+        this.nombreProyecto = nombreProyecto;
     }
 }

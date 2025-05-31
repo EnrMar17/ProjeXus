@@ -12,6 +12,8 @@ public interface ProyectoService {
     Proyecto obtenerPorId(Integer id);
     Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto);
     List<Proyecto> obtenerProyectosAsignadosPorInvestigador(Long investigadorId);
+    List<Proyecto> buscarPorCorreo(String correo);
+    
     
 }
 

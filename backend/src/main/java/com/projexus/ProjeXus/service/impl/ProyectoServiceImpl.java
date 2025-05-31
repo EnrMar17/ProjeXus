@@ -54,7 +54,7 @@ public class ProyectoServiceImpl implements ProyectoService {
         proyecto.setFechaRegistro(dto.getFechaRegistro());
         proyecto.setCorreo(""); // puedes completarlo desde el contexto del usuario si aplica
 
-       proyecto.setConvocatoria(convocatoria); // ✅ correcto // solo si estás guardando el nombre
+        proyecto.setConvocatoria(convocatoria); // ✅ correcto // solo si estás guardando el nombre
         proyecto.setFase(fase); // ✅ asignación automática de la fase
 
         actividadRecienteService.registrarActividad(
@@ -124,6 +124,11 @@ public class ProyectoServiceImpl implements ProyectoService {
 
     public List<Proyecto> obtenerProyectosAsignadosPorInvestigador(Long investigadorId) {
         return proyectoRepository.findProyectosAsignadosPorInvestigador(investigadorId);
+    }
+
+    @Override
+    public List<Proyecto> buscarPorCorreo(String correo) {
+        return proyectoRepository.findByCorreo(correo);
     }
 
 }

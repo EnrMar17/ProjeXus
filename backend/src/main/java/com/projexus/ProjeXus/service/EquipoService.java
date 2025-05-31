@@ -1,5 +1,7 @@
 package com.projexus.ProjeXus.service;
 
+import com.projexus.ProjeXus.dto.CrearEquipoProyectoDTO;
+import com.projexus.ProjeXus.dto.InvitacionIntegranteDTO;
 import com.projexus.ProjeXus.model.Equipo;
 
 import java.util.List;
@@ -14,14 +16,22 @@ public interface EquipoService {
 
     Optional<Equipo> buscarPorCodInvitacion(String codInvitacion);
 
-    boolean asignarUsuarioAEquipo(Long usuarioId, Equipo equipo);
+    boolean agregarUsuarioAEquipo(Long usuarioId, Long equipoId);
 
     void eliminarIntegrante(Long equipoId, Long integranteId);
 
-    Equipo crearEquipoParaProyecto(Long proyectoId, String nombreEquipo, Long usuarioId);
+    Equipo crearEquipoParaProyecto(CrearEquipoProyectoDTO dto);
 
     Equipo asociarEquipoAProyecto(Long proyectoId, Long equipoId);
 
-    
+    void invitarIntegrante(InvitacionIntegranteDTO dto);
+
+    void responderInvitacion(Long equipoId, Long usuarioId, boolean aceptar);
+
+    void expulsarIntegrante(Long equipoId, Long integranteId, Long liderId);
+
+    void transferirLiderazgo(Long equipoId, Long nuevoLiderId, Long actualLiderId);
+
+    void abandonarEquipo(Long equipoId, Long integranteId);
 
 }

@@ -36,7 +36,18 @@ public class CorreoController {
         }
 
         Equipo equipo = equipoOpt.get();
-        correoService.enviarInvitacionConCodigo(correoDestino, equipo.getNombre(), equipo.getCodInvitacion());
+        String nombreLider = equipo.getLider() != null
+                ? equipo.getLider().getNombres() + " " + equipo.getLider().getApellidoPaterno()
+                : null;
+
+        // Usa el método mejorado para el correo con líder y botón (ajusta la firma en
+        // tu CorreoService si es necesario)
+        correoService.enviarInvitacionConCodigo(
+                correoDestino,
+                equipo.getNombre(),
+                equipo.getCodInvitacion(),
+                nombreLider);
         return ResponseEntity.ok("Invitación enviada correctamente.");
     }
+
 }

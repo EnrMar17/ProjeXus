@@ -20,4 +20,6 @@ public interface InscripcionConvocatoriaRepository
 
     /** Obtiene todas las inscripciones de un usuario */
     List<InscripcionConvocatoria> findByUsuarioId(Long usuarioId);
+
+    void deleteByUsuarioIdAndConvocatoriaId(Long usuarioId, Long convocatoriaId);
 }

@@ -6,6 +6,7 @@ import com.projexus.ProjeXus.dto.VerificarCodigoDTO;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.DocumentoUsuario;
 import com.projexus.ProjeXus.model.Equipo;
+import com.projexus.ProjeXus.model.EquipoIntegrante;
 import com.projexus.ProjeXus.model.InscripcionConvocatoria;
 import com.projexus.ProjeXus.model.Institucion;
 import com.projexus.ProjeXus.model.Usuario;
@@ -431,6 +432,7 @@ public class UsuarioController {
         String rolCapitalizado = usuario.getRol().substring(0, 1).toUpperCase()
                 + usuario.getRol().substring(1).toLowerCase();
 
+        // 🔽 Añade aquí el campo
         UsuarioPerfilDTO dto = new UsuarioPerfilDTO(
                 usuario.getId(),
                 usuario.getNombres(),
@@ -446,8 +448,10 @@ public class UsuarioController {
                 usuario.getEstado(),
                 usuario.getCiudad(),
                 usuario.getCodigoPostal(),
-                usuario.isVerificacion2FAActivada(), // ✅ este campo estaba fuera
-                usuario.getImagenUrl());
+                usuario.isVerificacion2FAActivada(),
+                usuario.getImagenUrl(),
+                usuario.getInstitucionId() // <-- Este campo lo llenas aquí
+        );
 
         return ResponseEntity.ok(dto);
     }
@@ -554,31 +558,6 @@ public class UsuarioController {
         usuarioRepository.save(usuario);
 
         return ResponseEntity.ok("✅ Contraseña restablecida correctamente");
-    }
-
-    @GetMapping("/{usuarioId}/equipo")
-    public ResponseEntity<?> obtenerEquipoPorUsuario(@PathVariable Long usuarioId) {
-        System.out.println("🔍 Buscando usuario con ID: " + usuarioId);
-        Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
-
-        if (usuarioOpt.isEmpty()) {
-            System.out.println("❌ Usuario no encontrado");
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
-        }
-
-        Usuario usuario = usuarioOpt.get();
-        System.out.println("✅ Usuario encontrado: " + usuario.getCorreo());
-
-        Equipo equipo = usuario.getEquipo();
-        System.out.println("🔄 Equipo obtenido: " + (equipo != null ? equipo.getNombre() : "null"));
-
-        if (equipo == null) {
-            System.out.println("❌ El usuario no pertenece a ningún equipo");
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("El usuario no pertenece a ningún equipo");
-        }
-
-        System.out.println("✅ Equipo encontrado: " + equipo.getNombre());
-        return ResponseEntity.ok(new EquipoDTO(equipo));
     }
 
     @Autowired
@@ -722,6 +701,45 @@ public class UsuarioController {
         usuarioRepository.save(usuario);
 
         return ResponseEntity.ok("✅ Perfil actualizado correctamente");
+    }
+
+    @GetMapping("/{usuarioId}/equipos")
+    public ResponseEntity<?> obtenerEquiposPorUsuario(@PathVariable Long usuarioId) {
+        Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+        }
+
+        Usuario usuario = usuarioOpt.get();
+
+        // Todos los equipos donde es integrante
+        List<EquipoDTO> equipos = usuario.getEquiposComoIntegrante().stream()
+                .filter(ei -> ei.getEquipo().isActivo())
+                .map(ei -> new EquipoDTO(ei.getEquipo()))
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(equipos);
+    }
+
+    @GetMapping("/{usuarioId}/equipos-por-convocatoria/{convocatoriaId}")
+    public ResponseEntity<?> obtenerEquiposPorUsuarioYConvocatoria(@PathVariable Long usuarioId,
+            @PathVariable Long convocatoriaId) {
+        Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
+
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
+        }
+
+        Usuario usuario = usuarioOpt.get();
+
+        List<EquipoDTO> equipos = usuario.getEquiposComoIntegrante().stream()
+                .map(EquipoIntegrante::getEquipo)
+                .filter(equipo -> equipo.getConvocatoria().getId().equals(convocatoriaId))
+                .map(EquipoDTO::new)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(equipos);
     }
 
 }
