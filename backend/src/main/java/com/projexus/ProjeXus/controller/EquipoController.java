@@ -42,48 +42,7 @@ public class EquipoController {
     @PostMapping
     public ResponseEntity<?> crearEquipo(@RequestBody CrearEquipoProyectoDTO dto) {
         try {
-            String nombre = request.get("nombre");
-            int integrantes = Integer.parseInt(request.get("integrantes"));
-            Integer institucionId = Integer.parseInt(request.get("institucion"));
-            String area = request.get("area");
-            Long usuarioId = Long.parseLong(request.get("usuarioId"));
-            Integer proyectoId = Integer.parseInt(request.get("proyectoId"));
-
-            Optional<Institucion> institucionOpt = institucionRepository.findById(institucionId);
-            Optional<Usuario> usuarioOpt = usuarioRepository.findById(usuarioId);
-            Optional<Proyecto> proyectoOpt = proyectoRepository.findById(proyectoId);
-
-            if (usuarioOpt.isEmpty()) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado.");
-            }
-
-            if (institucionOpt.isEmpty()) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Institución no encontrada.");
-            }
-
-            if (proyectoOpt.isEmpty()) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Proyecto no encontrado.");
-            }
-
-            Usuario lider = usuarioOpt.get();
-            Proyecto proyecto = proyectoOpt.get();
-
-            Equipo equipo = new Equipo();
-            equipo.setNombre(nombre);
-            equipo.setInstitucion(institucionOpt.get());
-            equipo.setArea(area);
-            // equipo.setIntegrantes(integrantes);
-            equipo.setCodInvitacion(UUID.randomUUID().toString().substring(0, 8));
-            equipo.setLider(lider);
-            equipo.setFechaCreacion(LocalDateTime.now());
-            equipo.setProyecto(proyecto); // <- Esta línea asigna el proyecto al equipo
-
-            Equipo nuevo = equipoRepository.save(equipo);
-
-            // Asignamos el equipo al líder
-            lider.setEquipo(nuevo);
-            usuarioRepository.saveAndFlush(lider);
-
+            Equipo nuevo = equipoService.crearEquipoParaProyecto(dto);
             return ResponseEntity.ok(new EquipoDTO(nuevo));
         } catch (Exception e) {
             e.printStackTrace();
