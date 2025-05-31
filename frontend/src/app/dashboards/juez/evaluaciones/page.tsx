@@ -261,14 +261,6 @@ console.log("Payload enviado:", payload);
           </button>
 
           <button
-            onClick={() => handleNavigate("Proyectos", "/dashboards/juez/proyectos")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-              }`}
-          >
-            <FileText size={18} /> Proyectos
-          </button>
-
-          <button
             onClick={() => handleNavigate("Evaluaciones", "/dashboards/juez/evaluaciones")}
             className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Evaluaciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
               }`}
