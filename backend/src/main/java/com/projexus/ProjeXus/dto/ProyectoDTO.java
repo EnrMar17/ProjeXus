@@ -1,5 +1,7 @@
 package com.projexus.ProjeXus.dto;
 
+import com.projexus.ProjeXus.model.Proyecto;
+
 public class ProyectoDTO {
     private Integer id;
     private String titulo;
@@ -16,6 +18,43 @@ public class ProyectoDTO {
     private String areaConocimiento;
     private String metodologia;
     private String impactoSocial;
+    private Double calificacionRegional;
+    private Double calificacionEstatal;
+    private Double calificacionNacional;
+    private String comentariosGenerales;
+    private Long faseId;
+    private String faseNombre;
+    public ProyectoDTO() {
+    // constructor por defecto necesario para instancias vacías
+}
+
+
+public ProyectoDTO(Proyecto proyecto) {
+    this.id = proyecto.getId();
+    this.titulo = proyecto.getTitulo();
+    this.resumen = proyecto.getResumen();
+    this.categoria = proyecto.getCategoria();
+    this.impacto = proyecto.getImpacto();
+    this.equipoId = proyecto.getEquipo() != null ? proyecto.getEquipo().getId() : null;
+    this.institucion = proyecto.getInstitucion();
+    this.estado = proyecto.getEstado();
+    this.fechaRegistro = proyecto.getFechaRegistro();
+    this.palabrasClave = proyecto.getPalabrasClave();
+    this.convocatoria = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getNombre() : null;
+    this.convocatoriaId = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getId() : null;
+    this.areaConocimiento = proyecto.getArea_conocimiento();
+    this.metodologia = proyecto.getMetodologia();
+    this.impactoSocial = proyecto.getImpacto_social();
+    this.faseId = proyecto.getFase() != null ? proyecto.getFase().getId() : null;
+    this.faseNombre = proyecto.getFase() != null ? proyecto.getFase().getNombre() : null;
+    this.calificacionRegional = proyecto.getCalificacionRegional();
+    this.calificacionEstatal = proyecto.getCalificacionEstatal();
+    this.calificacionNacional = proyecto.getCalificacionNacional();
+    this.comentariosGenerales = proyecto.getComentariosGenerales();
+}
+
+
+
 
     public Integer getId() {
         return id;
@@ -136,4 +175,52 @@ public class ProyectoDTO {
     public void setImpactoSocial(String impactoSocial) {
         this.impactoSocial = impactoSocial;
     }
+    public Long getFaseId() {
+    return faseId;
+}
+
+public void setFaseId(Long faseId) {
+    this.faseId = faseId;
+}
+
+public String getFaseNombre() {
+    return faseNombre;
+}
+
+public void setFaseNombre(String faseNombre) {
+    this.faseNombre = faseNombre;
+}
+
+public Double getCalificacionRegional() {
+    return calificacionRegional;
+}
+
+public void setCalificacionRegional(Double calificacionRegional) {
+    this.calificacionRegional = calificacionRegional;
+}
+
+public Double getCalificacionEstatal() {
+    return calificacionEstatal;
+}
+
+public void setCalificacionEstatal(Double calificacionEstatal) {
+    this.calificacionEstatal = calificacionEstatal;
+}
+
+public Double getCalificacionNacional() {
+    return calificacionNacional;
+}
+
+public void setCalificacionNacional(Double calificacionNacional) {
+    this.calificacionNacional = calificacionNacional;
+}
+
+public String getComentariosGenerales() {
+    return comentariosGenerales;
+}
+
+public void setComentariosGenerales(String comentariosGenerales) {
+    this.comentariosGenerales = comentariosGenerales;
+}
+
 }

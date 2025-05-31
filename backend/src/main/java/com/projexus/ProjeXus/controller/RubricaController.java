@@ -88,6 +88,15 @@ public ResponseEntity<?> actualizarRubrica(@PathVariable Long id, @RequestBody R
     return ResponseEntity.ok("✅ Rúbrica actualizada correctamente");
 }
 
+    @GetMapping("/criterios/{rubricaId}")
+    public ResponseEntity<List<CriterioEvaluacion>> obtenerCriteriosPorRubrica(@PathVariable Long rubricaId) {
+        Optional<Rubrica> rubricaOpt = rubricaRepository.findById(rubricaId);
+        if (rubricaOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Rubrica rubrica = rubricaOpt.get();
+        return ResponseEntity.ok(rubrica.getCriterios());
+    }
 
 }
 

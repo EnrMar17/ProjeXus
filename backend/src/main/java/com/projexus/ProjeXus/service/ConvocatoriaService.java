@@ -103,6 +103,10 @@ public class ConvocatoriaService {
     public List<Convocatoria> obtenerTodas() {
         return convocatoriaRepository.findAll();
     }
+    public Convocatoria obtenerPorId(Long id) {
+    return convocatoriaRepository.findById(id).orElse(null);
+    }
+
 
     public boolean eliminarPorId(Long id) {
         if (!convocatoriaRepository.existsById(id)) {

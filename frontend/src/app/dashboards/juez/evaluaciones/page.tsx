@@ -22,7 +22,13 @@ interface Proyecto {
   categoria: string;
   resumen?: string;
   palabrasClave?: string;
-  fase?: string;
+ fase?: {
+  id: number;
+  nombre: string; 
+};
+ calificacionRegional?: number;     // 🔽 AGREGAR
+  calificacionEstatal?: number;      // 🔽 AGREGAR
+  calificacionNacional?: number;  
   estado?: string;
   institucion?: string;
   fechaRegistro?: string;
@@ -64,14 +70,91 @@ export default function ProyectosJuez() {
   const [indiceRubricaActual, setIndiceRubricaActual] = useState(0);
   const [rubricas, setRubricas] = useState<any[]>([]);
   const rubrica = rubricas[indiceRubricaActual];
+  const [evaluacion, setEvaluacion] = useState<Record<string, number>>({});
+  const [observaciones, setObservaciones] = useState<Record<string, string>>({});
+  const [calificaciones, setCalificaciones] = useState<Record<number, number>>({});
+
+
+
 
   const [criterios, setCriterios] = useState<Criterio[]>([]);
   const nuevaEvaluacion: Record<string, number> = {};
   criterios.forEach((criterio) => {
     nuevaEvaluacion[criterio.nombre] = 0;
   });
-  //setEvaluacion(nuevaEvaluacion);
+  const fetchFaseId = async (proyectoId: number): Promise<number | null> => {
+  try {
+    const res = await fetch(`http://localhost:8080/api/proyectos/${proyectoId}`);
+    if (!res.ok) throw new Error("Error al obtener fase del proyecto");
+    const data = await res.json();
+    return data.fase?.id || null;
+  } catch (error) {
+    console.error("Error al obtener faseId:", error);
+    return null;
+  }
+};
 
+
+  //setEvaluacion(nuevaEvaluacion);
+  const handleGuardarEvaluacion = async () => {
+    console.log("Fase del proyecto:", proyectoSeleccionado?.fase);
+    console.log("Proyecto seleccionado:", proyectoSeleccionado);
+    if (!proyectoSeleccionado || !investigadorId) {
+    alert("Faltan datos del proyecto o del juez.");
+    return;
+  }
+ const faseId = await fetchFaseId(proyectoSeleccionado.id);
+  if (!faseId) {
+    alert("❌ No se pudo obtener el ID de la fase del proyecto");
+    return;
+  }
+
+  try {
+    const payload = {
+    proyectoId: proyectoSeleccionado.id,
+    juezId: investigadorId, // ✅ lo tienes en el estado
+    faseId,
+    comentariosGenerales: comentario, // ✅ tu estado se llama así
+    criterios: criterios.map((c) => ({
+      nombre: c.nombre,
+      puntaje: ((evaluacion[c.nombre] || 0) * c.puntajeMaximo) / 5,
+      observaciones: observaciones[c.nombre] || "",
+    })),
+  };
+
+console.log("Payload enviado:", payload);
+
+    const response = await fetch("http://localhost:8080/api/evaluaciones/proyecto", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const result = await response.text();
+    alert(result);
+    setMostrarModalEvaluacion(false);
+  } catch (error) {
+    console.error("Error al guardar evaluación", error);
+    alert("❌ Hubo un error al guardar la evaluación");
+  }
+};
+
+
+
+  const fetchCriteriosDeRubrica = async (rubricaId: number) => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/rubricas/criterios/${rubricaId}`);
+      if (!res.ok) throw new Error("No se pudieron obtener los criterios");
+
+      const data = await res.json();
+      setCriterios(data);
+    } catch (error) {
+      console.error("Error al obtener criterios:", error);
+      setCriterios([]);
+    }
+  };
   const cargarRubricas = async () => {
     try {
       const res = await fetch("http://localhost:8080/api/rubricas");
@@ -252,42 +335,86 @@ export default function ProyectosJuez() {
               </tr>
             </thead>
             <tbody className="text-sm text-gray-700">
-              {proyectos.map((p, index) => (
-                <tr
-                  key={p.id}
-                  className={`transition ${index % 2 === 0 ? "bg-[#f5faff]" : "bg-[#eaf4fc]"
-                    } hover:bg-[#d2e8fb]`}
-                >
-                  <td className="px-6 py-4 whitespace-nowrap">{p.titulo}</td>
-                  <td className="px-6 py-4">{p.equipoId}</td>
-                  <td className="px-6 py-4">{p.lider}</td>
-                  <td className="px-6 py-4">{p.integrantes}</td>
-                  <td className="px-6 py-4">{p.categoria}</td>
-                  <td className="px-6 py-4 flex flex-col sm:flex-row justify-center items-center gap-2">
-                    <button
-                      className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-4 py-1 rounded text-sm shadow-sm"
-                      onClick={() => {
-                        setProyectoSeleccionado(p);
-                        setMostrarModal(true);
-                      }}
-                    >
-                      Ver
-                    </button>
-                    <button
-                      className="bg-green-500 hover:bg-green-600 text-white px-4 py-1 rounded text-sm shadow-sm"
-                      onClick={() => {
-                        setProyectoSeleccionado(p);
-                        if (p.rubricaId) {
-                          fetchCriteriosDeRubrica(p.rubricaId);
-                        }
-                        setMostrarModalEvaluacion(true);
-                      }}
-                    >
-                      Evaluar
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {proyectos.map((p, index) => {
+  console.log(
+    `Proyecto: ${p.titulo} | Fase ID: ${p.fase?.id} | calificaciónRegional: ${p.calificacionRegional} | calificaciónEstatal: ${p.calificacionEstatal} | calificaciónNacional: ${p.calificacionNacional}`
+  );
+
+  return (
+    <tr
+      key={p.id}
+      className={`transition ${
+        index % 2 === 0 ? "bg-[#f5faff]" : "bg-[#eaf4fc]"
+      } hover:bg-[#d2e8fb]`}
+    >
+      <td className="px-6 py-4 whitespace-nowrap">{p.titulo}</td>
+      <td className="px-6 py-4">{p.equipoId}</td>
+      <td className="px-6 py-4">{p.lider}</td>
+      <td className="px-6 py-4">{p.integrantes}</td>
+      <td className="px-6 py-4">{p.categoria}</td>
+      <td className="px-6 py-4 flex flex-col sm:flex-row justify-center items-center gap-2">
+        <button
+          className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-4 py-1 rounded text-sm shadow-sm"
+          onClick={() => {
+            setProyectoSeleccionado(p);
+            setMostrarModal(true);
+          }}
+        >
+          Ver
+        </button>
+
+        {p.faseId === 1 && p.calificacionRegional != null ? (
+          <div className="text-green-600 font-bold text-sm">
+            Calificación: {p.calificacionRegional.toFixed(2)}
+          </div>
+        ) : p.faseId === 2 && p.calificacionEstatal != null ? (
+          <div className="text-green-600 font-bold text-sm">
+            Calificación: {p.calificacionEstatal.toFixed(2)}
+          </div>
+        ) :p.faseId === 3 && p.calificacionNacional != null ? (
+          <div className="text-green-600 font-bold text-sm">
+            Calificación: {p.calificacionNacional.toFixed(2)}
+          </div>
+        ) : (
+          <button
+            className="bg-green-500 hover:bg-green-600 text-white px-4 py-1 rounded text-sm shadow-sm"
+            onClick={async () => {
+              setProyectoSeleccionado(p);
+              if (!p.convocatoriaId) {
+                alert("Este proyecto no tiene una convocatoria asociada.");
+                return;
+              }
+              try {
+                const res = await fetch(`http://localhost:8080/api/convocatorias/${p.convocatoriaId}`);
+                if (!res.ok) throw new Error("No se pudo obtener la convocatoria");
+
+                const convocatoria = await res.json();
+                const rubricaId = convocatoria.rubrica?.id || convocatoria.rubricaId;
+                if (!rubricaId) {
+                  alert("Esta convocatoria no tiene una rúbrica asignada.");
+                  return;
+                }
+
+                const criteriosRes = await fetch(`http://localhost:8080/api/rubricas/criterios/${rubricaId}`);
+                if (!criteriosRes.ok) throw new Error("No se pudieron obtener los criterios");
+
+                const criterios = await criteriosRes.json();
+                setCriterios(criterios);
+                setMostrarModalEvaluacion(true);
+              } catch (error) {
+                console.error("Error al obtener criterios:", error);
+                alert(error.message);
+              }
+            }}
+          >
+            Evaluar
+          </button>
+        )}
+      </td>
+    </tr>
+  );
+})}
+
             </tbody>
           </table>
         </div>
@@ -308,16 +435,91 @@ export default function ProyectosJuez() {
                   Estos son los criterios que se utilizarán para evaluar el proyecto.
                 </p>
 
-                <div className="space-y-6 max-w-md mx-auto">
-                  {criterios.map((criterio, index) => (
-                    <div key={index} className="border border-gray-200 rounded-lg p-4 shadow-sm bg-white">
-                      <h4 className="text-lg font-semibold text-[#1C3F6A]">{criterio.nombre}</h4>
-                      <p className="text-gray-700 mt-1">{criterio.descripcion}</p>
-                      <p className="text-sm text-gray-500 mt-2">Puntaje máximo: {criterio.puntajeMaximo}</p>
-                    </div>
-                  ))}
-                </div>
+                <div className="space-y-6 max-w-md mx-auto">                            
+               {criterios.map((criterio, index) => {
+    const valor = evaluacion[criterio.nombre] || 0;
+
+    return (
+      <div
+        key={index}
+        className="border border-gray-200 rounded-lg p-4 shadow-sm bg-white"
+      >
+        <h4 className="text-lg font-semibold text-[#1C3F6A] mb-1">
+          {criterio.nombre}
+        </h4>
+        <p className="text-gray-700 text-sm">{criterio.descripcion}</p>
+
+        {/* Estrellas con medias */}
+        <div className="flex items-center mt-3 gap-2 justify-between">
+          <div className="flex gap-1">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="relative w-6 h-6">
+                {/* Mitad izquierda = media estrella */}
+                <div
+                  className="absolute left-0 top-0 w-1/2 h-full cursor-pointer"
+                  onClick={() =>
+                    setEvaluacion((prev) => ({
+                      ...prev,
+                      [criterio.nombre]: i - 0.5,
+                    }))
+                  }
+                />
+                {/* Mitad derecha = estrella completa */}
+                <div
+                  className="absolute right-0 top-0 w-1/2 h-full cursor-pointer"
+                  onClick={() =>
+                    setEvaluacion((prev) => ({
+                      ...prev,
+                      [criterio.nombre]: i,
+                    }))
+                  }
+                />
+                {/* Fondo de estrella */}
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill={
+                    valor >= i
+                      ? "#facc15"
+                      : valor >= i - 0.5
+                      ? "url(#halfGradient)"
+                      : "#e5e7eb"
+                  }
+                  viewBox="0 0 24 24"
+                  className="w-6 h-6 pointer-events-none"
+                >
+                  <defs>
+                    <linearGradient id="halfGradient">
+                      <stop offset="50%" stopColor="#facc15" />
+                      <stop offset="50%" stopColor="#e5e7eb" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M12 .587l3.668 7.568L24 9.748l-6 5.953L19.335 24 12 19.897 4.665 24 6 15.701 0 9.748l8.332-1.593z" />
+                </svg>
               </div>
+            ))}
+          </div>
+          <div className="text-sm font-medium text-gray-700 min-w-[80px] text-right">
+            {((valor || 0) * (criterio.puntajeMaximo / 5)).toFixed(1)} / {criterio.puntajeMaximo}
+          </div>
+        </div>
+
+        {/* Comentario */}
+        <textarea
+          className="mt-4 w-full border rounded-md p-2 text-sm text-gray-700"
+          placeholder={`Observaciones sobre ${criterio.nombre.toLowerCase()}...`}
+          value={observaciones[criterio.nombre] || ""}
+          onChange={(e) =>
+            setObservaciones((prev) => ({
+              ...prev,
+              [criterio.nombre]: e.target.value,
+            }))
+          }
+        />
+      </div>
+    );
+  })}
+    </div> 
+             </div> 
 
               {/* Botones */}
               <div className="px-8 py-4 bg-white rounded-b-2xl flex justify-end">
@@ -330,6 +532,15 @@ export default function ProyectosJuez() {
                 >
                   Cerrar
                 </button>
+
+               <button
+  onClick={handleGuardarEvaluacion}
+  className="ml-3 px-5 py-2 bg-[#4FA2D4] hover:bg-[#3b90c3] text-white rounded-md font-medium shadow-sm"
+>
+  Guardar evaluación
+</button>
+
+              
               </div>
             </div>
           </div>
@@ -340,7 +551,7 @@ export default function ProyectosJuez() {
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
             <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-5xl relative">
               <h2 className="text-2xl font-bold text-gray-800 mb-6">
-                {proyectoSeleccionado.nombre}
+                {proyectoSeleccionado.id}
               </h2>
 
               <div className="grid grid-cols-2 gap-6 text-sm text-gray-700">

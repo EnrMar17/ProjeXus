@@ -184,4 +184,13 @@ public class ConvocatoriaController {
             @RequestParam(defaultValue = "7") int limite) {
         return convocatoriaService.getEventosProximos(limite);
     }
+    @GetMapping("/{id}")
+public ResponseEntity<Convocatoria> obtenerConvocatoriaPorId(@PathVariable Long id) {
+    Convocatoria convocatoria = convocatoriaService.obtenerPorId(id);
+    if (convocatoria == null) {
+        return ResponseEntity.notFound().build();
+    }
+    return ResponseEntity.ok(convocatoria);
+}
+
 }

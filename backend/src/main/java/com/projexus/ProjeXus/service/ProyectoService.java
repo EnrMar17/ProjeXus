@@ -14,6 +14,7 @@ public interface ProyectoService {
     Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto);
     List<ProyectoDTO> obtenerProyectosAsignadosPorInvestigador(Long investigadorId);
     
+    
 }
 
 

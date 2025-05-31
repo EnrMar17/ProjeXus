@@ -8,7 +8,11 @@ import com.projexus.ProjeXus.model.Proyecto;
 import com.projexus.ProjeXus.repository.CambioProyectoRepository;
 import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
 import com.projexus.ProjeXus.service.ProyectoService;
+import com.projexus.ProjeXus.repository.ProyectoRepository;
+
+
 import lombok.RequiredArgsConstructor;
+
 import com.projexus.ProjeXus.service.InscripcionService;
 import com.projexus.ProjeXus.util.JwtUtil;
 
@@ -20,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/proyectos")
@@ -33,6 +38,9 @@ public class ProyectoController {
     private ConvocatoriaRepository convocatoriaRepository;
     @Autowired
     private InscripcionService inscripcionService;
+    @Autowired
+    private ProyectoRepository proyectoRepository;
+
 
     @GetMapping
     public List<Proyecto> obtenerTodos(@RequestParam(required = false) String correo) {
@@ -118,5 +126,41 @@ public class ProyectoController {
     public List<ProyectoDTO> getProyectosAsignados(@PathVariable Long investigadorId) {
         return proyectoService.obtenerProyectosAsignadosPorInvestigador(investigadorId);
     }
+    @PutMapping("/{id}/evaluacion-final")
+    public ResponseEntity<?> actualizarEvaluacionPorFase(
+            @PathVariable Integer id,
+            @RequestBody Map<String, Object> payload) {
+
+        Proyecto proyecto = proyectoRepository.findById(id).orElse(null);
+        if (proyecto == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("❌ Proyecto no encontrado");
+        }
+
+        String fase = payload.get("fase").toString(); // "regional", "estatal" o "nacional"
+        Double calificacion = Double.valueOf(payload.get("calificacion").toString());
+
+        switch (fase.toLowerCase()) {
+            case "regional" -> proyecto.setCalificacionRegional(calificacion);
+            case "estatal" -> proyecto.setCalificacionEstatal(calificacion);
+            case "nacional" -> proyecto.setCalificacionNacional(calificacion);
+            default -> {
+                return ResponseEntity.badRequest().body("❌ Fase inválida");
+            }
+        }
+
+        if (payload.containsKey("comentariosGenerales")) {
+            proyecto.setComentariosGenerales(payload.get("comentariosGenerales").toString());
+        }
+
+        proyectoRepository.save(proyecto);
+        return ResponseEntity.ok("✅ Evaluación final actualizada correctamente");
+    }
+    @GetMapping("/{id}")
+public ResponseEntity<Proyecto> obtenerProyectoPorId(@PathVariable Integer id) {
+    Proyecto proyecto = proyectoService.obtenerPorId(id);
+    return ResponseEntity.ok(proyecto);
+}
+
+
 
 }

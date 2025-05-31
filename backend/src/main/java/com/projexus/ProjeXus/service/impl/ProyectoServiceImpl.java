@@ -12,9 +12,6 @@ import com.projexus.ProjeXus.repository.FaseRepository;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
 import com.projexus.ProjeXus.service.ActividadRecienteService;
 import com.projexus.ProjeXus.service.ProyectoService;
-import lombok.RequiredArgsConstructor;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -24,15 +21,27 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class ProyectoServiceImpl implements ProyectoService {
 
     private final ProyectoRepository proyectoRepository;
+    private final CambioProyectoRepository cambioRepo;
     private final ConvocatoriaRepository convocatoriaRepository;
     private final FaseRepository faseRepository;
+    private final ActividadRecienteService actividadRecienteService;
 
-    @Autowired
-    private ActividadRecienteService actividadRecienteService;
+    public ProyectoServiceImpl(
+        ProyectoRepository proyectoRepository,
+        CambioProyectoRepository cambioRepo,
+        ConvocatoriaRepository convocatoriaRepository,
+        FaseRepository faseRepository,
+        ActividadRecienteService actividadRecienteService
+    ) {
+        this.proyectoRepository = proyectoRepository;
+        this.cambioRepo = cambioRepo;
+        this.convocatoriaRepository = convocatoriaRepository;
+        this.faseRepository = faseRepository;
+        this.actividadRecienteService = actividadRecienteService;
+    }
 
     @Override
     public Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto) {
@@ -55,9 +64,8 @@ public class ProyectoServiceImpl implements ProyectoService {
         proyecto.setArea_conocimiento(dto.getArea_conocimiento());
         proyecto.setFechaRegistro(dto.getFechaRegistro());
         proyecto.setCorreo(""); // puedes completarlo desde el contexto del usuario si aplica
-
-       proyecto.setConvocatoria(convocatoria); // ✅ correcto // solo si estás guardando el nombre
-        proyecto.setFase(fase); // ✅ asignación automática de la fase
+        proyecto.setConvocatoria(convocatoria);
+        proyecto.setFase(fase);
 
         actividadRecienteService.registrarActividad(
                 "Sistema",
@@ -81,9 +89,6 @@ public class ProyectoServiceImpl implements ProyectoService {
         proyectoRepository.deleteById(id);
     }
 
-    @Autowired
-    private CambioProyectoRepository cambioRepo;
-
     @Override
     public Proyecto guardar(Proyecto proyecto) {
         if (proyecto.getId() != null) {
@@ -104,7 +109,6 @@ public class ProyectoServiceImpl implements ProyectoService {
         if (!Objects.equals(original.getResumen(), nuevo.getResumen())) {
             cambios.add(nuevoCambio("resumen", original.getResumen(), nuevo.getResumen(), original));
         }
-        // Repite esto para otros campos...
 
         cambioRepo.saveAll(cambios);
     }
@@ -124,28 +128,33 @@ public class ProyectoServiceImpl implements ProyectoService {
         return proyectoRepository.findById(id).orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
     }
 
+    @Override
     public List<ProyectoDTO> obtenerProyectosAsignadosPorInvestigador(Long usuarioId) {
-    List<Proyecto> proyectos = proyectoRepository.findProyectosAsignadosPorInvestigador(usuarioId);
+        List<Proyecto> proyectos = proyectoRepository.findProyectosAsignadosPorInvestigador(usuarioId);
 
-    return proyectos.stream().map(p -> {
-        ProyectoDTO dto = new ProyectoDTO();
-        dto.setId(p.getId());
-        dto.setTitulo(p.getTitulo());
-        dto.setResumen(p.getResumen());
-        dto.setCategoria(p.getCategoria());
-        dto.setImpacto(p.getImpacto());
-        dto.setEquipoId(p.getEquipo() != null ? p.getEquipo().getId() : null);
-        dto.setInstitucion(p.getInstitucion());
-        dto.setEstado(p.getEstado());
-        dto.setFechaRegistro(p.getFechaRegistro());
-        dto.setPalabrasClave(p.getPalabrasClave());
-        dto.setConvocatoria(p.getConvocatoria() != null ? p.getConvocatoria().getNombre() : null);
-        dto.setConvocatoriaId(p.getConvocatoria() != null ? p.getConvocatoria().getId() : null);
-        dto.setAreaConocimiento(p.getArea_conocimiento());
-        dto.setMetodologia(p.getMetodologia());
-        dto.setImpactoSocial(p.getImpacto_social());
-        return dto;
-    }).collect(Collectors.toList());
-}
-
+        return proyectos.stream().map(p -> {
+            ProyectoDTO dto = new ProyectoDTO();
+            dto.setId(p.getId());
+            dto.setTitulo(p.getTitulo());
+            dto.setResumen(p.getResumen());
+            dto.setCategoria(p.getCategoria());
+            dto.setImpacto(p.getImpacto());
+            dto.setEquipoId(p.getEquipo() != null ? p.getEquipo().getId() : null);
+            dto.setInstitucion(p.getInstitucion());
+            dto.setEstado(p.getEstado());
+            dto.setFechaRegistro(p.getFechaRegistro());
+            dto.setPalabrasClave(p.getPalabrasClave());
+            dto.setConvocatoria(p.getConvocatoria() != null ? p.getConvocatoria().getNombre() : null);
+            dto.setConvocatoriaId(p.getConvocatoria() != null ? p.getConvocatoria().getId() : null);
+            dto.setAreaConocimiento(p.getArea_conocimiento());
+            dto.setMetodologia(p.getMetodologia());
+            dto.setImpactoSocial(p.getImpacto_social());
+            dto.setFaseId(p.getFase() != null ? p.getFase().getId() : null);
+            dto.setFaseNombre(p.getFase() != null ? p.getFase().getNombre() : null);
+            dto.setCalificacionRegional(p.getCalificacionRegional());
+            dto.setCalificacionEstatal(p.getCalificacionEstatal());
+            dto.setCalificacionNacional(p.getCalificacionNacional());
+            return dto;
+        }).collect(Collectors.toList());
+    }
 }

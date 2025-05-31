@@ -36,11 +36,26 @@ export default function EvaluacionesParticipante() {
   const [activeTab, setActiveTab] = useState("Evaluaciones");
   const [comentarios, setComentarios] = useState<Comentario[]>([]);
   const profileRef = useRef<HTMLDivElement>(null);
+  const [rubrica, setRubrica] = useState<any | null>(null);
+  const [rubricaCargando, setRubricaCargando] = useState(false);
+
 
   const logout = () => {
     localStorage.removeItem("token");
     router.push("/login");
   };
+  const cargarRubrica = async (rubricaId: number) => {
+  setRubricaCargando(true);
+  try {
+    const res = await fetch(`http://localhost:8080/api/rubricas/${rubricaId}`);
+    const data = await res.json();
+    setRubrica(data);
+  } catch (err) {
+    console.error("Error al cargar rúbrica:", err);
+  } finally {
+    setRubricaCargando(false);
+  }
+};
 
   const handleNavigate = (tab: string, path: string) => {
     setActiveTab(tab);
