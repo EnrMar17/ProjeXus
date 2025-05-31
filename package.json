@@ -7,9 +7,15 @@
     "jspdf": "^3.0.1",
     "jwt-decode": "^4.0.0",
     "next-auth": "^4.24.11",
+    "qrcode.react": "^4.2.0",
+    "react-hot-toast": "^2.5.2",
     "react-phone-input-2": "^2.15.1",
     "react-select": "^5.10.1",
+<<<<<<< HEAD
     "react-tsparticles": "^2.12.2",
+=======
+    "react-toastify": "^11.0.5",
+>>>>>>> dev5
     "react-windowed-select": "^5.2.0",
     "tailwindcss-animate": "^1.0.7",
     "tsparticles": "^3.8.1"

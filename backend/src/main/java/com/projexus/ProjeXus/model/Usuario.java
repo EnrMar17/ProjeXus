@@ -3,8 +3,8 @@ package com.projexus.ProjeXus.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "usuario")
@@ -48,7 +48,6 @@ public class Usuario {
     @Column(name = "expiracion_token")
     private LocalDateTime expiracionToken;
 
-    // 👉 Nuevo campo para verificación 2FA
     @Column(name = "verificacion_2fa_activada")
     private boolean verificacion2FAActivada = false;
 
@@ -58,41 +57,15 @@ public class Usuario {
     @Column(name = "expiracion_token_recuperacion")
     private LocalDateTime expiracionTokenRecuperacion;
 
-    @ManyToOne
-    @JoinColumn(name = "convocatoria_id")
-    private Convocatoria convocatoria;
+    // NUEVO: Relación equipos liderados por este usuario
+    @OneToMany(mappedBy = "lider", fetch = FetchType.LAZY)
+    private Set<Equipo> equiposLiderados = new HashSet<>();
 
-    @ManyToOne
-    @JoinColumn(name = "equipo_id")
-    @JsonIgnore
-    private Equipo equipo;
+    // NUEVO: Relación equipos donde participa como integrante
+    @OneToMany(mappedBy = "usuario", fetch = FetchType.LAZY)
+    private Set<EquipoIntegrante> equiposComoIntegrante = new HashSet<>();
 
-    @OneToOne
-    @JoinColumn(name = "lider_id")
-    private Usuario lider;
-
-    // Getters y Setters
-
-    public Convocatoria getConvocatoria() {
-        return convocatoria;
-    }
-
-    public void setConvocatoria(Convocatoria convocatoria) {
-        this.convocatoria = convocatoria;
-    }
-
-    public boolean isLider() {
-        return this.lider == null;
-    }
-
-    public Equipo getEquipo() {
-        return equipo;
-    }
-
-    public void setEquipo(Equipo equipo) {
-        this.equipo = equipo;
-    }
-
+    // --- GETTERS Y SETTERS ---
     public Long getId() {
         return id;
     }
@@ -293,4 +266,19 @@ public class Usuario {
         this.expiracionTokenRecuperacion = expiracionTokenRecuperacion;
     }
 
+    public Set<Equipo> getEquiposLiderados() {
+        return equiposLiderados;
+    }
+
+    public void setEquiposLiderados(Set<Equipo> equiposLiderados) {
+        this.equiposLiderados = equiposLiderados;
+    }
+
+    public Set<EquipoIntegrante> getEquiposComoIntegrante() {
+        return equiposComoIntegrante;
+    }
+
+    public void setEquiposComoIntegrante(Set<EquipoIntegrante> equiposComoIntegrante) {
+        this.equiposComoIntegrante = equiposComoIntegrante;
+    }
 }

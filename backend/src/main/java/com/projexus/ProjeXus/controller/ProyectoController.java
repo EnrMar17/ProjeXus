@@ -4,15 +4,19 @@ import com.projexus.ProjeXus.dto.CrearProyectoDTO;
 import com.projexus.ProjeXus.dto.ProyectoDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
 import com.projexus.ProjeXus.model.Convocatoria;
+import com.projexus.ProjeXus.model.InscripcionProyecto;
 import com.projexus.ProjeXus.model.Proyecto;
+import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.repository.CambioProyectoRepository;
 import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
+import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.service.ProyectoService;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
 
 
 import lombok.RequiredArgsConstructor;
 
+import com.projexus.ProjeXus.service.InscripcionProyectoService;
 import com.projexus.ProjeXus.service.InscripcionService;
 import com.projexus.ProjeXus.util.JwtUtil;
 
@@ -25,6 +29,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/proyectos")
@@ -41,6 +46,13 @@ public class ProyectoController {
     @Autowired
     private ProyectoRepository proyectoRepository;
 
+
+    @Autowired
+    private InscripcionProyectoService inscripcionProyectoService;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+    
 
     @GetMapping
     public List<Proyecto> obtenerTodos(@RequestParam(required = false) String correo) {
@@ -61,12 +73,13 @@ public class ProyectoController {
 
             // Verificar inscripción en la convocatoria
             boolean estaInscrito = inscripcionService.estaInscrito(correo, dto.getConvocatoriaId().longValue());
-
             if (!estaInscrito) {
-                return ResponseEntity.badRequest().body("❌ No estás inscrito en esta convocatoria.");
+                // Si no está inscrito lo inscribimos automáticamente:
+                Usuario usuario = usuarioRepository.findByCorreo(correo);
+                inscripcionService.inscribir(usuario.getId(), dto.getConvocatoriaId().longValue());
             }
 
-            // ✅ Buscar el nombre de la convocatoria
+            // Buscar el nombre de la convocatoria
             Convocatoria convocatoria = convocatoriaRepository.findById(dto.getConvocatoriaId().longValue())
                     .orElseThrow(() -> new IllegalArgumentException("Convocatoria no encontrada"));
 
@@ -80,12 +93,16 @@ public class ProyectoController {
             proyecto.setPresupuesto(dto.getPresupuesto());
             proyecto.setMetodologia(dto.getMetodologia());
             proyecto.setImpacto_social(dto.getImpacto_social());
-            proyecto.setConvocatoria(convocatoria); // ✅ Muestra el nombre
+            proyecto.setConvocatoria(convocatoria);
             proyecto.setCorreo(correo);
             proyecto.setEstado("En revisión");
             proyecto.setFechaRegistro(dto.getFechaRegistro());
 
             Proyecto guardado = proyectoService.guardar(proyecto);
+
+            // Inscribe automáticamente al usuario en el proyecto
+            Usuario usuario = usuarioRepository.findByCorreo(correo);
+            inscripcionProyectoService.inscribirUsuarioAProyectoSeguro(usuario.getId(), guardado.getId().longValue());
 
             return ResponseEntity.ok(guardado);
         } catch (Exception e) {
@@ -162,5 +179,11 @@ public ResponseEntity<Proyecto> obtenerProyectoPorId(@PathVariable Integer id) {
 }
 
 
+
+    @GetMapping("/usuario/{usuarioId}")
+    public ResponseEntity<List<Proyecto>> listarProyectosPorUsuario(@PathVariable Long usuarioId) {
+        List<Proyecto> proyectos = inscripcionProyectoService.proyectosDeUsuario(usuarioId);
+        return ResponseEntity.ok(proyectos);
+    }
 
 }

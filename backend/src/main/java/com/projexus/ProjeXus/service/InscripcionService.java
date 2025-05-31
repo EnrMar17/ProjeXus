@@ -87,4 +87,37 @@ public class InscripcionService {
                 .ifPresent(repo::delete);
     }
 
+    @Transactional
+    public void inscribirUsuarioAConvocatoriaSeguro(Long usuarioId, Long convocatoriaId) {
+        if (repo.existsByUsuarioIdAndConvocatoriaId(usuarioId, convocatoriaId)) {
+            // Ya está inscrito, no hacemos nada
+            return;
+        }
+
+        Usuario usuario = usuarioRepo.findById(usuarioId)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
+
+        Convocatoria convocatoria = convocatoriaRepo.findById(convocatoriaId)
+                .orElseThrow(() -> new EntityNotFoundException("Convocatoria no encontrada"));
+
+        LocalDate hoy = LocalDate.now();
+        if (convocatoria.getFechaAperturaRegistro().isAfter(hoy) ||
+                convocatoria.getFechaCierreRegistro().isBefore(hoy)) {
+            // Puedes quitar esta validación si quieres inscribir aunque esté cerrado el
+            // periodo
+            throw new IllegalStateException("Fuera del periodo de inscripción.");
+        }
+
+        InscripcionConvocatoria inscripcion = new InscripcionConvocatoria();
+        inscripcion.setUsuario(usuario);
+        inscripcion.setConvocatoria(convocatoria);
+
+        repo.save(inscripcion);
+    }
+
+    @Transactional
+    public void eliminarInscripcionPorUsuarioYConvocatoria(Long usuarioId, Long convocatoriaId) {
+        repo.deleteByUsuarioIdAndConvocatoriaId(usuarioId, convocatoriaId);
+    }
+
 }

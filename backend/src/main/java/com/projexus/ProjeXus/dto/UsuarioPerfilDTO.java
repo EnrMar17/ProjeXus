@@ -24,6 +24,8 @@ public class UsuarioPerfilDTO {
     private String codigoPostal;
     private boolean verificacionDosPasos;
     private String imagenUrl;
+    private Long institucionId;
+
 
     // Getters y Setters (generados por Lombok con @Data)
     public Long getId() {
@@ -45,9 +47,10 @@ public class UsuarioPerfilDTO {
     public String getApellidoPaterno() {
         return apellidoPaterno;
     }
+
     public void setApellidoPaterno(String apellidoPaterno) {
         this.apellidoPaterno = apellidoPaterno;
-    }   
+    }
 
     public String getApellidoMaterno() {
         return apellidoMaterno;
@@ -153,6 +156,14 @@ public class UsuarioPerfilDTO {
         this.imagenUrl = imagenUrl;
     }
 
+    public Long getInstitucionId() {
+        return institucionId;
+    }
+
+    public void setInstitucionId(Long institucionId) {
+        this.institucionId = institucionId;
+    }
+
+
     // ...
 }
-

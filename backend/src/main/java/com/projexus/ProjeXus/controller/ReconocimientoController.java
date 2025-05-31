@@ -38,7 +38,7 @@ public class ReconocimientoController {
     private ReconocimientoService reconocimientoService;
 
     @PostMapping("/generar")
-    public String generarReconocimientos(@RequestParam Long convocatoriaId) {
+    /*public String generarReconocimientos(@RequestParam Long convocatoriaId) {
         Convocatoria convocatoria = convocatoriaRepository.findById(convocatoriaId).orElse(null);
         if (convocatoria == null) {
             return "Convocatoria no encontrada";
@@ -66,10 +66,10 @@ public class ReconocimientoController {
                 e.printStackTrace();
                 return "Error al generar PDF para " + usuario.getNombres() + ": " + e.getMessage();
             }
-        }
+        }*/
 
         // Reconocimiento adicional al líder con nombre del equipo
-        participantes.stream()
+        /*participantes.stream()
                 .filter(Usuario::isLider)
                 .forEach(lider -> {
                     if (lider.getEquipo() != null) {
@@ -101,7 +101,7 @@ public class ReconocimientoController {
                 });
 
         return "Reconocimientos generados exitosamente";
-    }
+    }*/
 
     @GetMapping("/verificar/{clave}")
     public ResponseEntity<?> verificarReconocimiento(@PathVariable String clave) {
