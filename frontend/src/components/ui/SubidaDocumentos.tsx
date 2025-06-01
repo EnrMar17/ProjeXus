@@ -2,11 +2,18 @@
 
 import { useEffect, useState } from "react";
 
-export default function SubidaDocumentos({ investigadorId }: { investigadorId: number }) {
+export default function SubidaDocumentos({
+  investigadorId,
+  onCerrar,
+}: {
+  investigadorId: number;
+  onCerrar: () => void;
+}) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [tipo, setTipo] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [documentosSubidos, setDocumentosSubidos] = useState<any[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
 
   const subirDocumento = async () => {
     if (!archivo || !tipo) {
@@ -17,9 +24,11 @@ export default function SubidaDocumentos({ investigadorId }: { investigadorId: n
     const formData = new FormData();
     formData.append("archivo", archivo);
     formData.append("tipo", tipo);
-    formData.append("categoria", "documento"); // puedes cambiar la categoría si lo necesitas
+    formData.append("categoria", "documento");
+    formData.append("investigadorId", investigadorId.toString());
 
     try {
+      setSubiendo(true);
       const res = await fetch("http://localhost:8080/api/investigador/subir-documento", {
         method: "POST",
         headers: {
@@ -32,7 +41,7 @@ export default function SubidaDocumentos({ investigadorId }: { investigadorId: n
         setMensaje("✅ Documento subido correctamente");
         setArchivo(null);
         setTipo("");
-        cargarDocumentos(); // recargar lista de documentos
+        cargarDocumentos();
       } else {
         const error = await res.text();
         setMensaje("❌ Error al subir: " + error);
@@ -40,16 +49,21 @@ export default function SubidaDocumentos({ investigadorId }: { investigadorId: n
     } catch (err) {
       console.error(err);
       setMensaje("❌ Error inesperado");
+    } finally {
+      setSubiendo(false);
     }
   };
 
   const cargarDocumentos = async () => {
     try {
-      const res = await fetch(`http://localhost:8080/api/investigador/documentos/${investigadorId}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
-        },
-      });
+      const res = await fetch(
+        `http://localhost:8080/api/investigador/documentos/${investigadorId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+          },
+        }
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -68,43 +82,66 @@ export default function SubidaDocumentos({ investigadorId }: { investigadorId: n
 
   return (
     <div className="space-y-10 mt-6 max-w-3xl mx-auto px-4">
-      <div className="bg-white p-6 rounded-xl shadow border border-gray-200">
-        <h2 className="text-xl font-semibold text-[#0A2E5C] mb-4">📁 Subir documentos PIIM</h2>
-        <p className="text-sm text-gray-600 mb-4">
-          Puedes subir uno o más documentos que cumplan con los requisitos del programa. Solo se aceptan archivos PDF.
+      <div className="bg-white p-6 rounded-xl shadow-xl border border-gray-200 space-y-4">
+        <h2 className="text-2xl font-bold text-[#0A2E5C] flex items-center gap-2">
+          📁 Subir documentos PIIM
+        </h2>
+
+        <p className="text-sm text-gray-600">
+          Sube uno o más documentos que cumplan con los requisitos del programa. Solo se aceptan archivos PDF.
         </p>
 
-        <select
-          value={tipo}
-          onChange={(e) => setTipo(e.target.value)}
-          className="w-full border px-4 py-2 rounded mb-2"
-        >
-          <option value="">Selecciona el requisito</option>
-          <option value="Requisito 1.1">Adscripción institucional (1.1)</option>
-          <option value="Requisito 1.2">Productividad académica (1.2)</option>
-          <option value="Requisito 1.3">Docencia o difusión (1.3)</option>
-          <option value="Requisito 1.4">Adscripción fuera del estado (1.4)</option>
-        </select>
+        <div className="grid md:grid-cols-2 gap-4">
+          <select
+            value={tipo}
+            onChange={(e) => setTipo(e.target.value)}
+            className="w-full border px-4 py-2 rounded focus:ring-2 focus:ring-[#4FA2D4]"
+          >
+            <option value="">Selecciona el requisito</option>
+            <option value="Requisito 1.1">Adscripción institucional (1.1)</option>
+            <option value="Requisito 1.2">Productividad académica (1.2)</option>
+            <option value="Requisito 1.3">Docencia o difusión (1.3)</option>
+            <option value="Requisito 1.4">Adscripción fuera del estado (1.4)</option>
+          </select>
 
-        <input
-          type="file"
-          accept=".pdf"
-          onChange={(e) => setArchivo(e.target.files?.[0] || null)}
-          className="mb-2 block w-full text-sm text-gray-700"
-        />
-        {archivo && <p className="text-sm text-gray-500 mb-2">📎 {archivo.name}</p>}
+          <input
+            type="file"
+            accept=".pdf"
+            onChange={(e) => setArchivo(e.target.files?.[0] || null)}
+            className="w-full border px-4 py-2 rounded focus:ring-2 focus:ring-[#4FA2D4]"
+          />
+        </div>
 
-        <button
-          onClick={subirDocumento}
-          disabled={!archivo || !tipo}
-          className={`mt-2 px-5 py-2 rounded text-white font-semibold ${
-            archivo && tipo ? "bg-green-600 hover:bg-green-700" : "bg-gray-400 cursor-not-allowed"
-          }`}
-        >
-          Subir documento
-        </button>
+        {archivo && (
+          <p className="text-sm text-gray-500">📎 Documento seleccionado: <strong>{archivo.name}</strong></p>
+        )}
 
-        {mensaje && <p className="mt-3 text-sm font-medium text-gray-700">{mensaje}</p>}
+        <div className="flex gap-4 mt-4 flex-wrap">
+          <button
+            onClick={subirDocumento}
+            disabled={!archivo || !tipo || subiendo}
+            className={`px-5 py-2 rounded text-white font-semibold transition ${
+              archivo && tipo && !subiendo
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-gray-400 cursor-not-allowed"
+            }`}
+          >
+            {subiendo ? "Subiendo..." : "Subir documento"}
+          </button>
+
+          {documentosSubidos.length > 0 && (
+            <button
+              onClick={onCerrar}
+              className="px-5 py-2 rounded bg-red-500 hover:bg-red-600 text-white font-semibold transition"
+            >
+              Cerrar formulario
+            </button>
+          )}
+        </div>
+
+        {mensaje && (
+          <p className="mt-2 text-sm font-medium text-gray-700">{mensaje}</p>
+        )}
       </div>
 
       {documentosSubidos.length > 0 && (
