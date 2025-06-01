@@ -19,11 +19,11 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Usuario findByTokenRecuperacion(String tokenRecuperacion); // ✅ nuevo método
 
-    //long countByEquipoId(Long equipoId);
+    // long countByEquipoId(Long equipoId);
 
-    //List<Usuario> findByEquipo_Id(Long equipoId);
+    // List<Usuario> findByEquipo_Id(Long equipoId);
 
-    //List<Usuario> findByConvocatoria_Id(Long convocatoriaId); // ✅ CORRECTO
+    // List<Usuario> findByConvocatoria_Id(Long convocatoriaId); // ✅ CORRECTO
 
     Optional<Usuario> findUsuarioOptionalByCorreo(String correo);
 
@@ -38,5 +38,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     List<Usuario> buscarPorInscripcion(@Param("convocatoriaId") Long convocatoriaId);
 
     long countByRol(String rol);
+
+    long countByRolAndSexo(String rol, String sexo);
 
 }
