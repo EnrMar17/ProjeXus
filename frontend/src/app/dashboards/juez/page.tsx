@@ -31,6 +31,12 @@ export default function JuezDashboard() {
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [nombreInstitucion, setNombreInstitucion] = useState("Institución registrada");
   const [investigadorId, setInvestigadorId] = useState<number | null>(null);
+  const [pasoFormulario, setPasoFormulario] = useState<"datos" | "documentos">("datos");
+  const [mostrarFormularioDocumentos, setMostrarFormularioDocumentos] = useState(false);
+  const [documentosSubidos, setDocumentosSubidos] = useState<any[]>([]);
+
+
+
 
   const [mostrarSubida, setMostrarSubida] = useState(false);
 
@@ -230,12 +236,17 @@ export default function JuezDashboard() {
                         body: JSON.stringify(data),
                       }
                     );
-
+   
                     if (res.ok) {
-                      alert("✅ Datos guardados correctamente");
-                    } else {
-                      alert("❌ Error al guardar los datos");
-                    }
+                     alert("✅ Datos guardados correctamente");
+                        const result = await res.json();
+                        setPasoFormulario("documentos"); // ⬅️ Avanzar al siguiente paso
+                        setInvestigadorId(result.usuarioId);
+                        setMostrarFormulario(false);     // ⬅️ Cerrar el modal actual
+                        setMostrarSubida(true);          // ⬅️ Mostrar el nuevo formulario
+                      } else {
+                        alert("❌ Error al guardar los datos");
+}
                   } catch (error) {
                     console.error("Error al procesar:", error);
                     alert("Error inesperado");
@@ -330,12 +341,7 @@ export default function JuezDashboard() {
                   className="bg-gray-100 text-gray-700 px-3 py-2 rounded border border-gray-300"
                 />
 
-                <textarea
-                  name="documentosRequeridos"
-                  placeholder="Documentos Requeridos"
-                  onChange={handleChange}
-                  className="px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]"
-                />
+                
 
                 <button
                   type="submit"
@@ -345,10 +351,7 @@ export default function JuezDashboard() {
                 </button>
               </form>
 
-              {/* Subida de documentos */}
-              <div className="mt-10">
-                <SubidaDocumentos />
-              </div>
+             
             </div>
           </div>
         )
@@ -363,6 +366,21 @@ export default function JuezDashboard() {
           >
             <UserCircle size={24} />
           </button>
+
+          {mostrarSubida && investigadorId && (
+            <div className="fixed inset-0 backdrop-blur-sm bg-white/30 z-50 overflow-y-auto py-12 px-4">
+              <div className="max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-xl border">
+                <h2 className="text-2xl font-bold text-center text-[#0A2E5C] mb-6">
+                  Subir Documentos Requeridos
+                </h2>
+                <SubidaDocumentos
+                  investigadorId={investigadorId}
+                  onCerrar={() => setMostrarSubida(false)} // ✅ permite cerrar el modal
+                />
+              </div>
+            </div>
+          )}
+
 
           {showProfileMenu && user && (
             <div className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg z-10 border border-gray-200">
