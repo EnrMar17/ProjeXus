@@ -10,6 +10,8 @@ import {
   ClipboardList,
   Bell,
   UserCircle,
+  CheckCircle,
+  FilePlus,
 } from "lucide-react";
 
 interface UsuarioInfo {
@@ -39,23 +41,24 @@ export default function EvaluacionesParticipante() {
   const [rubrica, setRubrica] = useState<any | null>(null);
   const [rubricaCargando, setRubricaCargando] = useState(false);
 
-
   const logout = () => {
     localStorage.removeItem("token");
     router.push("/login");
   };
   const cargarRubrica = async (rubricaId: number) => {
-  setRubricaCargando(true);
-  try {
-    const res = await fetch(`http://localhost:8080/api/rubricas/${rubricaId}`);
-    const data = await res.json();
-    setRubrica(data);
-  } catch (err) {
-    console.error("Error al cargar rúbrica:", err);
-  } finally {
-    setRubricaCargando(false);
-  }
-};
+    setRubricaCargando(true);
+    try {
+      const res = await fetch(
+        `http://localhost:8080/api/rubricas/${rubricaId}`
+      );
+      const data = await res.json();
+      setRubrica(data);
+    } catch (err) {
+      console.error("Error al cargar rúbrica:", err);
+    } finally {
+      setRubricaCargando(false);
+    }
+  };
 
   const handleNavigate = (tab: string, path: string) => {
     setActiveTab(tab);
@@ -63,7 +66,10 @@ export default function EvaluacionesParticipante() {
   };
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target as Node)
+      ) {
         setShowProfileMenu(false);
       }
     };
@@ -74,7 +80,6 @@ export default function EvaluacionesParticipante() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
-
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -112,34 +117,68 @@ export default function EvaluacionesParticipante() {
         <nav className="flex flex-col space-y-2">
           <button
             onClick={() => handleNavigate("Inicio", "/dashboards/participante")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Inicio"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <Home size={20} /> Inicio
           </button>
           <button
-            onClick={() => handleNavigate("Equipo", "/dashboards/participante/equipo")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Equipo" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}
+            onClick={() =>
+              handleNavigate(
+                "Convocatorias",
+                "/dashboards/participante/convocatorias"
+              )
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Convocatorias"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
-            <Users size={20} /> Equipo
+            <FilePlus size={20} /> Convocatorias
           </button>
           <button
-            onClick={() => handleNavigate("Proyecto", "/dashboards/participante/proyecto")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Proyecto" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}
+            onClick={() =>
+              handleNavigate("Proyecto", "/dashboards/participante/proyecto")
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Proyecto"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <FileText size={20} /> Proyecto
           </button>
           <button
-            onClick={() => handleNavigate("Evaluaciones", "/dashboards/participante/evaluaciones")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Evaluaciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"}`}
+            onClick={() =>
+              handleNavigate("Equipo", "/dashboards/participante/equipo")
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Equipo"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
-            <ClipboardList size={20} /> Evaluaciones
+            <Users size={20} /> Equipo
           </button>
+
           <button
-            onClick={() => handleNavigate("Convocatorias", "/dashboards/participante/convocatorias")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-              }`}
+            onClick={() =>
+              handleNavigate(
+                "Evaluaciones",
+                "/dashboards/participante/evaluaciones"
+              )
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Evaluaciones"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
-            <ClipboardList size={20} /> Convocatorias
+            <CheckCircle size={20} /> Evaluaciones
           </button>
         </nav>
       </aside>
@@ -148,36 +187,58 @@ export default function EvaluacionesParticipante() {
         <div className="flex justify-end mb-6 relative" ref={profileRef}>
           <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}
-            className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
+            className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3] cursor-pointer"
           >
             <UserCircle size={24} className="text-white" />
           </button>
           {showProfileMenu && user && (
             <div className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg z-10 border border-gray-200">
               <div className="flex flex-col items-center p-4">
-                <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl">
+                <div className="cursor-pointer w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl">
                   <UserCircle size={32} />
                 </div>
-                <p className="mt-2 font-semibold text-[#2E2E2E]">{user.nombres}</p>
+                <p className="mt-2 font-semibold text-[#2E2E2E]">
+                  {user.nombres}
+                </p>
                 <p className="text-sm text-gray-500">{user.correo}</p>
               </div>
               <div className="border-t border-gray-200">
-                <button onClick={() => router.push("/perfil")} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100">
+                <button
+                  onClick={() => router.push("/perfil")}
+                  className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 cursor-pointer"
+                >
                   Mi perfil
                 </button>
-                <button onClick={logout} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                <button
+                  onClick={logout}
+                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"
+                >
                   Cerrar sesión
                 </button>
               </div>
             </div>
           )}
         </div>
-
-        <h2 className="text-2xl font-bold mb-4 text-[#2E2E2E]">Comentarios</h2>
+        {/** ESTE ES EL CONTENIDO DE LA PÁGINA */}
 
         <div className="space-y-6">
           {comentarios.length === 0 ? (
-            <p className="text-gray-500">No hay comentarios disponibles aún.</p>
+            <div className="flex flex-col items-center justify-center text-center h-[calc(100vh-120px)]">
+              <img
+                src="/noevaluaciones.svg"
+                alt="Sin evaluaciones"
+                className="w-64 h-auto mb-6 opacity-90"
+              />
+              <h3 className="text-xl font-semibold text-[#2E2E2E] mb-2">
+                Aún no hay comentarios o evaluaciones disponibles
+              </h3>
+              <p className="text-gray-500 max-w-xl px-4">
+                Esta sección mostrará los comentarios y resultados de tus
+                evaluaciones una vez que hayas participado en alguna
+                convocatoria y tus proyectos hayan sido revisados por los jueces
+                asignados.
+              </p>
+            </div>
           ) : (
             comentarios.map((comentario) => (
               <div
@@ -191,11 +252,17 @@ export default function EvaluacionesParticipante() {
                     className="w-12 h-12 rounded-full object-cover"
                   />
                   <div>
-                    <p className="font-semibold text-[#2E2E2E]">{comentario.evaluador}</p>
-                    <p className="text-sm text-gray-600 mt-1">{comentario.comentario}</p>
+                    <p className="font-semibold text-[#2E2E2E]">
+                      {comentario.evaluador}
+                    </p>
+                    <p className="text-sm text-gray-600 mt-1">
+                      {comentario.comentario}
+                    </p>
                   </div>
                 </div>
-                <span className="text-xs text-gray-400">{comentario.fecha}</span>
+                <span className="text-xs text-gray-400">
+                  {comentario.fecha}
+                </span>
               </div>
             ))
           )}

@@ -631,7 +631,6 @@ export default function ProyectoParticipante() {
         });
     }
   }, [usuarioId]);
-  console.log("🎯 Valor que llega al input:", nuevoProyecto.institucion); // <-- AQUÍ
 
   const validarCampos = () => {
     const {
