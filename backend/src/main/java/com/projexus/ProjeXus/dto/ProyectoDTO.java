@@ -2,6 +2,8 @@ package com.projexus.ProjeXus.dto;
 
 import com.projexus.ProjeXus.model.Proyecto;
 
+import jakarta.persistence.Column;
+
 public class ProyectoDTO {
     private Integer id;
     private String titulo;
@@ -12,6 +14,7 @@ public class ProyectoDTO {
     private String institucion;
     private String estado;
     private String fechaRegistro;
+    @Column(name = "palabras_clave")
     private String palabrasClave;
     private String convocatoria;
     private Long convocatoriaId;
@@ -24,37 +27,34 @@ public class ProyectoDTO {
     private String comentariosGenerales;
     private Long faseId;
     private String faseNombre;
+
     public ProyectoDTO() {
-    // constructor por defecto necesario para instancias vacías
-}
+        // constructor por defecto necesario para instancias vacías
+    }
 
-
-public ProyectoDTO(Proyecto proyecto) {
-    this.id = proyecto.getId();
-    this.titulo = proyecto.getTitulo();
-    this.resumen = proyecto.getResumen();
-    this.categoria = proyecto.getCategoria();
-    this.impacto = proyecto.getImpacto();
-    this.equipoId = proyecto.getEquipo() != null ? proyecto.getEquipo().getId() : null;
-    this.institucion = proyecto.getInstitucion();
-    this.estado = proyecto.getEstado();
-    this.fechaRegistro = proyecto.getFechaRegistro();
-    this.palabrasClave = proyecto.getPalabrasClave();
-    this.convocatoria = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getNombre() : null;
-    this.convocatoriaId = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getId() : null;
-    this.areaConocimiento = proyecto.getArea_conocimiento();
-    this.metodologia = proyecto.getMetodologia();
-    this.impactoSocial = proyecto.getImpacto_social();
-    this.faseId = proyecto.getFase() != null ? proyecto.getFase().getId() : null;
-    this.faseNombre = proyecto.getFase() != null ? proyecto.getFase().getNombre() : null;
-    this.calificacionRegional = proyecto.getCalificacionRegional();
-    this.calificacionEstatal = proyecto.getCalificacionEstatal();
-    this.calificacionNacional = proyecto.getCalificacionNacional();
-    this.comentariosGenerales = proyecto.getComentariosGenerales();
-}
-
-
-
+    public ProyectoDTO(Proyecto proyecto) {
+        this.id = proyecto.getId();
+        this.titulo = proyecto.getTitulo();
+        this.resumen = proyecto.getResumen();
+        this.categoria = proyecto.getCategoria();
+        this.impacto = proyecto.getImpacto();
+        this.equipoId = proyecto.getEquipo() != null ? proyecto.getEquipo().getId() : null;
+        this.institucion = proyecto.getInstitucion();
+        this.estado = proyecto.getEstado();
+        this.fechaRegistro = proyecto.getFechaRegistro();
+        this.palabrasClave = proyecto.getPalabrasClave();
+        this.convocatoria = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getNombre() : null;
+        this.convocatoriaId = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getId() : null;
+        this.areaConocimiento = proyecto.getArea_conocimiento();
+        this.metodologia = proyecto.getMetodologia();
+        this.impactoSocial = proyecto.getImpacto_social();
+        this.faseId = proyecto.getFase() != null ? proyecto.getFase().getId() : null;
+        this.faseNombre = proyecto.getFase() != null ? proyecto.getFase().getNombre() : null;
+        this.calificacionRegional = proyecto.getCalificacionRegional();
+        this.calificacionEstatal = proyecto.getCalificacionEstatal();
+        this.calificacionNacional = proyecto.getCalificacionNacional();
+        this.comentariosGenerales = proyecto.getComentariosGenerales();
+    }
 
     public Integer getId() {
         return id;
@@ -175,52 +175,53 @@ public ProyectoDTO(Proyecto proyecto) {
     public void setImpactoSocial(String impactoSocial) {
         this.impactoSocial = impactoSocial;
     }
+
     public Long getFaseId() {
-    return faseId;
-}
+        return faseId;
+    }
 
-public void setFaseId(Long faseId) {
-    this.faseId = faseId;
-}
+    public void setFaseId(Long faseId) {
+        this.faseId = faseId;
+    }
 
-public String getFaseNombre() {
-    return faseNombre;
-}
+    public String getFaseNombre() {
+        return faseNombre;
+    }
 
-public void setFaseNombre(String faseNombre) {
-    this.faseNombre = faseNombre;
-}
+    public void setFaseNombre(String faseNombre) {
+        this.faseNombre = faseNombre;
+    }
 
-public Double getCalificacionRegional() {
-    return calificacionRegional;
-}
+    public Double getCalificacionRegional() {
+        return calificacionRegional;
+    }
 
-public void setCalificacionRegional(Double calificacionRegional) {
-    this.calificacionRegional = calificacionRegional;
-}
+    public void setCalificacionRegional(Double calificacionRegional) {
+        this.calificacionRegional = calificacionRegional;
+    }
 
-public Double getCalificacionEstatal() {
-    return calificacionEstatal;
-}
+    public Double getCalificacionEstatal() {
+        return calificacionEstatal;
+    }
 
-public void setCalificacionEstatal(Double calificacionEstatal) {
-    this.calificacionEstatal = calificacionEstatal;
-}
+    public void setCalificacionEstatal(Double calificacionEstatal) {
+        this.calificacionEstatal = calificacionEstatal;
+    }
 
-public Double getCalificacionNacional() {
-    return calificacionNacional;
-}
+    public Double getCalificacionNacional() {
+        return calificacionNacional;
+    }
 
-public void setCalificacionNacional(Double calificacionNacional) {
-    this.calificacionNacional = calificacionNacional;
-}
+    public void setCalificacionNacional(Double calificacionNacional) {
+        this.calificacionNacional = calificacionNacional;
+    }
 
-public String getComentariosGenerales() {
-    return comentariosGenerales;
-}
+    public String getComentariosGenerales() {
+        return comentariosGenerales;
+    }
 
-public void setComentariosGenerales(String comentariosGenerales) {
-    this.comentariosGenerales = comentariosGenerales;
-}
+    public void setComentariosGenerales(String comentariosGenerales) {
+        this.comentariosGenerales = comentariosGenerales;
+    }
 
 }

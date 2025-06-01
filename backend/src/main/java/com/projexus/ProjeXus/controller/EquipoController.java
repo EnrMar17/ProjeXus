@@ -3,8 +3,10 @@ package com.projexus.ProjeXus.controller;
 import com.projexus.ProjeXus.dto.CrearEquipoProyectoDTO;
 import com.projexus.ProjeXus.dto.EliminarIntegranteDTO;
 import com.projexus.ProjeXus.dto.EquipoDTO;
+import com.projexus.ProjeXus.dto.IntegranteDTO;
 import com.projexus.ProjeXus.dto.InvitacionHistorialDTO;
 import com.projexus.ProjeXus.dto.InvitacionIntegranteDTO;
+import com.projexus.ProjeXus.dto.ProyectoDTO;
 import com.projexus.ProjeXus.dto.ResponderInvitacionDTO;
 import com.projexus.ProjeXus.dto.TransferirLiderDTO;
 import com.projexus.ProjeXus.model.Equipo;
@@ -314,6 +316,20 @@ public class EquipoController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
+    }
+
+    @GetMapping("/{equipoId}/integrantes-lista")
+    public ResponseEntity<List<IntegranteDTO>> obtenerIntegrantesPorEquipoLista(@PathVariable Long equipoId) {
+        return ResponseEntity.ok(equipoService.obtenerIntegrantesPorEquipo(equipoId));
+    }
+
+    @GetMapping("/{equipoId}/proyectos-lista")
+    public ResponseEntity<ProyectoDTO> obtenerProyectoPorEquipo(@PathVariable Long equipoId) {
+        ProyectoDTO dto = equipoService.obtenerProyectoPorEquipo(equipoId);
+        if (dto == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(dto); // Nunca devuelvas una entidad JPA aquí
     }
 
 }

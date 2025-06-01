@@ -30,8 +30,11 @@ interface Equipo {
 }
 
 interface Integrante {
-    equipo_id: number;
-    usuario_id: number;
+    id: number;
+    nombre: string;
+    email: string;
+    rol: string;
+    imagenUrl?: string;
 }
 
 export default function EquiposPage() {
@@ -53,7 +56,6 @@ export default function EquiposPage() {
     const [user, setUser] = useState<UsuarioInfo | null>(null);
     const [activeTab, setActiveTab] = useState("Equipos");
     const [equipos, setEquipos] = useState<Equipo[]>([]);
-    const [integrantes, setIntegrantes] = useState<Integrante[]>([]);
     const [selectedEquipo, setSelectedEquipo] = useState<Equipo | null>(null);
     const [editandoNombre, setEditandoNombre] = useState(false);
     const [nuevoNombre, setNuevoNombre] = useState("");
@@ -66,6 +68,9 @@ export default function EquiposPage() {
     const equiposFiltrados = equipos.filter((eq) => eq.nombre.toLowerCase().includes(search.toLowerCase()));
     const equiposPaginados = equiposFiltrados.slice(indicePrimero, indiceUltimo);
     const totalPaginas = Math.ceil(equiposFiltrados.length / equiposPorPagina);
+    const [integrantesEquipo, setIntegrantesEquipo] = useState<Integrante[]>([]);
+    const [integrantesCount, setIntegrantesCount] = useState<{[key: number]: number}>({});
+    const [proyectosEquipos, setProyectosEquipos] = useState<{[key: number]: any}>({});
 
     const handlePagina = (nuevaPagina) => {
         if (nuevaPagina >= 1 && nuevaPagina <= totalPaginas) setPaginaActual(nuevaPagina);
@@ -76,23 +81,14 @@ export default function EquiposPage() {
         return fechaObj.toLocaleDateString();
     };
 
-    const obtenerIntegrantes = (equipoId: number) => {
-        if (!Array.isArray(integrantes)) return [];
-        return integrantes.filter((i) => i.equipo_id === equipoId);
-    };
-
-    const fetchProyectosPorEquipo = async (equipoId: number) => {
+    const fetchIntegrantesPorEquipo = async (equipoId: number) => {
+        setIntegrantesEquipo([]); // Limpiar antes de cargar nuevos
         try {
-            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/proyectos`);
+            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/integrantes-lista`);
             const data = await response.json();
-            if (Array.isArray(data)) {
-                setProyectosEquipo(data);
-            } else {
-                setProyectosEquipo([]);
-            }
-        } catch (err) {
-            console.error("Error al obtener proyectos del equipo:", err);
-            setProyectosEquipo([]);
+            setIntegrantesEquipo(Array.isArray(data) ? data : []);
+        } catch (error) {
+            setIntegrantesEquipo([]);
         }
     };
 
@@ -102,31 +98,34 @@ export default function EquiposPage() {
             const dataEquipos = await resEquipos.json();
             setEquipos(dataEquipos);
 
-            const resIntegrantes = await fetch("http://localhost:8080/api/equipo_integrantes");
-            const dataIntegrantes = await resIntegrantes.json();
-            setIntegrantes(Array.isArray(dataIntegrantes) ? dataIntegrantes : []);
+            // Para integrantes
+            const counts: {[key: number]: number} = {};
+            // Para proyectos
+            const proyectos: {[key: number]: any} = {};
+
+            await Promise.all(
+                dataEquipos.map(async (eq: Equipo) => {
+                    // Integrantes
+                    const resInt = await fetch(`http://localhost:8080/api/equipos/${eq.id}/integrantes`);
+                    const dataInt = await resInt.json();
+                    counts[eq.id] = Array.isArray(dataInt) ? dataInt.length : 0;
+
+                    // Proyecto relacionado (ajusta endpoint si tuyo es diferente)
+                    const resProy = await fetch(`http://localhost:8080/api/equipos/${eq.id}/proyectos-lista`);
+                    if (resProy.ok) {
+                        const dataProy = await resProy.json();
+                        proyectos[eq.id] = dataProy;
+                    } else {
+                        proyectos[eq.id] = null;
+                    }
+                })
+            );
+            setIntegrantesCount(counts);
+            setProyectosEquipos(proyectos);
         } catch (err) {
-            console.error("Error al cargar equipos o integrantes", err);
+            console.error("Error al cargar equipos, integrantes o proyectos", err);
         } finally {
             setLoading(false);
-        }
-    };
-
-    const fetchIntegrantesPorEquipo = async (equipoId: number) => {
-        try {
-            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/integrantes`);
-            const data = await response.json();
-            console.log(`Integrantes del equipo ${equipoId}:`, data);
-
-            if (Array.isArray(data)) {
-                setIntegrantes(data);
-            } else {
-                console.warn("La respuesta no es un arreglo:", data);
-                setIntegrantes([]); // Dejar vacío si la respuesta no es válida
-            }
-        } catch (error) {
-            console.error("Error al obtener los integrantes del equipo:", error);
-            setIntegrantes([]); // Dejar vacío en caso de error
         }
     };
 
@@ -473,8 +472,9 @@ export default function EquiposPage() {
                                     key={eq.id}
                                     onClick={() => {
                                         setSelectedEquipo(eq);
+                                        setIntegrantesEquipo([]); // Limpiar antes de pedir nuevos
                                         fetchIntegrantesPorEquipo(eq.id);
-                                        fetchProyectosPorEquipo(eq.id);
+                                        // ya no llamas fetchProyectosPorEquipo
                                     }}
                                     whileHover={{
                                         scale: 1.03,
@@ -490,7 +490,7 @@ export default function EquiposPage() {
                                     <div className="flex items-center justify-between mb-1">
                                         <span className="text-xl font-bold text-[#0A2E5C]">{eq.nombre}</span>
                                         <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs font-bold ml-2">
-                                            {integrantes.filter((i) => i.equipo_id === eq.id).length} integrantes
+                                            {integrantesCount[eq.id] || 0} integrantes{" "}
                                         </span>
                                     </div>
                                     <div className="text-sm text-gray-500 flex flex-wrap gap-x-6">
@@ -628,31 +628,39 @@ export default function EquiposPage() {
                                 <div className="w-full mt-4">
                                     <p className="font-bold text-[#0A2E5C] mb-1">Integrantes:</p>
                                     <ul className="list-disc list-inside text-sm text-gray-800 pl-4">
-                                        {obtenerIntegrantes(selectedEquipo.id).map((int) => {
-                                            const nombreCompleto = `${int.nombres} ${int.apellidoPaterno} ${int.apellidoMaterno}`;
-                                            return (
-                                                <li key={int.usuario_id} className="mb-1">
-                                                    <span className="font-semibold">{nombreCompleto}</span>
-                                                    {nombreCompleto === selectedEquipo.liderNombre && (
+                                        {integrantesEquipo.length === 0 ? (
+                                            <li className="text-gray-400">No hay integrantes registrados</li>
+                                        ) : (
+                                            integrantesEquipo.map((int) => (
+                                                <li key={int.id} className="mb-1 flex items-center gap-2">
+                                                    {int.imagenUrl && (
+                                                        <img
+                                                            src={int.imagenUrl}
+                                                            alt="Foto"
+                                                            className="w-7 h-7 rounded-full"
+                                                        />
+                                                    )}
+                                                    <span className="font-semibold">{int.nombre}</span>
+                                                    {int.rol === "LIDER" && (
                                                         <span className="ml-1 text-yellow-500" title="Líder del equipo">
                                                             👑
                                                         </span>
                                                     )}
-                                                    <div className="text-gray-500 text-xs ml-1">{int.correo}</div>
+                                                    <div className="text-gray-500 text-xs ml-1">{int.email}</div>
                                                 </li>
-                                            );
-                                        })}
+                                            ))
+                                        )}
                                     </ul>
                                 </div>
 
                                 <div className="w-full mt-6 mb-4">
                                     <p className="font-bold text-[#0A2E5C] mb-1">Proyecto del equipo:</p>
-                                    {proyectosEquipo.length === 0 ? (
+                                    {!selectedEquipo || !proyectosEquipos[selectedEquipo.id] ? (
                                         <p className="text-gray-500 text-sm">No hay proyecto registrado.</p>
                                     ) : (
                                         <div className="bg-[#F2FAFF] p-3 rounded-lg shadow-sm">
                                             <span className="font-semibold text-[#175A8B]">
-                                                {proyectosEquipo[0].titulo}
+                                                {proyectosEquipos[selectedEquipo.id].titulo}{" "}
                                             </span>
                                         </div>
                                     )}

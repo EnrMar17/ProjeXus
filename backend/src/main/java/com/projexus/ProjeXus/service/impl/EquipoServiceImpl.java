@@ -1,7 +1,9 @@
 package com.projexus.ProjeXus.service.impl;
 
 import com.projexus.ProjeXus.dto.CrearEquipoProyectoDTO;
+import com.projexus.ProjeXus.dto.IntegranteDTO;
 import com.projexus.ProjeXus.dto.InvitacionIntegranteDTO;
+import com.projexus.ProjeXus.dto.ProyectoDTO;
 import com.projexus.ProjeXus.model.*;
 import com.projexus.ProjeXus.repository.*;
 import com.projexus.ProjeXus.service.CorreoService;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class EquipoServiceImpl implements EquipoService {
@@ -450,6 +453,31 @@ public class EquipoServiceImpl implements EquipoService {
         }
 
         equipoIntegranteRepository.delete(integrante);
+    }
+
+    @Override
+    public List<IntegranteDTO> obtenerIntegrantesPorEquipo(Long equipoId) {
+        List<EquipoIntegrante> relaciones = equipoIntegranteRepository.findByEquipoId(equipoId);
+        return relaciones.stream().map(rel -> {
+            Usuario usuario = rel.getUsuario();
+            String nombre = usuario.getNombres() + " " + usuario.getApellidoPaterno() + " "
+                    + usuario.getApellidoMaterno();
+            return new IntegranteDTO(
+                    usuario.getId(),
+                    nombre,
+                    usuario.getCorreo(),
+                    rel.getRol(),
+                    usuario.getImagenUrl());
+        }).collect(Collectors.toList());
+    }
+
+    public ProyectoDTO obtenerProyectoPorEquipo(Long equipoId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new RuntimeException("Equipo no encontrado"));
+        Proyecto proyecto = equipo.getProyecto();
+        if (proyecto == null)
+            return null;
+        return new ProyectoDTO(proyecto);
     }
 
 }

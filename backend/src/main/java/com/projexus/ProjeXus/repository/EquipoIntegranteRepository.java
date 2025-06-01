@@ -23,6 +23,7 @@ public interface EquipoIntegranteRepository extends JpaRepository<EquipoIntegran
 
     int countByEquipoId(Long equipoId);
 
-    List<EquipoIntegrante> findByEquipoId(Long equipoId);
+    List<EquipoIntegrante> findByUsuarioId(Long usuarioId);
 
+    List<EquipoIntegrante> findByEquipoId(Long equipoId);
 }

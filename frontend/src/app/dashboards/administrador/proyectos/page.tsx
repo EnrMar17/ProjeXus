@@ -762,17 +762,6 @@ export default function ProyectosPage() {
                     <b>Convocatoria:</b> {selectedProject.convocatoria?.nombre}
                   </div>
                   <div>
-                    <b>Correo:</b>{" "}
-                    <span
-                      className="text-blue-700 underline cursor-pointer"
-                      onClick={() =>
-                        navigator.clipboard.writeText(selectedProject.correo)
-                      }
-                    >
-                      {selectedProject.correo}
-                    </span>
-                  </div>
-                  <div>
                     <b>Fase:</b> {selectedProject.fase?.nombre || "Sin fase"}
                   </div>
                   <div>

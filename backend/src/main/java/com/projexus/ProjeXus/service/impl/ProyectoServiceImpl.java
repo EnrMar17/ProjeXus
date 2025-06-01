@@ -1,22 +1,30 @@
 package com.projexus.ProjeXus.service.impl;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
+import com.projexus.ProjeXus.dto.IntegranteDTO;
 import com.projexus.ProjeXus.dto.ProyectoDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
 import com.projexus.ProjeXus.model.Convocatoria;
+import com.projexus.ProjeXus.model.EquipoIntegrante;
 import com.projexus.ProjeXus.model.Fase;
 import com.projexus.ProjeXus.model.InscripcionProyecto;
 import com.projexus.ProjeXus.model.Proyecto;
+import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.repository.CambioProyectoRepository;
 import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
+import com.projexus.ProjeXus.repository.EquipoIntegranteRepository;
 import com.projexus.ProjeXus.repository.FaseRepository;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
 import com.projexus.ProjeXus.service.ActividadRecienteService;
+import com.projexus.ProjeXus.service.EquipoService;
 import com.projexus.ProjeXus.service.ProyectoService;
+import com.projexus.ProjeXus.dto.ProyectoDTO;
+import com.projexus.ProjeXus.repository.EquipoIntegranteRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.projexus.ProjeXus.repository.InscripcionProyectoRepository;
+import com.projexus.ProjeXus.service.InscripcionProyectoService;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -35,6 +43,9 @@ public class ProyectoServiceImpl implements ProyectoService {
     private InscripcionProyectoRepository inscripcionProyectoRepository;
 
     private final ActividadRecienteService actividadRecienteService;
+
+    @Autowired
+    private EquipoIntegranteRepository equipoIntegranteRepository;
 
     public ProyectoServiceImpl(
             ProyectoRepository proyectoRepository,
@@ -81,8 +92,11 @@ public class ProyectoServiceImpl implements ProyectoService {
     }
 
     @Override
-    public List<Proyecto> obtenerTodos() {
-        return proyectoRepository.findAll();
+    public List<ProyectoDTO> obtenerTodos() {
+        return proyectoRepository.findAll()
+                .stream()
+                .map(ProyectoDTO::new) // Usa el constructor
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -198,4 +212,5 @@ public class ProyectoServiceImpl implements ProyectoService {
                 })
                 .collect(Collectors.toList());
     }
+
 }

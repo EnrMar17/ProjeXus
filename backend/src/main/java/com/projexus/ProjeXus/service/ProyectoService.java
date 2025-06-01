@@ -7,13 +7,13 @@ import java.util.List;
 
 public interface ProyectoService {
     List<Proyecto> obtenerPorCorreo(String correo);
-    List<Proyecto> obtenerTodos();
     Proyecto guardar(Proyecto proyecto);
     void eliminar(Integer id);
     Proyecto obtenerPorId(Integer id);
     Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto);
     List<ProyectoDTO> obtenerProyectosAsignadosPorInvestigador(Long investigadorId);
     List<ProyectoDTO> listarProyectosDeUsuario(Long usuarioId);
+    List<ProyectoDTO> obtenerTodos();
 }
 
 

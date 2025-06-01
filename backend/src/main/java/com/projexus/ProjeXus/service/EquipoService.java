@@ -1,8 +1,10 @@
 package com.projexus.ProjeXus.service;
 
 import com.projexus.ProjeXus.dto.CrearEquipoProyectoDTO;
+import com.projexus.ProjeXus.dto.IntegranteDTO;
 import com.projexus.ProjeXus.dto.InvitacionIntegranteDTO;
 import com.projexus.ProjeXus.model.Equipo;
+import com.projexus.ProjeXus.dto.ProyectoDTO;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,4 +36,7 @@ public interface EquipoService {
 
     void abandonarEquipo(Long equipoId, Long integranteId);
 
+    List<IntegranteDTO> obtenerIntegrantesPorEquipo(Long equipoId);
+
+    ProyectoDTO obtenerProyectoPorEquipo(Long equipoId);
 }

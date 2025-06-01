@@ -53,9 +53,14 @@ public class ProyectoController {
     private UsuarioRepository usuarioRepository;
 
     @GetMapping
-    public List<Proyecto> obtenerTodos(@RequestParam(required = false) String correo) {
+    public List<ProyectoDTO> obtenerTodos(@RequestParam(required = false) String correo) {
         if (correo != null) {
-            return proyectoService.obtenerPorCorreo(correo);
+            // Si tu método obtenerPorCorreo también regresa DTOs, está bien:
+            return proyectoService.obtenerPorCorreo(correo)
+                    .stream()
+                    .map(ProyectoDTO::new)
+                    .collect(Collectors.toList());
+            // Si ya existe un método que retorna DTOs, solo retorna eso.
         } else {
             return proyectoService.obtenerTodos();
         }
