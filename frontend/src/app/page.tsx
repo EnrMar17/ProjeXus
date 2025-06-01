@@ -32,14 +32,14 @@ export default function Home() {
         </div>
         <nav className="flex flex-col gap-3">
           <button
-            className="flex items-center gap-2 px-4 py-2 rounded bg-[#4FA2D4] font-semibold"
+            className="flex items-center gap-2 px-4 py-2 rounded bg-[#4FA2D4] font-semibold cursor-pointer"
             disabled
           >
             <span className="text-white"></span> Inicio
           </button>
           <button
             onClick={() => router.push("/convocatorias")}
-            className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] transition"
+            className="flex items-center gap-2 px-4 py-2 rounded hover:bg-[#1C3F6A] transition cursor-pointer"
           >
             <span className="text-white"></span> Convocatorias
           </button>
@@ -54,7 +54,7 @@ export default function Home() {
         <div className="flex justify-end">
           <button
             onClick={() => router.push("/login")}
-            className="flex items-center gap-2 bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-5 py-2 rounded-full font-semibold transition"
+            className="flex items-center gap-2 bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-5 py-2 rounded-full font-semibold transition no-underline cursor-pointer"
           >
             <RiLoginBoxLine size={18} />
             Iniciar Sesión
@@ -105,7 +105,9 @@ export default function Home() {
           className="fixed bottom-6 right-6 bg-[#0F2C60] hover:bg-[#3b90c3] text-white px-6 py-3 rounded-full flex items-center gap-2 shadow-lg transition"
         >
           <RiHeadphoneLine size={20} />
-          <span className="text-sm font-medium">¿Necesitas ayuda?</span>
+          <span className="text-sm font-medium cursor-pointer">
+            ¿Necesitas ayuda?
+          </span>
         </button>
       </main>
     </div>

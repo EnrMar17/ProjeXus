@@ -15,6 +15,8 @@ import {
   Users,
   Users2,
   SlidersHorizontal,
+  FilePlus,
+  CheckCircle,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -264,7 +266,7 @@ export default function ConcocatoriasPage() {
         <nav className="flex flex-col space-y-2">
           <button
             onClick={() => handleNavigate("Inicio", "/dashboards/participante")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
               activeTab === "Inicio"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
@@ -274,21 +276,24 @@ export default function ConcocatoriasPage() {
           </button>
           <button
             onClick={() =>
-              handleNavigate("Equipo", "/dashboards/participante/equipo")
+              handleNavigate(
+                "Convocatorias",
+                "/dashboards/participante/convocatorias"
+              )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
-              activeTab === "Equipo"
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Convocatorias"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
             }`}
           >
-            <Users size={20} /> Equipo
+            <FilePlus size={20} /> Convocatorias
           </button>
           <button
             onClick={() =>
               handleNavigate("Proyecto", "/dashboards/participante/proyecto")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
               activeTab === "Proyecto"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
@@ -296,6 +301,19 @@ export default function ConcocatoriasPage() {
           >
             <FileText size={20} /> Proyecto
           </button>
+          <button
+            onClick={() =>
+              handleNavigate("Equipo", "/dashboards/participante/equipo")
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Equipo"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
+          >
+            <Users size={20} /> Equipo
+          </button>
+
           <button
             onClick={() =>
               handleNavigate(
@@ -309,22 +327,7 @@ export default function ConcocatoriasPage() {
                 : "hover:bg-[#1C3F6A]"
             }`}
           >
-            <ClipboardList size={20} /> Evaluaciones
-          </button>
-          <button
-            onClick={() =>
-              handleNavigate(
-                "Convocatorias",
-                "/dashboards/participante/convocatorias"
-              )
-            }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
-              activeTab === "Convocatorias"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
-          >
-            <Settings size={20} /> Convocatorias
+            <CheckCircle size={20} /> Evaluaciones
           </button>
         </nav>
       </aside>
@@ -372,7 +375,7 @@ export default function ConcocatoriasPage() {
         </div>
         <div className="mb-4">
           <h2 className="text-2xl font-semibold text-[#2E2E2E] mb-2">
-            Convocatorias Registradas
+            Convocatorias
           </h2>
           <div className="flex gap-2 mb-4">
             <input

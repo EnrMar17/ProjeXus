@@ -234,6 +234,25 @@ public class UsuarioController {
         }
     }
 
+    @GetMapping("/institucion-por-usuario/{usuarioId}")
+    public ResponseEntity<String> obtenerNombreInstitucionPorUsuarioId(@PathVariable Long usuarioId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+
+        if (usuario == null || usuario.getInstitucionId() == null) {
+            return ResponseEntity.ok("Sin institución asignada");
+        }
+
+        Institucion institucion = institucionRepository
+                .findById(usuario.getInstitucionId().intValue())
+                .orElse(null);
+
+        if (institucion == null) {
+            return ResponseEntity.ok("Institución no encontrada");
+        }
+
+        return ResponseEntity.ok(institucion.getNombre());
+    }
+
     @GetMapping("/verificar")
     public void verificarCuenta(@RequestParam String token, HttpServletResponse response) throws Exception {
         Usuario usuario = usuarioRepository.findByTokenVerificacion(token);

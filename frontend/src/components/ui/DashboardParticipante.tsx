@@ -1,4 +1,11 @@
-import { CheckCircle, Clock, XCircle } from "lucide-react";
+import {
+  CheckCircle,
+  Clock,
+  XCircle,
+  Users,
+  FilePlus,
+  FileText,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react"; // Asegúrate de tener esto arriba
 import dynamic from "next/dynamic";
@@ -50,9 +57,35 @@ export default function DashboardParticipante({ user, convocatorias }: Props) {
 
   if (!convocatoria) {
     return (
-      <p className="text-gray-500">
-        Cargando información de la convocatoria...
-      </p>
+      <div className="w-full flex justify-center mt-16 px-6">
+        <div className="w-full max-w-4xl">
+          <h1 className="text-2xl font-bold text-[#2E2E2E]">
+            ¡Hola {user?.nombres || "Participante"}, bienvenido a{" "}
+            <span className="text-[#4FA2D4]">ProjeXus</span>!
+          </h1>
+          <p className="text-gray-600 mt-2">
+            Aquí podrás participar en convocatorias, gestionar tu equipo y
+            presentar tu proyecto.
+          </p>
+          <div className="mt-6 bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded shadow">
+            <p className="text-yellow-800 font-medium">
+              Aún no estás inscrito en ninguna convocatoria.
+            </p>
+            <p className="text-sm mt-1 text-gray-700">
+              Puedes consultar las convocatorias activas disponibles y unirte
+              para comenzar tu participación.
+            </p>
+            <button
+              onClick={() =>
+                router.push("/dashboards/participante/convocatorias")
+              }
+              className="cursor-pointer mt-3 bg-[#4FA2D4] text-white px-4 py-2 rounded hover:bg-[#3b90c3] text-sm"
+            >
+              Ver convocatorias disponibles
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 

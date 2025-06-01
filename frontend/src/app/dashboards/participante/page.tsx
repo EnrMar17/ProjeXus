@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Bell,
   UserCircle,
+  FilePlus,
 } from "lucide-react";
 import axios from "axios";
 import { CheckCircle, XCircle, Clock } from "lucide-react";
@@ -179,7 +180,7 @@ export default function UsuarioDashboard() {
   return (
     <div className="min-h-screen flex font-sans">
       {/* Sidebar */}
-      <aside className="w-60 bg-[#0A2E5C] text-white flex flex-col py-6 px-4 cursor-pointer">
+      <aside className="w-60 bg-[#0A2E5C] text-white flex flex-col py-6 px-4">
         <div className="flex flex-col items-center mb-6">
           <img src="/logo.png" alt="Logo" className="w-14 mt-4 mb-2" />
           <h1 className="text-lg font-bold">ProjeXus</h1>
@@ -209,7 +210,7 @@ export default function UsuarioDashboard() {
                 : "hover:bg-[#1C3F6A]"
             } cursor-pointer`}
           >
-            <ClipboardList size={20} /> Convocatorias
+            <FilePlus size={20} /> Convocatorias
           </button>
           <button
             onClick={() =>
@@ -249,7 +250,7 @@ export default function UsuarioDashboard() {
                 : "hover:bg-[#1C3F6A]"
             } cursor-pointer`}
           >
-            <ClipboardList size={20} /> Evaluaciones
+            <CheckCircle size={20} /> Evaluaciones
           </button>
         </nav>
       </aside>
