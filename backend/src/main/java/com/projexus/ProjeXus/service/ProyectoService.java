@@ -13,8 +13,7 @@ public interface ProyectoService {
     Proyecto obtenerPorId(Integer id);
     Proyecto crearProyectoDesdeDTO(CrearProyectoDTO dto);
     List<ProyectoDTO> obtenerProyectosAsignadosPorInvestigador(Long investigadorId);
-    
-    
+    List<ProyectoDTO> listarProyectosDeUsuario(Long usuarioId);
 }
 
 

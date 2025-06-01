@@ -2,6 +2,7 @@ package com.projexus.ProjeXus.controller;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
 import com.projexus.ProjeXus.dto.ProyectoDTO;
+import com.projexus.ProjeXus.dto.ProyectoSimpleDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.InscripcionProyecto;
@@ -12,7 +13,6 @@ import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.service.ProyectoService;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
-
 
 import lombok.RequiredArgsConstructor;
 
@@ -46,13 +46,11 @@ public class ProyectoController {
     @Autowired
     private ProyectoRepository proyectoRepository;
 
-
     @Autowired
     private InscripcionProyectoService inscripcionProyectoService;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
-    
 
     @GetMapping
     public List<Proyecto> obtenerTodos(@RequestParam(required = false) String correo) {
@@ -143,6 +141,7 @@ public class ProyectoController {
     public List<ProyectoDTO> getProyectosAsignados(@PathVariable Long investigadorId) {
         return proyectoService.obtenerProyectosAsignadosPorInvestigador(investigadorId);
     }
+
     @PutMapping("/{id}/evaluacion-final")
     public ResponseEntity<?> actualizarEvaluacionPorFase(
             @PathVariable Integer id,
@@ -172,18 +171,19 @@ public class ProyectoController {
         proyectoRepository.save(proyecto);
         return ResponseEntity.ok("✅ Evaluación final actualizada correctamente");
     }
+
     @GetMapping("/{id}")
-public ResponseEntity<Proyecto> obtenerProyectoPorId(@PathVariable Integer id) {
-    Proyecto proyecto = proyectoService.obtenerPorId(id);
-    return ResponseEntity.ok(proyecto);
-}
-
-
+    public ResponseEntity<Proyecto> obtenerProyectoPorId(@PathVariable Integer id) {
+        Proyecto proyecto = proyectoService.obtenerPorId(id);
+        return ResponseEntity.ok(proyecto);
+    }
 
     @GetMapping("/usuario/{usuarioId}")
-    public ResponseEntity<List<Proyecto>> listarProyectosPorUsuario(@PathVariable Long usuarioId) {
+    public List<ProyectoSimpleDTO> listarProyectosPorUsuario(@PathVariable Long usuarioId) {
         List<Proyecto> proyectos = inscripcionProyectoService.proyectosDeUsuario(usuarioId);
-        return ResponseEntity.ok(proyectos);
+        return proyectos.stream()
+                .map(ProyectoSimpleDTO::new)
+                .collect(Collectors.toList());
     }
 
 }

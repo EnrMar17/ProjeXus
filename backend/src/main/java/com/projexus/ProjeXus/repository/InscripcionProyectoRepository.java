@@ -10,4 +10,5 @@ public interface InscripcionProyectoRepository extends JpaRepository<Inscripcion
     void deleteByUsuario_IdAndProyecto_Id(Long usuarioId, Long proyectoId);
 
     List<InscripcionProyecto> findByUsuario_Id(Long usuarioId);
+    
 }

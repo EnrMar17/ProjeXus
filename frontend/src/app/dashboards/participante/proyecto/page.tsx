@@ -36,6 +36,21 @@ interface Proyecto {
     impacto_social: string;
 }
 
+interface ProyectoUsuarioDTO {
+    id: number;
+    titulo: string;
+    categoria: string;
+    impacto: string;
+    resumen: string;
+    palabrasClave: string;
+    presupuesto: string;
+    institucion: string;
+    fechaRegistro: string;
+    estado: string;
+    convocatoriaId?: number;
+    convocatoriaNombre?: string;
+}
+
 interface Convocatoria {
     id: number;
     nombre: string;
@@ -74,7 +89,6 @@ export default function ProyectoParticipante() {
     const [convocatorias, setConvocatorias] = useState<Convocatoria[]>([]);
     const [convocatoriasInscrito, setConvocatoriasInscrito] = useState<Convocatoria[]>([]);
     const [mostrarFormularioEliminar, setMostrarFormularioEliminar] = useState(false);
-    const [proyectosUsuario, setProyectosUsuario] = useState<Proyecto[]>([]);
     const [proyectoAEliminar, setProyectoAEliminar] = useState<string>("");
     const profileRef = useRef<HTMLDivElement>(null);
     const [proyectoExpandidoId, setProyectoExpandidoId] = useState<number | null>(null);
@@ -84,6 +98,7 @@ export default function ProyectoParticipante() {
     const [bloquearConvocatoria, setBloquearConvocatoria] = useState(false);
     const [proyectoId, setProyectoId] = useState(null);
     const [usuarioId, setUsuarioId] = useState<number | null>(null);
+    const [proyectosUsuario, setProyectosUsuario] = useState<ProyectoUsuarioDTO[]>([]);
 
     const convocatoriasUsadas = proyectosUsuario.map((p) => p.convocatoria);
     const convocatoriasDisponibles = editandoProyectoId
@@ -408,21 +423,14 @@ export default function ProyectoParticipante() {
 
     useEffect(() => {
         if (usuarioId) {
-            console.log("Intentando cargar proyectos de usuario:", usuarioId);
             fetch(`http://localhost:8080/api/proyectos/usuario/${usuarioId}`)
-            .then((res) => res.text())
-            .then((data) => {
-                try {
-                    const proyectos = JSON.parse(data);
-                    if (Array.isArray(proyectos)) {
-                        setProyectosUsuario(proyectos);
-                    } else {
-                        setProyectosUsuario([]);
-                        console.error("El backend no regresó un array:", proyectos);
-                    }
-                } catch (e) {
+            .then((res) => res.json())
+            .then((proyectos) => {
+                if (Array.isArray(proyectos)) {
+                    setProyectosUsuario(proyectos);
+                } else {
                     setProyectosUsuario([]);
-                    console.error("Error al parsear la respuesta del backend como JSON:", data);
+                    console.error("El backend no regresó un array:", proyectos);
                 }
             })
             .catch((err) => {
@@ -803,10 +811,11 @@ export default function ProyectoParticipante() {
                                             <h4 className="font-semibold mt-4">Palabras Clave</h4>
                                             <p className="text-gray-700 mt-1">{p.palabrasClave}</p>
 
-                                            <h4 className="font-semibold mt-4">Fase Actual</h4>
-                                            <p>
-                                                <strong>Fase:</strong> {p.fase?.nombre || "Sin fase registrada"}
-                                            </p>
+                                            {/* Si tu backend no regresa fase o estado, puedes omitir estas dos */}
+                                            {/* <h4 className="font-semibold mt-4">Fase Actual</h4>
+                            <p>
+                                <strong>Fase:</strong> {p.faseNombre || "Sin fase registrada"}
+                            </p> */}
                                             <h4 className="font-semibold mt-4">Estado del Proyecto</h4>
                                             <p
                                                 className={`font-medium ${
@@ -838,7 +847,7 @@ export default function ProyectoParticipante() {
                                                 <strong>Impacto:</strong> {p.impacto}
                                             </p>
                                             <p>
-                                                <strong>Convocatoria:</strong> {p.convocatoria?.nombre}
+                                                <strong>Convocatoria:</strong> {p.convocatoriaNombre}
                                             </p>
                                         </div>
                                     </div>
