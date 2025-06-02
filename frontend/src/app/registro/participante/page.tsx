@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import { useProteccionDeRutaRegistro } from "@/hooks/useProteccionDeRutaRegistro";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css"; // Estilos por defecto
+import ModalInfo from "@/components/ui/ModalInfo";
 
 const estadosMexico = [
   "Aguascalientes",
@@ -83,6 +84,12 @@ export default function RegistroParticipante() {
     id: number;
     nombre: string;
   }
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+
   const [institucionSeleccionada, setInstitucionSeleccionada] =
     useState<Institucion | null>(null);
   const [estadoSeleccionado, setEstadoSeleccionado] = useState("");
@@ -171,7 +178,14 @@ export default function RegistroParticipante() {
     fetch("http://localhost:8080/api/instituciones")
       .then((res) => res.json())
       .then((data) => setInstituciones(data))
-      .catch(() => alert("Error al cargar instituciones"));
+      .catch(() => {
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al cargar instituciones",
+          descripcion:
+            "No se pudieron obtener las instituciones. Verifica tu conexión e intenta nuevamente.",
+        });
+      });
   }, [session]);
 
   const handleUpload = async (file: File) => {
@@ -199,7 +213,12 @@ export default function RegistroParticipante() {
     e.preventDefault();
 
     if (!institucionSeleccionada) {
-      alert("Debes seleccionar una institución válida.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Institución no válida",
+        descripcion:
+          "Debes seleccionar una institución válida antes de continuar.",
+      });
       return;
     }
 
@@ -429,6 +448,13 @@ export default function RegistroParticipante() {
           </div>
         </form>
       </div>
+      <ModalInfo
+        mostrar={modalInfo.mostrar}
+        titulo={modalInfo.titulo}
+        descripcion={modalInfo.descripcion}
+        onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+      />
+
       <ModalConfirm
         mostrar={mostrarModal}
         titulo="¿Estás seguro de salir?"

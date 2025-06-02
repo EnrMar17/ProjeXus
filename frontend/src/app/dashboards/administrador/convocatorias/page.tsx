@@ -29,6 +29,8 @@ import {
   FilePlus,
 } from "lucide-react";
 
+import ModalInfo from "@/components/ui/ModalInfo";
+
 interface Criterio {
   nombre: string;
   descripcion: string;
@@ -152,6 +154,11 @@ export default function ConcocatoriasPage() {
   const [selectedFaseNombre, setSelectedFaseNombre] = useState<string | null>(
     null
   );
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
 
   type Fase = {
     id: number;
@@ -219,7 +226,12 @@ export default function ConcocatoriasPage() {
   const guardarRubrica = async () => {
     try {
       if (!nuevaRubrica.nombre || nuevaRubrica.criterios.length === 0) {
-        alert("❌ La rúbrica debe tener nombre y al menos un criterio.");
+        setModalInfo({
+          mostrar: true,
+          titulo: "Rúbrica incompleta",
+          descripcion:
+            "Debes asignar un nombre a la rúbrica y añadir al menos un criterio de evaluación.",
+        });
         return;
       }
 
@@ -228,9 +240,13 @@ export default function ConcocatoriasPage() {
         0
       );
       if (suma !== nuevaRubrica.puntajeMaximo) {
-        alert(
-          "❌ La suma de los puntos de los criterios debe ser igual al puntaje máximo."
-        );
+        setModalInfo({
+          mostrar: true,
+          titulo: "Puntaje inconsistente",
+          descripcion:
+            "La suma de los puntos asignados a los criterios debe ser igual al puntaje máximo definido para la rúbrica.",
+        });
+
         return;
       }
 
@@ -258,7 +274,13 @@ export default function ConcocatoriasPage() {
         throw new Error(text);
       }
 
-      alert(rubricaAEditar ? "✅ Rúbrica actualizada" : "✅ Rúbrica creada");
+      setModalInfo({
+        mostrar: true,
+        titulo: rubricaAEditar ? "Rúbrica actualizada" : "Rúbrica creada",
+        descripcion: rubricaAEditar
+          ? "La rúbrica ha sido actualizada correctamente."
+          : "La rúbrica ha sido creada exitosamente.",
+      });
       setMostrarModalRubrica(false);
       setRubricaAEditar(null);
       setNuevaRubrica({
@@ -269,7 +291,11 @@ export default function ConcocatoriasPage() {
       });
       cargarRubricas();
     } catch (err) {
-      alert("❌ Error al guardar la rúbrica: " + err.message);
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error al guardar la rúbrica",
+        descripcion: `Ocurrió un problema al intentar guardar la rúbrica. Detalles: ${err.message}`,
+      });
     }
   };
 
@@ -973,7 +999,12 @@ export default function ConcocatoriasPage() {
                               }
                               await fetchConvocatorias();
                             } else {
-                              alert("❌ Error al eliminar");
+                              setModalInfo({
+                                mostrar: true,
+                                titulo: "Error al eliminar",
+                                descripcion:
+                                  "No se pudo eliminar el elemento. Intenta nuevamente más tarde.",
+                              });
                             }
                           } catch (err) {
                             console.error("❌ Error de red al eliminar", err);
@@ -1110,11 +1141,16 @@ export default function ConcocatoriasPage() {
                       });
 
                       if (res.ok) {
-                        alert(
-                          rubricaAEditar
-                            ? "✅ Rúbrica actualizada"
-                            : "✅ Rúbrica creada"
-                        );
+                        setModalInfo({
+                          mostrar: true,
+                          titulo: rubricaAEditar
+                            ? "Rúbrica actualizada"
+                            : "Rúbrica creada",
+                          descripcion: rubricaAEditar
+                            ? "La rúbrica ha sido actualizada correctamente."
+                            : "La rúbrica ha sido creada exitosamente.",
+                        });
+
                         setMostrarModalRubrica(false);
                         setRubricaAEditar(null);
                         setNuevaRubrica({
@@ -1127,7 +1163,12 @@ export default function ConcocatoriasPage() {
                         });
                         await fetchConvocatorias(); // o fetchRubricas si tienes función separada
                       } else {
-                        alert("❌ Error al guardar la rúbrica");
+                        setModalInfo({
+                          mostrar: true,
+                          titulo: "Error al guardar la rúbrica",
+                          descripcion:
+                            "Ocurrió un problema al intentar guardar la rúbrica. Intenta nuevamente.",
+                        });
                       }
                     }}
                   >
@@ -1366,6 +1407,12 @@ export default function ConcocatoriasPage() {
               </div>
             </div>
           )}
+          <ModalInfo
+            mostrar={modalInfo.mostrar}
+            titulo={modalInfo.titulo}
+            descripcion={modalInfo.descripcion}
+            onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+          />
           {mostrarModalAgregar && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
               <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-3xl border border-gray-200 overflow-y-auto max-h-[90vh]">
@@ -1859,11 +1906,15 @@ export default function ConcocatoriasPage() {
                           setArchivoPDF(null);
                           setMensajeError("");
                           await fetchConvocatorias();
-                          alert(
-                            modoEdicion
-                              ? "✅ Convocatoria actualizada"
-                              : "✅ Convocatoria creada"
-                          );
+                          setModalInfo({
+                            mostrar: true,
+                            titulo: modoEdicion
+                              ? "Convocatoria actualizada"
+                              : "Convocatoria creada",
+                            descripcion: modoEdicion
+                              ? "La convocatoria se actualizó correctamente."
+                              : "La convocatoria ha sido creada exitosamente.",
+                          });
                         } else {
                           const text = await res.text();
                           setMensajeError("❌ " + text);

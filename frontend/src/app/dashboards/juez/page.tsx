@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { jwtDecode } from "jwt-decode";
 import SubidaDocumentos from "@/components/ui/SubidaDocumentos";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 interface UsuarioInfo {
   correo: string;
@@ -37,6 +38,12 @@ export default function JuezDashboard() {
   const [pasoFormulario, setPasoFormulario] = useState<"datos" | "documentos">(
     "datos"
   );
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+
   const [mostrarFormularioDocumentos, setMostrarFormularioDocumentos] =
     useState(false);
   const [documentosSubidos, setDocumentosSubidos] = useState<any[]>([]);
@@ -237,7 +244,12 @@ export default function JuezDashboard() {
                 e.preventDefault();
                 const token = localStorage.getItem("token");
                 if (!token) {
-                  alert("Token no encontrado");
+                  setModalInfo({
+                    mostrar: true,
+                    titulo: "Token no encontrado",
+                    descripcion:
+                      "No se pudo validar la sesión del usuario. Intenta iniciar sesión nuevamente.",
+                  });
                   return;
                 }
 
@@ -262,18 +274,33 @@ export default function JuezDashboard() {
                   );
 
                   if (res.ok) {
-                    alert("✅ Datos guardados correctamente");
+                    setModalInfo({
+                      mostrar: true,
+                      titulo: "Datos guardados",
+                      descripcion:
+                        "Tu información ha sido registrada correctamente.",
+                    });
                     const result = await res.json();
                     setPasoFormulario("documentos"); // ⬅️ Avanzar al siguiente paso
                     setInvestigadorId(result.usuarioId);
                     setMostrarFormulario(false); // ⬅️ Cerrar el modal actual
                     setMostrarSubida(true); // ⬅️ Mostrar el nuevo formulario
                   } else {
-                    alert("❌ Error al guardar los datos");
+                    setModalInfo({
+                      mostrar: true,
+                      titulo: "Error al guardar",
+                      descripcion:
+                        "No se pudieron guardar los datos. Intenta nuevamente más tarde.",
+                    });
                   }
                 } catch (error) {
                   console.error("Error al procesar:", error);
-                  alert("Error inesperado");
+                  setModalInfo({
+                    mostrar: true,
+                    titulo: "Error inesperado",
+                    descripcion:
+                      "Ocurrió un error inesperado. Intenta más tarde o contacta soporte.",
+                  });
                 }
               }}
               className="grid grid-cols-1 gap-4 max-w-2xl mx-auto"
@@ -367,7 +394,7 @@ export default function JuezDashboard() {
 
               <button
                 type="submit"
-                className="bg-[#0A2E5C] text-white py-2 rounded hover:bg-[#143B70] transition"
+                className="bg-[#0A2E5C] cursor-pointer text-white py-2 rounded hover:bg-[#143B70] transition"
               >
                 Guardar información académica
               </button>
@@ -381,7 +408,7 @@ export default function JuezDashboard() {
         <div className="flex justify-end mb-4 relative" ref={profileRef}>
           <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}
-            className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
+            className="bg-[#4FA2D4] text-white p-2 rounded-full cursor-pointer hover:bg-[#3b90c3]"
           >
             <UserCircle size={24} />
           </button>
@@ -399,6 +426,12 @@ export default function JuezDashboard() {
               </div>
             </div>
           )}
+          <ModalInfo
+            mostrar={modalInfo.mostrar}
+            titulo={modalInfo.titulo}
+            descripcion={modalInfo.descripcion}
+            onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+          />
 
           {showProfileMenu && user && (
             <div className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg z-10 border border-gray-200">
@@ -451,7 +484,7 @@ export default function JuezDashboard() {
               {/* Evaluaciones */}
               <button
                 onClick={() => router.push("/dashboards/juez/evaluaciones")}
-                className="flex items-center gap-5 px-6 py-5 bg-white border border-gray-200 rounded-2xl shadow-lg hover:shadow-xl hover:bg-[#E9F8FF] transition-all duration-300"
+                className="flex items-center gap-5 px-6 py-5 bg-white border cursor-pointer border-gray-200 rounded-2xl shadow-lg hover:shadow-xl hover:bg-[#E9F8FF] transition-all duration-300"
               >
                 <div className="p-3 bg-[#4FA2D4]/10 rounded-full">
                   <ClipboardList size={32} className="text-[#4FA2D4]" />
@@ -468,19 +501,18 @@ export default function JuezDashboard() {
 
               {/* Proyectos */}
               <button
-                onClick={() => router.push("/dashboards/juez/proyectos")}
-                className="flex items-center gap-5 px-6 py-5 bg-white border border-gray-200 rounded-2xl shadow-lg hover:shadow-xl hover:bg-[#E9F8FF] transition-all duration-300"
+                onClick={() => router.push("/dashboards/juez/convocatorias")}
+                className="flex items-center gap-5 px-6 py-5 bg-white border cursor-pointer border-gray-200 rounded-2xl shadow-lg hover:shadow-xl hover:bg-[#E9F8FF] transition-all duration-300"
               >
                 <div className="p-3 bg-[#4FA2D4]/10 rounded-full">
                   <FileText size={32} className="text-[#4FA2D4]" />
                 </div>
                 <div className="text-left">
-                  <h2 className="text-lg font-semibold text-[#1C3F6A] mb-1">
-                    Proyectos asignados
+                  <h2 className="text-lg font-semibold text-[#1C3F6A] mb-1 cursor-pointer">
+                    Convocatorias
                   </h2>
                   <p className="text-sm text-gray-600">
-                    Consulta los proyectos que te han sido asignados para
-                    evaluar
+                    Consulta las convocatorias disponibles actualmente
                   </p>
                 </div>
               </button>

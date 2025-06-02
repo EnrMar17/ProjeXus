@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Lock, ShieldCheck } from "lucide-react";
 import QRCode from "react-qr-code";
 import toast from "react-hot-toast";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 import {
   Mail,
@@ -57,6 +58,11 @@ export default function PerfilPage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const inputAvatarRef = useRef<HTMLInputElement>(null);
   const [modoOscuro, setModoOscuro] = useState(false);
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
 
   const toggleTheme = () => {
     setModoOscuro(!modoOscuro);
@@ -205,10 +211,19 @@ export default function PerfilPage() {
         setAvatarFile(null);
       } else {
         const msg = await res.text();
-        alert("❌ " + msg);
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al actualizar perfil",
+          descripcion: msg,
+        });
       }
     } catch (err) {
-      alert("❌ Error al actualizar perfil");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error al actualizar perfil",
+        descripcion:
+          "Ocurrió un problema al intentar guardar los cambios. Intenta nuevamente más tarde.",
+      });
     }
     setActualizandoPerfil(false);
   };
@@ -386,6 +401,12 @@ export default function PerfilPage() {
             </motion.div>
             */}
           </div>
+          <ModalInfo
+            mostrar={modalInfo.mostrar}
+            titulo={modalInfo.titulo}
+            descripcion={modalInfo.descripcion}
+            onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+          />
 
           <AnimatePresence>
             {mostrarCambio && (

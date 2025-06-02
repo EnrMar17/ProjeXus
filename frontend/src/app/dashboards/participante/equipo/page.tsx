@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -34,6 +33,8 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import ModalInfo from "@/components/ui/ModalInfo";
+import ModalConfirm from "@/components/ui/ModalConfirm";
 
 interface UsuarioInfo {
   correo: string;
@@ -66,6 +67,25 @@ export default function EquipoParticipante() {
   const [equipoSeleccionado, setEquipoSeleccionado] = useState<any | null>(
     null
   );
+  const [modalConfirmEliminar, setModalConfirmEliminar] = useState<{
+    mostrar: boolean;
+    integranteId: number | null;
+  }>({ mostrar: false, integranteId: null });
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+  const [modalConfirm, setModalConfirm] = useState({
+    mostrar: false,
+    equipoId: null,
+    integranteId: null,
+  });
+
+  const mostrarModalInfo = (titulo: string, descripcion = "") => {
+    setModalInfo({ mostrar: true, titulo, descripcion });
+  };
+
   const [activeTab, setActiveTab] = useState("Equipo");
   const [user, setUser] = useState<UsuarioInfo | null>(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -162,9 +182,13 @@ export default function EquipoParticipante() {
 
   const transferirLider = async () => {
     if (!integranteSeleccionado || !equipoTransferencia) {
-      alert("Selecciona un integrante para transferir el liderazgo.");
+      mostrarModalInfo(
+        "⚠️ Acción requerida",
+        "Selecciona un integrante para transferir el liderazgo."
+      );
       return;
     }
+
     try {
       const response = await fetch(
         "http://localhost:8080/api/equipos/transferir-liderazgo",
@@ -178,24 +202,38 @@ export default function EquipoParticipante() {
           }),
         }
       );
+
       const text = await response.text();
       if (response.ok) {
-        alert("Liderazgo transferido correctamente.");
+        mostrarModalInfo(
+          "✅ Liderazgo transferido",
+          "El nuevo líder ha sido asignado correctamente."
+        );
         setModalTransferirLiderAbierto(false);
         cargarEquipos();
       } else {
-        alert("Error: " + text);
+        mostrarModalInfo(
+          "❌ Error al transferir",
+          text || "Ocurrió un error desconocido."
+        );
       }
     } catch (error) {
-      alert("Error del servidor.");
+      mostrarModalInfo(
+        "❌ Error del servidor",
+        "No se pudo completar la operación."
+      );
     }
   };
 
   const handleCrearEquipoAdaptado = async () => {
     if (!proyectoSeleccionado) {
-      alert("Selecciona un proyecto válido.");
+      mostrarModalInfo(
+        "⚠️ Proyecto requerido",
+        "Selecciona un proyecto válido para continuar."
+      );
       return;
     }
+
     const token = localStorage.getItem("token");
     if (!token || !user) return;
 
@@ -209,26 +247,35 @@ export default function EquipoParticipante() {
           usuarioId: user.id,
           institucionId: user.institucionId,
           area: proyectoSeleccionado.convocatoria.area,
-          convocatoriaId: proyectoSeleccionado.convocatoria.id, // <-- AGREGA ESTO
-          // No mandes integrantes aquí, el backend agrega el líder automáticamente
+          convocatoriaId: proyectoSeleccionado.convocatoria.id,
         }),
       });
 
       const text = await response.text();
       if (!response.ok) {
-        alert("Error al crear equipo: " + text);
+        mostrarModalInfo(
+          "❌ Error al crear equipo",
+          text || "Ocurrió un error desconocido."
+        );
         return;
       }
-      alert("✅ Equipo creado correctamente.");
+
+      mostrarModalInfo(
+        "✅ Equipo creado correctamente",
+        "Tu equipo ha sido registrado con éxito."
+      );
       setMostrarFormulario(false);
       cargarEquipos();
     } catch (error) {
-      alert("Error del servidor");
+      mostrarModalInfo(
+        "❌ Error del servidor",
+        "No se pudo completar la operación."
+      );
     }
   };
 
-  const abandonarEquipo = async (equipoId, integranteId) => {
-    if (!window.confirm("¿Seguro que quieres abandonar el equipo?")) return;
+  const abandonarEquipoConfirmado = async () => {
+    const { equipoId, integranteId } = modalConfirm;
     try {
       const response = await fetch(
         "http://localhost:8080/api/equipos/abandonar",
@@ -238,16 +285,33 @@ export default function EquipoParticipante() {
           body: JSON.stringify({ equipoId, integranteId }),
         }
       );
+
       const text = await response.text();
       if (!response.ok) {
-        alert("Error al abandonar: " + text);
+        mostrarModalInfo(
+          "❌ Error al abandonar",
+          text || "Ocurrió un problema."
+        );
         return;
       }
-      alert("Has abandonado el equipo correctamente.");
-      cargarEquipos(); // Refresca lista
+
+      mostrarModalInfo(
+        "✅ Saliste del equipo",
+        "Has abandonado el equipo correctamente."
+      );
+      cargarEquipos();
     } catch (error) {
-      alert("Error del servidor.");
+      mostrarModalInfo(
+        "❌ Error del servidor",
+        "No se pudo procesar tu solicitud."
+      );
+    } finally {
+      setModalConfirm({ mostrar: false, equipoId: null, integranteId: null });
     }
+  };
+
+  const abandonarEquipo = (equipoId, integranteId) => {
+    setModalConfirm({ mostrar: true, equipoId, integranteId });
   };
 
   const cargarEquipos = async () => {
@@ -364,7 +428,10 @@ export default function EquipoParticipante() {
         throw new Error(text);
       }
 
-      alert("Equipo eliminado correctamente.");
+      mostrarModalInfo(
+        "✅ Equipo eliminado",
+        "El equipo ha sido eliminado correctamente."
+      );
       window.location.reload();
     } catch (error: any) {
       console.error("Error real:", error.message);
@@ -372,13 +439,13 @@ export default function EquipoParticipante() {
     }
   };
 
-  const handleEliminarIntegrante = async (integranteId: number) => {
-    if (
-      !confirm(
-        "¿Estás seguro de que quieres eliminar a este integrante del equipo?"
-      )
-    )
-      return;
+  const handleEliminarIntegrante = (integranteId: number) => {
+    setModalConfirmEliminar({ mostrar: true, integranteId });
+  };
+
+  const confirmarEliminarIntegrante = async () => {
+    const integranteId = modalConfirmEliminar.integranteId;
+    if (!integranteId) return;
 
     try {
       const response = await fetch(
@@ -395,25 +462,42 @@ export default function EquipoParticipante() {
       const text = await response.text();
 
       if (response.ok) {
-        alert("Integrante eliminado correctamente.");
-        obtenerEquipo(); // refrescar lista
+        mostrarModalInfo(
+          "✅ Integrante eliminado",
+          "El integrante fue eliminado correctamente."
+        );
+        obtenerEquipo();
       } else {
-        alert("Error al eliminar integrante: " + text);
+        mostrarModalInfo(
+          "❌ Error al eliminar",
+          text || "Ocurrió un problema."
+        );
       }
     } catch (error) {
       console.error("Error al eliminar integrante:", error);
-      alert("Error del servidor.");
+      mostrarModalInfo(
+        "❌ Error del servidor",
+        "No se pudo procesar tu solicitud."
+      );
+    } finally {
+      setModalConfirmEliminar({ mostrar: false, integranteId: null });
     }
   };
 
   const enviarInvitacion = async (codInvitacion) => {
     if (!correoInvitado) {
-      alert("Ingresa un correo.");
+      mostrarModalInfo(
+        "⚠️ Campo vacío",
+        "Ingresa un correo para enviar la invitación."
+      );
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoInvitado)) {
-      alert("Correo no válido.");
+      mostrarModalInfo(
+        "❌ Correo no válido",
+        "Asegúrate de ingresar un correo electrónico válido."
+      );
       return;
     }
 
@@ -431,15 +515,24 @@ export default function EquipoParticipante() {
 
       const text = await response.text();
       if (response.ok) {
-        alert("✅ Invitación enviada correctamente.");
+        mostrarModalInfo(
+          "✅ Invitación enviada",
+          "El correo fue enviado correctamente."
+        );
         setCorreoInvitado("");
         setModalInvitarAbierto(false);
       } else {
-        alert("❌ Error al enviar invitación: " + text);
+        mostrarModalInfo(
+          "❌ Error al enviar",
+          text || "No se pudo completar la operación."
+        );
       }
     } catch (error) {
       console.error("Error:", error);
-      alert("Error del servidor.");
+      mostrarModalInfo(
+        "❌ Error del servidor",
+        "No se pudo contactar con el servidor."
+      );
     }
   };
 
@@ -486,7 +579,13 @@ export default function EquipoParticipante() {
   };
 
   const invitarIntegrante = async (equipoId, correo) => {
-    if (!correo) return alert("Ingresa un correo válido.");
+    if (!correo) {
+      mostrarModalInfo(
+        "⚠️ Campo vacío",
+        "Ingresa un correo válido para enviar la invitación."
+      );
+      return;
+    }
 
     try {
       const response = await fetch(
@@ -504,12 +603,22 @@ export default function EquipoParticipante() {
 
       const text = await response.text();
       if (!response.ok) {
-        alert("Error al invitar: " + text);
+        mostrarModalInfo(
+          "❌ Error al invitar",
+          text || "No se pudo completar la operación."
+        );
         return;
       }
-      alert("✅ Invitación enviada.");
+
+      mostrarModalInfo(
+        "✅ Invitación enviada",
+        "La invitación fue enviada correctamente."
+      );
     } catch (error) {
-      alert("Error del servidor.");
+      mostrarModalInfo(
+        "❌ Error del servidor",
+        "No se pudo contactar con el servidor."
+      );
     }
   };
 
@@ -534,19 +643,37 @@ export default function EquipoParticipante() {
       );
       const text = await response.text();
       if (!response.ok) {
-        alert("Error al expulsar: " + text);
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al expulsar",
+          descripcion: `No se pudo expulsar al integrante. Detalles: ${text}`,
+        });
         return;
       }
-      alert("Integrante expulsado correctamente.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Integrante expulsado",
+        descripcion: "El integrante ha sido removido correctamente del equipo.",
+      });
       cargarEquipos();
     } catch (error) {
-      alert("Error del servidor.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error del servidor",
+        descripcion:
+          "Ocurrió un problema inesperado al intentar expulsar al integrante. Intenta más tarde.",
+      });
     }
   };
 
   const unirseAEquipo = async () => {
     if (!codigoUnirse) {
-      alert("Ingresa un código de invitación.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Código requerido",
+        descripcion:
+          "Por favor, ingresa un código de invitación para unirte al equipo.",
+      });
       return;
     }
     const token = localStorage.getItem("token");
@@ -563,14 +690,28 @@ export default function EquipoParticipante() {
       });
       const text = await response.text();
       if (!response.ok) {
-        alert("Error al unirse: " + text);
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al unirse al equipo",
+          descripcion: `No se pudo completar la solicitud. Detalles: ${text}`,
+        });
         return;
       }
-      alert("Te has unido al equipo correctamente.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Unido al equipo",
+        descripcion:
+          "Te has unido al equipo correctamente. Ya puedes colaborar con tus compañeros.",
+      });
       setMostrarFormularioUnirse(false);
       cargarEquipos();
     } catch (error) {
-      alert("Error del servidor.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error del servidor",
+        descripcion:
+          "No se pudo completar la acción debido a un problema en el servidor. Intenta de nuevo más tarde.",
+      });
     }
   };
 
@@ -1160,6 +1301,12 @@ export default function EquipoParticipante() {
         )}
       </main>
 
+      <ModalInfo
+        mostrar={modalInfo.mostrar}
+        titulo={modalInfo.titulo}
+        descripcion={modalInfo.descripcion}
+        onCerrar={() => setModalInfo({ ...modalInfo, mostrar: false })}
+      />
       {modalInvitarAbierto && (
         <div className="fixed z-50 inset-0 bg-black bg-opacity-40 flex items-center justify-center">
           <div className="bg-white rounded-lg p-8 w-96 relative">
@@ -1186,6 +1333,19 @@ export default function EquipoParticipante() {
           </div>
         </div>
       )}
+      <ModalConfirm
+        mostrar={modalConfirm.mostrar}
+        titulo="¿Estás seguro?"
+        descripcion="Al abandonar el equipo perderás tu participación en él."
+        onCancelar={() =>
+          setModalConfirm({
+            mostrar: false,
+            equipoId: null,
+            integranteId: null,
+          })
+        }
+        onConfirmar={abandonarEquipoConfirmado}
+      />
 
       {modalTransferirLiderAbierto && (
         <div className="fixed z-50 inset-0 bg-black bg-opacity-40 flex items-center justify-center">

@@ -24,6 +24,7 @@ import {
   FilePlus,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 interface Equipo {
   id: number;
@@ -43,6 +44,11 @@ interface Integrante {
 
 export default function EquiposPage() {
   const router = useRouter();
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
 
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -156,17 +162,30 @@ export default function EquiposPage() {
       );
 
       if (response.ok) {
-        alert("✅ Equipo desactivado correctamente");
+        setModalInfo({
+          mostrar: true,
+          titulo: "Equipo desactivado",
+          descripcion: "El equipo ha sido desactivado correctamente.",
+        });
         // Refrescar lista de equipos
         fetchEquipos();
         setSelectedEquipo(null); // Limpiar selección
       } else {
         const errorText = await response.text();
-        alert("❌ Error al desactivar equipo: " + errorText);
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al desactivar el equipo",
+          descripcion: `No se pudo desactivar el equipo. Detalles: ${errorText}`,
+        });
       }
     } catch (error) {
       console.error("Error al desactivar equipo", error);
-      alert("❌ Error del servidor");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error del servidor",
+        descripcion:
+          "Ocurrió un problema inesperado en el servidor. Intenta nuevamente más tarde.",
+      });
     }
   };
 
@@ -182,7 +201,11 @@ export default function EquiposPage() {
       );
 
       if (response.ok) {
-        alert("✅ Nombre del equipo actualizado");
+        setModalInfo({
+          mostrar: true,
+          titulo: "Nombre actualizado",
+          descripcion: "El nombre del equipo se ha actualizado correctamente.",
+        });
 
         // Actualiza el nombre en la lista sin recargar todo
         setEquipos((prev) =>
@@ -197,11 +220,20 @@ export default function EquiposPage() {
         }
       } else {
         const errorText = await response.text();
-        alert("❌ Error al editar nombre: " + errorText);
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al editar nombre",
+          descripcion: `No se pudo actualizar el nombre del equipo. Detalles: ${errorText}`,
+        });
       }
     } catch (error) {
       console.error("Error al editar nombre del equipo", error);
-      alert("❌ Error del servidor");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error del servidor",
+        descripcion:
+          "No se pudo completar la acción debido a un problema en el servidor. Intenta más tarde.",
+      });
     }
   };
 
@@ -655,6 +687,15 @@ export default function EquiposPage() {
                       <Pencil size={16} /> Editar
                     </button>
                   )}
+                  <ModalInfo
+                    mostrar={modalInfo.mostrar}
+                    titulo={modalInfo.titulo}
+                    descripcion={modalInfo.descripcion}
+                    onClose={() =>
+                      setModalInfo({ ...modalInfo, mostrar: false })
+                    }
+                  />
+
                   {editandoNombre && (
                     <div className="w-full mt-2 flex flex-col items-center">
                       <input

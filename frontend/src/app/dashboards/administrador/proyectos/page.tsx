@@ -23,6 +23,7 @@ import {
   SlidersHorizontal,
   UserCircle,
 } from "lucide-react";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 import { motion } from "framer-motion";
 import jsPDF from "jspdf";
@@ -105,7 +106,11 @@ export default function ProyectosPage() {
   const [selectedConvocatoria, setSelectedConvocatoria] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const projectsPerPage = 20;
-
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
   const handleDescargarPDF = (proyecto) => {
     const doc = new jsPDF();
 
@@ -329,10 +334,20 @@ export default function ProyectosPage() {
           // Si el proyecto eliminado estaba seleccionado, deselecciónalo
           if (selectedProject?.id === id) setSelectedProject(null);
         } else {
-          alert("Error al eliminar el proyecto.");
+          setModalInfo({
+            mostrar: true,
+            titulo: "Error al eliminar",
+            descripcion:
+              "No se pudo eliminar el proyecto. Intenta nuevamente más tarde.",
+          });
         }
       } catch (err) {
-        alert("Error de red al eliminar.");
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error de red",
+          descripcion:
+            "No se pudo conectar con el servidor para eliminar el proyecto. Revisa tu conexión e intenta de nuevo.",
+        });
       }
     }
   };
@@ -457,6 +472,12 @@ export default function ProyectosPage() {
           </button>
         </nav>
       </aside>
+      <ModalInfo
+        mostrar={modalInfo.mostrar}
+        titulo={modalInfo.titulo}
+        descripcion={modalInfo.descripcion}
+        onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+      />
 
       {mostrarModal && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">

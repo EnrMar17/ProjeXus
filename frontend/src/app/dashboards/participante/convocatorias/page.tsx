@@ -1,5 +1,5 @@
 "use client";
-
+import ModalInfo from "@/components/ui/ModalInfo";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -48,7 +48,14 @@ interface Convocatoria {
 
 export default function ConcocatoriasPage() {
   const router = useRouter();
-
+  const mostrarModalInfo = (titulo: string, descripcion = "") => {
+    setModalInfo({ mostrar: true, titulo, descripcion });
+  };
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
   const calcularEstadoConvocatoria = (conv: Convocatoria): string => {
     if (!conv.fechaPublicacion || !conv.fechaCierreOficial) return "Sin estado";
     const hoy = new Date();
@@ -208,7 +215,13 @@ export default function ConcocatoriasPage() {
 
   const inscribirse = async (id: number) => {
     const token = localStorage.getItem("token");
-    if (!token) return alert("Debes iniciar sesión");
+    if (!token) {
+      mostrarModalInfo(
+        "Acceso denegado",
+        "Debes iniciar sesión para inscribirte."
+      );
+      return;
+    }
 
     try {
       const res = await fetch(
@@ -224,11 +237,17 @@ export default function ConcocatoriasPage() {
       if (!res.ok) throw new Error(await res.text());
 
       const data = await res.json();
-      alert("✅ Inscripción exitosa");
+      mostrarModalInfo(
+        "Inscripción exitosa",
+        "Te has inscrito correctamente."
+      );
       setInscritos((prev) => ({ ...prev, [id]: data.totalInscritos }));
       setConvocatoriasInscrito((prev) => [...prev, id]);
-    } catch (error) {
-      alert("❌ Error al inscribirse: " + error);
+    } catch (error: any) {
+      mostrarModalInfo(
+        "❌ Error al inscribirse",
+        error?.message || "Ocurrió un error inesperado."
+      );
     }
   };
 
@@ -631,6 +650,12 @@ export default function ConcocatoriasPage() {
             </AnimatePresence>
           )}
         </div>
+        <ModalInfo
+          mostrar={modalInfo.mostrar}
+          titulo={modalInfo.titulo}
+          descripcion={modalInfo.descripcion}
+          onCerrar={() => setModalInfo({ ...modalInfo, mostrar: false })}
+        />
       </main>
     </div>
   );

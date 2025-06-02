@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import ReCAPTCHA from "react-google-recaptcha";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 export default function RegistroContraseña() {
   const router = useRouter();
@@ -28,6 +29,11 @@ export default function RegistroContraseña() {
   } = useUser();
   const [mensajeError, setMensajeError] = useState("");
   const [mensajeExito, setMensajeExito] = useState("");
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
 
   const [mostrarModal, setMostrarModal] = useState(false);
   const [contrasena, setContrasenaLocal] = useState("");
@@ -46,9 +52,13 @@ export default function RegistroContraseña() {
     }
 
     if (!archivoUrl) {
-      alert(
-        "Debes subir tu identificación oficial antes de finalizar el registro."
-      );
+      setModalInfo({
+        mostrar: true,
+        titulo: "Identificación requerida",
+        descripcion:
+          "Debes subir tu identificación oficial antes de finalizar el registro.",
+      });
+
       return;
     }
 
@@ -56,7 +66,11 @@ export default function RegistroContraseña() {
     recaptchaRef.current?.reset();
 
     if (!token) {
-      alert("Error al verificar el reCAPTCHA. Intenta de nuevo.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error en reCAPTCHA",
+        descripcion: "No se pudo verificar que eres humano. Intenta de nuevo.",
+      });
       return;
     }
 
@@ -112,7 +126,12 @@ export default function RegistroContraseña() {
       }
     } catch (error) {
       console.error("Error al registrar el usuario", error);
-      alert("Error en el registro. Intenta más tarde.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error en el registro",
+        descripcion:
+          "Ocurrió un problema al completar el registro. Intenta más tarde.",
+      });
     }
   };
 
@@ -183,6 +202,13 @@ export default function RegistroContraseña() {
           </div>
         </div>
       </div>
+      <ModalInfo
+        mostrar={modalInfo.mostrar}
+        titulo={modalInfo.titulo}
+        descripcion={modalInfo.descripcion}
+        onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+      />
+
       {mostrarModal && (
         <div className="fixed inset-0 bg-white/30 backdrop-blur-sm z-50 flex items-center justify-center">
           <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center border border-gray-200 transition-all duration-300 transform scale-95 opacity-0 animate-fade-in">

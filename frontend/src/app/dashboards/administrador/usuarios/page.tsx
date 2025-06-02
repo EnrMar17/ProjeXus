@@ -24,6 +24,7 @@ import {
   School,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 interface UsuarioInfo {
   correo: string;
@@ -76,6 +77,12 @@ export default function UsuariosPage() {
   const [erroresPerfil, setErroresPerfil] = useState<{ [key: string]: string }>(
     {}
   );
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+
   const [actualizandoPerfil, setActualizandoPerfil] = useState(false);
   useEffect(() => {
     setIsMounted(true);
@@ -197,16 +204,29 @@ export default function UsuariosPage() {
         }
       );
       if (res.ok) {
-        alert("✅ Perfil actualizado correctamente");
+        setModalInfo({
+          mostrar: true,
+          titulo: "Perfil actualizado",
+          descripcion: "Tu perfil se ha actualizado correctamente.",
+        });
         setMostrarEditarPerfil(false);
         setSelectedUser(perfilEdit);
         await fetchUsuarios();
       } else {
         const msg = await res.text();
-        alert("❌ " + msg);
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al actualizar perfil",
+          descripcion: msg,
+        });
       }
     } catch (err) {
-      alert("❌ Error al actualizar perfil");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error al actualizar perfil",
+        descripcion:
+          "Ocurrió un problema al intentar actualizar tu información. Intenta nuevamente.",
+      });
     }
   };
 
@@ -245,15 +265,29 @@ export default function UsuariosPage() {
         }
       );
       if (res.ok) {
-        alert("✅ Perfil actualizado correctamente");
+        setModalInfo({
+          mostrar: true,
+          titulo: "Perfil actualizado",
+          descripcion: "Tu perfil se ha actualizado correctamente.",
+        });
         setMostrarEditarPerfil(false);
         setSelectedUser(perfilEdit);
         await fetchUsuarios(); // Actualiza la tabla
       } else {
-        alert("❌ Error al actualizar perfil");
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al actualizar perfil",
+          descripcion:
+            "Ocurrió un problema al intentar actualizar tu información. Intenta nuevamente.",
+        });
       }
     } catch (error) {
-      alert("❌ Error de red al actualizar perfil");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error de red",
+        descripcion:
+          "No se pudo conectar con el servidor. Verifica tu conexión e intenta otra vez.",
+      });
     }
     setActualizandoPerfil(false);
   };
@@ -764,6 +798,12 @@ export default function UsuariosPage() {
             <SlidersHorizontal size={16} /> Filtros
           </button>
         </div>
+        <ModalInfo
+          mostrar={modalInfo.mostrar}
+          titulo={modalInfo.titulo}
+          descripcion={modalInfo.descripcion}
+          onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+        />
 
         {showPopup && (
           <div className="bg-white p-5 shadow-lg rounded-md w-72 mb-6 border border-gray-200">

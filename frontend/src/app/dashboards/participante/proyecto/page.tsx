@@ -124,6 +124,16 @@ export default function ProyectoParticipante() {
   const [editandoProyectoId, setEditandoProyectoId] = useState<number | null>(
     null
   );
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+  const [modalConfirm, setModalConfirm] = useState({
+    mostrar: false,
+    mensaje: "",
+    onConfirm: () => {},
+  });
   const [modalidadPreseleccionada, setModalidadPreseleccionada] = useState<
     string | null
   >(null);
@@ -148,7 +158,6 @@ export default function ProyectoParticipante() {
   const [mostrarModal, setMostrarModal] = useState(false);
   const [tituloModal, setTituloModal] = useState("");
   const [descripcionModal, setDescripcionModal] = useState("");
-  
 
   const obtenerHistorial = async (idProyecto) => {
     try {
@@ -165,9 +174,14 @@ export default function ProyectoParticipante() {
 
   const handleIntentarAgregar = () => {
     if (proyectosUsuario.length > 0) {
-      alert("Ya tienes un proyecto registrado. Solo puedes tener uno.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Ya tienes un proyecto registrado",
+        descripcion: "Solo puedes registrar un proyecto por convocatoria.",
+      });
       return;
     }
+
     setFormularioVisible(true);
   };
 
@@ -312,10 +326,18 @@ export default function ProyectoParticipante() {
       setMostrarPrevisualizacion(false);
       setNuevoProyecto({});
       setEditandoProyectoId(null);
-      alert("Proyecto guardado como borrador");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Proyecto guardado como borrador",
+        descripcion: "Tu proyecto se ha guardado correctamente.",
+      });
     } catch (error) {
-      console.error("Error guardando borrador:", error);
-      alert("Hubo un error al guardar el borrador");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error al guardar",
+        descripcion:
+          "Ocurrió un problema al intentar guardar tu borrador. Intenta de nuevo.",
+      });
     }
   };
 
@@ -395,7 +417,7 @@ export default function ProyectoParticipante() {
 
   useEffect(() => {
     const usuario = JSON.parse(localStorage.getItem("usuario") || "{}");
-    if (usuario?.institucion  && !nuevoProyecto.institucion) {
+    if (usuario?.institucion && !nuevoProyecto.institucion) {
       setNuevoProyecto((prev) => ({
         ...prev,
         institucion: usuario.institucion,
@@ -421,7 +443,12 @@ export default function ProyectoParticipante() {
 
   const handleActualizarProyecto = async () => {
     if (!user || !editandoProyectoId) {
-      alert("No hay proyecto seleccionado para editar.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Sin proyecto seleccionado",
+        descripcion:
+          "Debes seleccionar un proyecto antes de intentar editarlo.",
+      });
       return;
     }
     const convocatoriaSeleccionada = convocatoriasInscrito.find(
@@ -461,7 +488,12 @@ export default function ProyectoParticipante() {
       if (!response.ok) {
         const errorText = await response.text();
         console.error("Error al actualizar proyecto:", errorText);
-        alert("Error al actualizar el proyecto.");
+        setModalInfo({
+          mostrar: true,
+          titulo: "Error al actualizar",
+          descripcion:
+            "Ocurrió un problema al intentar actualizar tu proyecto. Intenta nuevamente más tarde.",
+        });
         return;
       }
 
@@ -477,10 +509,19 @@ export default function ProyectoParticipante() {
       setFormularioVisible(false);
       setNuevoProyecto({});
       setEditandoProyectoId(null);
-      alert("Proyecto actualizado con éxito.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Proyecto actualizado con éxito",
+        descripcion: "Tu proyecto se ha actualizado correctamente.",
+      });
     } catch (error) {
       console.error("Error de red al actualizar:", error);
-      alert("Error de red al actualizar el proyecto.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error de red",
+        descripcion:
+          "No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.",
+      });
     }
   };
 
@@ -493,9 +534,12 @@ export default function ProyectoParticipante() {
     );
 
     if (!inscrito) {
-      alert(
-        "No estás inscrito en esta convocatoria. Debes inscribirte primero."
-      );
+      setModalInfo({
+        mostrar: true,
+        titulo: "No estás inscrito",
+        descripcion:
+          "Debes inscribirte en esta convocatoria antes de poder realizar esta acción.",
+      });
       return;
     }
 
@@ -551,11 +595,21 @@ export default function ProyectoParticipante() {
       // setProyectoId(proyectoGuardado.id);
 
       // ✅ Confirmar y redireccionar
-      alert("¡Proyecto registrado exitosamente! Ahora crea tu equipo.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Proyecto registrado exitosamente",
+        descripcion:
+          "Tu proyecto ha sido registrado. Ahora crea tu equipo para continuar con el proceso.",
+      });
       router.push("/dashboards/participante/equipo");
     } catch (error) {
       console.error("Error guardando proyecto:", error);
-      alert("Error al guardar el proyecto");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error al guardar el proyecto",
+        descripcion:
+          "Ocurrió un problema al intentar guardar tu proyecto. Intenta nuevamente más tarde.",
+      });
     }
   };
 
@@ -881,7 +935,7 @@ export default function ProyectoParticipante() {
               <InputIcon
                 icon={<FileText />}
                 placeholder="Título del proyecto"
-                value={nuevoProyecto.titulo || "" }
+                value={nuevoProyecto.titulo || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, titulo: v }))
                 }
@@ -1014,7 +1068,7 @@ export default function ProyectoParticipante() {
             {/* Botones */}
             <div className="mt-10 flex flex-wrap justify-end gap-4">
               <button
-               type="button"
+                type="button"
                 onClick={() => {
                   if (validarCampos()) {
                     setMostrarPrevisualizacion(true);
@@ -1148,7 +1202,7 @@ export default function ProyectoParticipante() {
 
               <div className="flex justify-end gap-4 mt-8">
                 <button
-                type="button"
+                  type="button"
                   onClick={() => {
                     if (validarCampos()) {
                       setMostrarPrevisualizacion(true);
@@ -1344,46 +1398,67 @@ export default function ProyectoParticipante() {
             </select>
 
             <button
-              onClick={async () => {
-                if (!proyectoAEliminar)
-                  return alert("Selecciona un proyecto primero");
-                const confirmar = confirm(
-                  "¿Estás seguro de que deseas eliminar este proyecto?"
-                );
-                if (confirmar) {
-                  try {
-                    const token = localStorage.getItem("token");
-                    const res = await fetch(
-                      `http://localhost:8080/api/proyectos/${proyectoAEliminar}`,
-                      {
-                        method: "DELETE",
-                        headers: {
-                      Authorization: `Bearer ${token}`,
-                      "Content-Type": "application/json"
-                    },
-                      }
-                    );
-
-                    if (!res.ok){
-                      const errorText = await res.text(); // 👈 muestra el mensaje real
-                      console.error("Error al eliminar proyecto:", errorText);
-                      throw new Error("Error al eliminar el proyecto");
-                    }
-                    alert("Proyecto eliminado exitosamente");
-                    setProyectoAEliminar("");
-                    setMostrarFormularioEliminar(false);
-
-                    // Recargar proyectos actualizados
-                    const proyectosRes = await fetch(
-                      `http://localhost:8080/api/proyectos?correo=${user?.correo}`
-                    );
-                    const proyectosActualizados = await proyectosRes.json();
-                    setProyectosUsuario(proyectosActualizados);
-                  } catch (err) {
-                    console.error("Error eliminando proyecto:", err);
-                    alert("Hubo un error al eliminar el proyecto.");
-                  }
+              onClick={() => {
+                if (!proyectoAEliminar) {
+                  setModalInfo({
+                    mostrar: true,
+                    titulo: "Selecciona un proyecto",
+                    descripcion:
+                      "Debes seleccionar un proyecto antes de intentar eliminarlo.",
+                  });
+                  return;
                 }
+
+                setModalConfirm({
+                  mostrar: true,
+                  mensaje:
+                    "¿Estás seguro de que deseas eliminar este proyecto?",
+                  onConfirm: async () => {
+                    try {
+                      const token = localStorage.getItem("token");
+                      const res = await fetch(
+                        `http://localhost:8080/api/proyectos/${proyectoAEliminar}`,
+                        {
+                          method: "DELETE",
+                          headers: {
+                            Authorization: `Bearer ${token}`,
+                            "Content-Type": "application/json",
+                          },
+                        }
+                      );
+
+                      if (!res.ok) {
+                        const errorText = await res.text();
+                        console.error("Error al eliminar proyecto:", errorText);
+                        throw new Error("Error al eliminar el proyecto");
+                      }
+
+                      setModalInfo({
+                        mostrar: true,
+                        titulo: "Proyecto eliminado",
+                        descripcion:
+                          "Tu proyecto ha sido eliminado correctamente.",
+                      });
+
+                      setProyectoAEliminar("");
+                      setMostrarFormularioEliminar(false);
+
+                      const proyectosRes = await fetch(
+                        `http://localhost:8080/api/proyectos?correo=${user?.correo}`
+                      );
+                      const proyectosActualizados = await proyectosRes.json();
+                      setProyectosUsuario(proyectosActualizados);
+                    } catch (err) {
+                      console.error("Error eliminando proyecto:", err);
+                      setModalInfo({
+                        mostrar: true,
+                        titulo: "Error al eliminar",
+                        descripcion:
+                          "No se pudo eliminar el proyecto. Intenta más tarde.",
+                      });
+                    }
+                  },
+                });
               }}
               className="mt-3 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
             >
@@ -1391,6 +1466,36 @@ export default function ProyectoParticipante() {
             </button>
           </div>
         )}
+        {modalConfirm.mostrar && (
+          <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center">
+            <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md border border-gray-200">
+              <h2 className="text-xl font-bold text-[#0A2E5C] mb-4">
+                Confirmar acción
+              </h2>
+              <p className="text-gray-700">{modalConfirm.mensaje}</p>
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  onClick={() =>
+                    setModalConfirm({ ...modalConfirm, mostrar: false })
+                  }
+                  className="px-4 py-2 text-sm rounded border border-gray-300 text-gray-600 hover:bg-gray-100"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => {
+                    modalConfirm.onConfirm();
+                    setModalConfirm({ ...modalConfirm, mostrar: false });
+                  }}
+                  className="px-4 py-2 text-sm rounded bg-red-500 text-white hover:bg-red-600"
+                >
+                  Confirmar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {historialVisible && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
             <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-lg">
