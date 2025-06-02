@@ -2,8 +2,17 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Home, ClipboardList, FileText, UserCircle, Bell, Settings } from "lucide-react";
+import {
+  Home,
+  ClipboardList,
+  FileText,
+  UserCircle,
+  Bell,
+  Settings,
+  FilePlus,
+} from "lucide-react";
 import { jwtDecode } from "jwt-decode";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 interface UsuarioInfo {
   correo: string;
@@ -26,8 +35,8 @@ interface Proyecto {
     id: number;
     nombre: string;
   };
-  calificacionRegional?: number;     // 🔽 AGREGAR
-  calificacionEstatal?: number;      // 🔽 AGREGAR
+  calificacionRegional?: number; // 🔽 AGREGAR
+  calificacionEstatal?: number; // 🔽 AGREGAR
   calificacionNacional?: number;
   estado?: string;
   institucion?: string;
@@ -38,7 +47,6 @@ interface Proyecto {
   convocatoriaId?: number;
   rubricaId?: number;
   modalidad?: string;
-
 }
 interface Criterio {
   nombre: string;
@@ -59,7 +67,8 @@ export default function ProyectosJuez() {
   const profileRef = useRef<HTMLDivElement>(null);
 
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
-  const [proyectoSeleccionado, setProyectoSeleccionado] = useState<Proyecto | null>(null);
+  const [proyectoSeleccionado, setProyectoSeleccionado] =
+    useState<Proyecto | null>(null);
   const [mostrarModal, setMostrarModal] = useState(false);
   const [comentario, setComentario] = useState("");
   const [user, setUser] = useState<UsuarioInfo | null>(null);
@@ -73,8 +82,18 @@ export default function ProyectosJuez() {
   const [rubricas, setRubricas] = useState<any[]>([]);
   const rubrica = rubricas[indiceRubricaActual];
   const [evaluacion, setEvaluacion] = useState<Record<string, number>>({});
-  const [observaciones, setObservaciones] = useState<Record<string, string>>({});
-  const [calificaciones, setCalificaciones] = useState<Record<number, number>>({});
+  const [observaciones, setObservaciones] = useState<Record<string, string>>(
+    {}
+  );
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+
+  const [calificaciones, setCalificaciones] = useState<Record<number, number>>(
+    {}
+  );
   const [modalidadFiltro, setModalidadFiltro] = useState("todas");
   const [estadoEvaluacionFiltro, setEstadoEvaluacionFiltro] = useState("todos");
 
@@ -87,7 +106,9 @@ export default function ProyectosJuez() {
     console.log("ID del proyecto:", proyectoId);
 
     try {
-      const res = await fetch(`http://localhost:8080/api/proyectos/${proyectoId}`);
+      const res = await fetch(
+        `http://localhost:8080/api/proyectos/${proyectoId}`
+      );
       if (!res.ok) throw new Error("Error al obtener fase del proyecto");
 
       const data = await res.json();
@@ -101,18 +122,27 @@ export default function ProyectosJuez() {
     }
   };
 
-
   //setEvaluacion(nuevaEvaluacion);
   const handleGuardarEvaluacion = async () => {
     console.log("Fase del proyecto:", proyectoSeleccionado?.faseId);
     console.log("Proyecto seleccionado:", proyectoSeleccionado);
     if (!proyectoSeleccionado || !investigadorId) {
-      alert("Faltan datos del proyecto o del juez.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Datos incompletos",
+        descripcion:
+          "Debes asegurarte de que tanto el proyecto como el juez estén seleccionados.",
+      });
       return;
     }
     const faseId = proyectoSeleccionado.faseId;
     if (!faseId) {
-      alert("❌ No se pudo obtener el ID de la fase del proyecto");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error con la fase del proyecto",
+        descripcion:
+          "No se pudo identificar la fase del proyecto. Revisa la convocatoria asociada.",
+      });
       return;
     }
 
@@ -131,28 +161,40 @@ export default function ProyectosJuez() {
 
       console.log("Payload enviado:", payload);
 
-      const response = await fetch("http://localhost:8080/api/evaluaciones/proyecto", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(
+        "http://localhost:8080/api/evaluaciones/proyecto",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
 
       const result = await response.text();
-      alert(result);
+      setModalInfo({
+        mostrar: true,
+        titulo: "Resultado del servidor",
+        descripcion: result, // asegúrate de que `result` sea texto
+      });
       setMostrarModalEvaluacion(false);
     } catch (error) {
       console.error("Error al guardar evaluación", error);
-      alert("❌ Hubo un error al guardar la evaluación");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error al guardar evaluación",
+        descripcion:
+          "No se pudo registrar la evaluación. Intenta de nuevo más tarde.",
+      });
     }
   };
 
-
-
   const fetchCriteriosDeRubrica = async (rubricaId: number) => {
     try {
-      const res = await fetch(`http://localhost:8080/api/rubricas/criterios/${rubricaId}`);
+      const res = await fetch(
+        `http://localhost:8080/api/rubricas/criterios/${rubricaId}`
+      );
       if (!res.ok) throw new Error("No se pudieron obtener los criterios");
 
       const data = await res.json();
@@ -188,7 +230,9 @@ export default function ProyectosJuez() {
 
   const fetchProyectos = async (id: number) => {
     try {
-      const res = await fetch(`http://localhost:8080/api/proyectos/proyectos-asignados/${id}`);
+      const res = await fetch(
+        `http://localhost:8080/api/proyectos/proyectos-asignados/${id}`
+      );
       const data = await res.json();
       console.log("Respuesta de backend completa:", data);
       console.log("Status:", res.status);
@@ -244,7 +288,6 @@ export default function ProyectosJuez() {
     //setEvaluacion(nuevaEvaluacion);
   }, [criterios]);
 
-
   useEffect(() => {
     if (investigadorId !== null) {
       fetchProyectos(investigadorId);
@@ -262,26 +305,38 @@ export default function ProyectosJuez() {
         <nav className="flex flex-col space-y-2">
           <button
             onClick={() => handleNavigate("Inicio", "/dashboards/juez")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-              }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Inicio"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <Home size={18} /> Inicio
           </button>
 
           <button
-            onClick={() => handleNavigate("Evaluaciones", "/dashboards/juez/evaluaciones")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Evaluaciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-              }`}
+            onClick={() =>
+              handleNavigate("Convocatorias", "/dashboards/juez/convocatorias")
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Convocatorias"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
+          >
+            <FilePlus size={18} /> Convocatorias
+          </button>
+          <button
+            onClick={() =>
+              handleNavigate("Evaluaciones", "/dashboards/juez/evaluaciones")
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Evaluaciones"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <ClipboardList size={18} /> Evaluaciones
-          </button>
-
-          <button
-            onClick={() => handleNavigate("Convocatorias", "/dashboards/juez/convocatorias")}
-            className={`flex items-center gap-2 px-4 py-2 rounded ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-              }`}
-          >
-            <Settings size={18} /> Convocatorias
           </button>
         </nav>
       </aside>
@@ -290,29 +345,34 @@ export default function ProyectosJuez() {
         <div className="flex justify-end mb-6 relative" ref={profileRef}>
           <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}
-            className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
+            className="bg-[#4FA2D4] text-white p-2 rounded-full cursor-pointer hover:bg-[#3b90c3]"
           >
             <UserCircle size={24} className="text-white" />
           </button>
           {showProfileMenu && user && (
             <div className="absolute right-0 top-10 w-64 bg-white shadow-lg rounded-lg z-10 border border-gray-200">
-              <div className="flex flex-col items-center p-4">
+              <div className="flex flex-col items-center pt-4">
                 <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl">
                   <UserCircle size={32} />
                 </div>
-                <p className="mt-2 font-semibold text-[#2E2E2E]">{user.nombres}</p>
+                <p className="mt-2 font-semibold text-[#2E2E2E]">
+                  {user.nombres}
+                </p>
                 <p className="text-sm text-gray-500">{user.correo}</p>
               </div>
               <div className="border-t border-gray-200">
                 <button
-                  onClick={() => { setShowProfileMenu(false); router.push("/perfil"); }}
-                  className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
+                  onClick={() => {
+                    setShowProfileMenu(false);
+                    router.push("/perfil");
+                  }}
+                  className="w-full text-left px-4 cursor-pointer py-2 text-sm hover:bg-gray-100"
                 >
                   Mi perfil
                 </button>
                 <button
                   onClick={logout}
-                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                  className="w-full text-left px-4 py-2 cursor-pointer text-sm text-red-600 hover:bg-red-50"
                 >
                   Cerrar sesión
                 </button>
@@ -321,20 +381,25 @@ export default function ProyectosJuez() {
           )}
         </div>
 
-        <h2 className="text-2xl font-bold text-[#2E2E2E] mb-6">Proyectos Asignados</h2>
+        <h2 className="text-2xl font-bold text-[#2E2E2E] mb-6">
+          Proyectos Asignados
+        </h2>
         <div className="flex flex-wrap items-center gap-6 mb-8">
           {/* Filtro por modalidad */}
           <div className="flex flex-col">
-            <span className="text-sm font-medium text-gray-700 mb-1">Filtrar por modalidad:</span>
+            <span className="text-sm font-medium text-gray-700 mb-1">
+              Filtrar por modalidad:
+            </span>
             <div className="flex gap-2">
               {["todas", "equipos", "individual"].map((modo) => (
                 <button
                   key={modo}
                   onClick={() => setModalidadFiltro(modo)}
-                  className={`px-4 py-2 rounded-md text-sm font-medium border shadow-sm transition-all ${modalidadFiltro === modo
+                  className={`px-4 py-2 rounded-md text-sm font-medium border cursor-pointer shadow-sm transition-all ${
+                    modalidadFiltro === modo
                       ? "bg-[#4FA2D4] text-white border-[#4FA2D4]"
                       : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
-                    }`}
+                  }`}
                 >
                   {modo.charAt(0).toUpperCase() + modo.slice(1)}
                 </button>
@@ -344,7 +409,9 @@ export default function ProyectosJuez() {
 
           {/* Filtro por estado de evaluación */}
           <div className="flex flex-col">
-            <span className="text-sm font-medium text-gray-700 mb-1">Estado de evaluación:</span>
+            <span className="text-sm font-medium text-gray-700 mb-1">
+              Estado de evaluación:
+            </span>
             <div className="flex gap-2">
               {[
                 { label: "Todos", value: "todos" },
@@ -354,10 +421,11 @@ export default function ProyectosJuez() {
                 <button
                   key={value}
                   onClick={() => setEstadoEvaluacionFiltro(value)}
-                  className={`px-4 py-2 rounded-md text-sm font-medium border shadow-sm transition-all ${estadoEvaluacionFiltro === value
+                  className={`px-4 py-2 rounded-md text-sm cursor-pointer font-medium border shadow-sm transition-all ${
+                    estadoEvaluacionFiltro === value
                       ? "bg-[#4FA2D4] text-white border-[#4FA2D4]"
                       : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
-                    }`}
+                  }`}
                 >
                   {label}
                 </button>
@@ -371,7 +439,8 @@ export default function ProyectosJuez() {
             .filter((p) =>
               modalidadFiltro === "todas"
                 ? true
-                : (p.modalidad ?? "").toLowerCase() === modalidadFiltro.toLowerCase()
+                : (p.modalidad ?? "").toLowerCase() ===
+                  modalidadFiltro.toLowerCase()
             )
             .filter((p) => {
               const yaCalificado =
@@ -381,7 +450,8 @@ export default function ProyectosJuez() {
 
               if (estadoEvaluacionFiltro === "todos") return true;
               if (estadoEvaluacionFiltro === "calificados") return yaCalificado;
-              if (estadoEvaluacionFiltro === "porCalificar") return !yaCalificado;
+              if (estadoEvaluacionFiltro === "porCalificar")
+                return !yaCalificado;
               return true;
             })
             .map((p) => {
@@ -392,21 +462,27 @@ export default function ProyectosJuez() {
               return (
                 <div
                   key={p.id}
-                  className={`relative bg-white rounded-xl shadow-md border-l-4 ${p.modalidad === "individual"
-                    ? "border-purple-500"
-                    : "border-blue-500"
-                    } border bg-gradient-to-br from-white via-[#f8fafc] to-white p-6 flex flex-col justify-between hover:shadow-lg transition-all`}
+                  className={`relative bg-white rounded-xl shadow-md border-l-4 ${
+                    p.modalidad === "individual"
+                      ? "border-purple-500"
+                      : "border-blue-500"
+                  } border bg-gradient-to-br from-white via-[#f8fafc] to-white p-6 flex flex-col justify-between hover:shadow-lg transition-all`}
                 >
                   <div className="mb-4">
-                    <h3 className="text-lg font-bold text-[#1C3F6A]">{p.titulo}</h3>
-                    <p className="text-sm text-gray-500 mb-1">Categoría: {p.categoria}</p>
+                    <h3 className="text-lg font-bold text-[#1C3F6A]">
+                      {p.titulo}
+                    </h3>
+                    <p className="text-sm text-gray-500 mb-1">
+                      Categoría: {p.categoria}
+                    </p>
                     <p className="text-sm text-gray-500">
                       Modalidad:{" "}
                       <span
-                        className={`capitalize font-semibold ${p.modalidad === "individual"
-                          ? "text-purple-600"
-                          : "text-blue-600"
-                          }`}
+                        className={`capitalize font-semibold ${
+                          p.modalidad === "individual"
+                            ? "text-purple-600"
+                            : "text-blue-600"
+                        }`}
                       >
                         {p.modalidad}
                       </span>
@@ -429,7 +505,7 @@ export default function ProyectosJuez() {
                         setProyectoSeleccionado(p);
                         setMostrarModal(true);
                       }}
-                      className="text-sm px-4 py-1 rounded bg-[#4FA2D4] text-white hover:bg-[#3b90c3] shadow"
+                      className="cursor-pointer text-sm px-4 py-1 rounded bg-[#4FA2D4] text-white hover:bg-[#3b90c3] shadow"
                     >
                       Ver
                     </button>
@@ -451,7 +527,13 @@ export default function ProyectosJuez() {
                         onClick={async () => {
                           setProyectoSeleccionado(p);
                           if (!p.convocatoriaId) {
-                            alert("Este proyecto no tiene una convocatoria asociada.");
+                            setModalInfo({
+                              mostrar: true,
+                              titulo: "Convocatoria no encontrada",
+                              descripcion:
+                                "Este proyecto no tiene una convocatoria asociada. Verifica los datos del proyecto.",
+                            });
+
                             return;
                           }
                           try {
@@ -459,13 +541,22 @@ export default function ProyectosJuez() {
                               `http://localhost:8080/api/convocatorias/${p.convocatoriaId}`
                             );
                             if (!res.ok)
-                              throw new Error("No se pudo obtener la convocatoria");
+                              throw new Error(
+                                "No se pudo obtener la convocatoria"
+                              );
 
                             const convocatoria = await res.json();
                             const rubricaId =
-                              convocatoria.rubrica?.id || convocatoria.rubricaId;
+                              convocatoria.rubrica?.id ||
+                              convocatoria.rubricaId;
                             if (!rubricaId) {
-                              alert("Esta convocatoria no tiene una rúbrica asignada.");
+                              setModalInfo({
+                                mostrar: true,
+                                titulo: "Rúbrica no asignada",
+                                descripcion:
+                                  "Esta convocatoria aún no tiene una rúbrica de evaluación asignada.",
+                              });
+
                               return;
                             }
 
@@ -473,14 +564,21 @@ export default function ProyectosJuez() {
                               `http://localhost:8080/api/rubricas/criterios/${rubricaId}`
                             );
                             if (!criteriosRes.ok)
-                              throw new Error("No se pudieron obtener los criterios");
+                              throw new Error(
+                                "No se pudieron obtener los criterios"
+                              );
 
                             const criterios = await criteriosRes.json();
                             setCriterios(criterios);
                             setMostrarModalEvaluacion(true);
                           } catch (error) {
                             console.error("Error al obtener criterios:", error);
-                            alert(error.message);
+                            setModalInfo({
+                              mostrar: true,
+                              titulo: "Error inesperado",
+                              descripcion:
+                                "Algo malo sucedió, ya estamos en ello.",
+                            });
                           }
                         }}
                         className="text-sm px-4 py-1 rounded bg-green-500 text-white hover:bg-green-600 shadow"
@@ -493,23 +591,29 @@ export default function ProyectosJuez() {
               );
             })}
         </div>
-
-
+        <ModalInfo
+          mostrar={modalInfo.mostrar}
+          titulo={modalInfo.titulo}
+          descripcion={modalInfo.descripcion}
+          onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+        />
 
         {mostrarModalEvaluacion && proyectoSeleccionado && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
             <div className="bg-gradient-to-br from-white via-[#f0f6ff] to-white rounded-2xl shadow-2xl border border-blue-100 w-full max-w-2xl max-h-[90vh] flex flex-col">
-
               {/* Encabezado */}
               <div className="bg-[#1C3F6A] text-white px-8 py-4 rounded-t-2xl shadow-md flex items-center gap-3">
                 <div className="text-2xl">📋</div>
-                <h2 className="text-2xl font-semibold">Criterios de Evaluación</h2>
+                <h2 className="text-2xl font-semibold">
+                  Criterios de Evaluación
+                </h2>
               </div>
 
               {/* Cuerpo scrollable */}
               <div className="px-8 py-6 overflow-y-auto flex-1">
                 <p className="text-sm text-gray-700 mb-6 text-center">
-                  Estos son los criterios que se utilizarán para evaluar el proyecto.
+                  Estos son los criterios que se utilizarán para evaluar el
+                  proyecto.
                 </p>
 
                 <div className="space-y-6 max-w-md mx-auto">
@@ -524,7 +628,9 @@ export default function ProyectosJuez() {
                         <h4 className="text-lg font-semibold text-[#1C3F6A] mb-1">
                           {criterio.nombre}
                         </h4>
-                        <p className="text-gray-700 text-sm">{criterio.descripcion}</p>
+                        <p className="text-gray-700 text-sm">
+                          {criterio.descripcion}
+                        </p>
 
                         {/* Estrellas con medias */}
                         <div className="flex items-center mt-3 gap-2 justify-between">
@@ -558,8 +664,8 @@ export default function ProyectosJuez() {
                                     valor >= i
                                       ? "#facc15"
                                       : valor >= i - 0.5
-                                        ? "url(#halfGradient)"
-                                        : "#e5e7eb"
+                                      ? "url(#halfGradient)"
+                                      : "#e5e7eb"
                                   }
                                   viewBox="0 0 24 24"
                                   className="w-6 h-6 pointer-events-none"
@@ -576,7 +682,11 @@ export default function ProyectosJuez() {
                             ))}
                           </div>
                           <div className="text-sm font-medium text-gray-700 min-w-[80px] text-right">
-                            {((valor || 0) * (criterio.puntajeMaximo / 5)).toFixed(1)} / {criterio.puntajeMaximo}
+                            {(
+                              (valor || 0) *
+                              (criterio.puntajeMaximo / 5)
+                            ).toFixed(1)}{" "}
+                            / {criterio.puntajeMaximo}
                           </div>
                         </div>
 
@@ -616,13 +726,10 @@ export default function ProyectosJuez() {
                 >
                   Guardar evaluación
                 </button>
-
-
               </div>
             </div>
           </div>
         )}
-
 
         {mostrarModal && proyectoSeleccionado && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
@@ -634,25 +741,49 @@ export default function ProyectosJuez() {
               <div className="grid grid-cols-2 gap-6 text-sm text-gray-700">
                 <div>
                   <h3 className="font-semibold">Resumen del Proyecto</h3>
-                  <p className="text-gray-600 mt-1">{proyectoSeleccionado.resumen || "Sin resumen disponible"}</p>
+                  <p className="text-gray-600 mt-1">
+                    {proyectoSeleccionado.resumen || "Sin resumen disponible"}
+                  </p>
 
                   <h4 className="font-semibold mt-6">Palabras Clave</h4>
-                  <p className="text-gray-600 mt-1">{proyectoSeleccionado.palabrasClave || "—"}</p>
+                  <p className="text-gray-600 mt-1">
+                    {proyectoSeleccionado.palabrasClave || "—"}
+                  </p>
 
                   <h4 className="font-semibold mt-6">Fase Actual</h4>
-                  <p className="text-gray-600 mt-1">{proyectoSeleccionado.faseId || "—"}</p>
+                  <p className="text-gray-600 mt-1">
+                    {proyectoSeleccionado.faseId || "—"}
+                  </p>
 
                   <h4 className="font-semibold mt-6">Estado del Proyecto</h4>
-                  <p className="text-green-600 font-medium">{proyectoSeleccionado.estado || "Activo"} ●</p>
+                  <p className="text-green-600 font-medium">
+                    {proyectoSeleccionado.estado || "Activo"} ●
+                  </p>
                 </div>
 
                 <div>
-                  <p><strong>Categoría:</strong> {proyectoSeleccionado.categoria}</p>
-                  <p><strong>Institución:</strong> {proyectoSeleccionado.institucion}</p>
-                  <p><strong>Fecha registro:</strong> {proyectoSeleccionado.fechaRegistro}</p>
-                  <p><strong>Presupuesto:</strong> {proyectoSeleccionado.presupuesto}</p>
-                  <p><strong>Impacto:</strong> {proyectoSeleccionado.impacto}</p>
-                  <p><strong>Convocatoria:</strong> {proyectoSeleccionado.convocatoria}</p>
+                  <p>
+                    <strong>Categoría:</strong> {proyectoSeleccionado.categoria}
+                  </p>
+                  <p>
+                    <strong>Institución:</strong>{" "}
+                    {proyectoSeleccionado.institucion}
+                  </p>
+                  <p>
+                    <strong>Fecha registro:</strong>{" "}
+                    {proyectoSeleccionado.fechaRegistro}
+                  </p>
+                  <p>
+                    <strong>Presupuesto:</strong>{" "}
+                    {proyectoSeleccionado.presupuesto}
+                  </p>
+                  <p>
+                    <strong>Impacto:</strong> {proyectoSeleccionado.impacto}
+                  </p>
+                  <p>
+                    <strong>Convocatoria:</strong>{" "}
+                    {proyectoSeleccionado.convocatoria}
+                  </p>
                 </div>
               </div>
 
@@ -669,7 +800,7 @@ export default function ProyectosJuez() {
 
               <div className="mt-6 flex justify-end gap-2">
                 <button
-                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded"
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded cursor-pointer"
                   onClick={() => {
                     setMostrarModal(false);
                     setComentario("");
@@ -679,7 +810,7 @@ export default function ProyectosJuez() {
                   Cerrar
                 </button>
                 <button
-                  className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-4 py-2 rounded"
+                  className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-4 py-2 rounded cursor-pointer"
                   onClick={() => {
                     console.log("Comentario enviado:", comentario);
                     setMostrarModal(false);

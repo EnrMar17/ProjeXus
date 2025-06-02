@@ -10,6 +10,7 @@ import SelectPais from "@/components/ui/SelectPais";
 import { useProteccionDeRutaRegistro } from "@/hooks/useProteccionDeRutaRegistro";
 import ModalConfirm from "@/components/ui/ModalConfirm";
 import { usePathname } from "next/navigation";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 const estadosMexico = [
   "Aguascalientes",
@@ -72,6 +73,12 @@ export default function RegistroJuez() {
     id: number;
     nombre: string;
   }
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+
   const [imagenUrl, setImagenUrl] = useState("");
   const [profileImage, setProfileImage] = useState("");
   const { data: session } = useSession();
@@ -184,7 +191,12 @@ export default function RegistroJuez() {
     e.preventDefault();
 
     if (!institucionSeleccionada) {
-      alert("Debes seleccionar una institución válida.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Institución no válida",
+        descripcion:
+          "Debes seleccionar una institución válida antes de continuar.",
+      });
       return;
     }
     setInstitucionId(institucionSeleccionada.id);
@@ -381,6 +393,13 @@ export default function RegistroJuez() {
           </div>
         </form>
       </div>
+      <ModalInfo
+        mostrar={modalInfo.mostrar}
+        titulo={modalInfo.titulo}
+        descripcion={modalInfo.descripcion}
+        onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+      />
+
       <ModalConfirm
         mostrar={mostrarModal}
         titulo="¿Estás seguro de salir?"

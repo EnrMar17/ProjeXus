@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {jwtDecode} from "jwt-decode";
+import { jwtDecode } from "jwt-decode";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 interface TokenData {
   id: number;
@@ -17,16 +18,28 @@ export default function CrearEquipoPage() {
   const [integrantes, setIntegrantes] = useState("");
   const [institucion, setInstitucion] = useState("");
   const [area, setArea] = useState("");
-
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
   const handleCrearEquipo = async () => {
     if (!nombre || !integrantes || !institucion || !area) {
-      alert("Por favor, completa todos los campos.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Formulario incompleto",
+        descripcion: "Por favor, completa todos los campos antes de continuar.",
+      });
       return;
     }
 
     const token = localStorage.getItem("token");
     if (!token) {
-      alert("Usuario no autenticado.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Usuario no autenticado",
+        descripcion: "Debes iniciar sesión para realizar esta acción.",
+      });
       return;
     }
 
@@ -47,30 +60,36 @@ export default function CrearEquipoPage() {
           usuarioId: liderId, // 👈 cambio importante
         }),
       });
-    
+
       if (!response.ok) {
         const data = await response.text(); // 👈 ahora solo se lee si hay error
         console.error("Detalles del error:", data);
         throw new Error("Error al crear equipo");
       }
-    
+
       setTimeout(() => {
         router.push("/registro/verificacioncorreo");
       }, 1000);
     } catch (error) {
-      alert("Hubo un error al crear el equipo.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Error al crear el equipo",
+        descripcion:
+          "Ocurrió un problema al intentar registrar el equipo. Intenta nuevamente más tarde.",
+      });
       console.error(error);
       setLoading(false);
     }
-  // Cierre correcto de la función handleCrearEquipo
-};
-
+    // Cierre correcto de la función handleCrearEquipo
+  };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-[#fdfbfb] font-sans text-center">
       <img src="/logo.png" alt="Logo" className="w-32 mb-4" />
       <h1 className="text-2xl font-bold text-[#2E2E2E]">ProjeXus</h1>
-      <h2 className="text-xl font-semibold text-[#2E2E2E] mb-8">Crea tu equipo</h2>
+      <h2 className="text-xl font-semibold text-[#2E2E2E] mb-8">
+        Crea tu equipo
+      </h2>
 
       <div className="bg-white border shadow-md rounded-xl p-8 w-full max-w-md space-y-4">
         <input
@@ -129,6 +148,12 @@ export default function CrearEquipoPage() {
             "Crear equipo"
           )}
         </button>
+        <ModalInfo
+          mostrar={modalInfo.mostrar}
+          titulo={modalInfo.titulo}
+          descripcion={modalInfo.descripcion}
+          onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+        />
       </div>
     </div>
   );

@@ -118,6 +118,16 @@ export default function ProyectoParticipante() {
     const [proyectoExpandidoId, setProyectoExpandidoId] = useState<number | null>(null);
     const [mostrarPrevisualizacion, setMostrarPrevisualizacion] = useState(false);
     const [editandoProyectoId, setEditandoProyectoId] = useState<number | null>(null);
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+  const [modalConfirm, setModalConfirm] = useState({
+    mostrar: false,
+    mensaje: "",
+    onConfirm: () => {},
+  });
     const [modalidadPreseleccionada, setModalidadPreseleccionada] = useState<string | null>(null);
     const [bloquearConvocatoria, setBloquearConvocatoria] = useState(false);
     const [proyectoId, setProyectoId] = useState(null);
@@ -150,9 +160,14 @@ export default function ProyectoParticipante() {
 
     const handleIntentarAgregar = () => {
         if (proyectosUsuario.length > 0) {
-            alert("Ya tienes un proyecto registrado. Solo puedes tener uno.");
+            setModalInfo({
+        mostrar: true,
+        titulo: "Ya tienes un proyecto registrado",
+        descripcion: "Solo puedes registrar un proyecto por convocatoria.",
+      });
             return;
         }
+
         setFormularioVisible(true);
     };
 
@@ -280,10 +295,18 @@ export default function ProyectoParticipante() {
             setMostrarPrevisualizacion(false);
             setEditandoProyectoId(null);
             setNuevoProyecto({});
-            alert("Proyecto guardado como borrador");
+            setModalInfo({
+        mostrar: true,
+        titulo: "Proyecto guardado como borrador",
+        descripcion: "Tu proyecto se ha guardado correctamente.",
+      });
         } catch (error) {
-            console.error("Error guardando borrador:", error);
-            alert("Hubo un error al guardar el borrador");
+            setModalInfo({
+        mostrar: true,
+              titulo: "Error al guardar",
+        descripcion:
+          "Ocurrió un problema al intentar guardar tu borrador. Intenta de nuevo.",
+      });
         }
     };
 

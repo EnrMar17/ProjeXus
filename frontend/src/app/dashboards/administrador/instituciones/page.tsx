@@ -20,6 +20,7 @@ import Select from "react-select";
 import { useRouter } from "next/navigation";
 import { jwtDecode } from "jwt-decode";
 import { estadosConDatos } from "./data/estadosConDatos_MX_completo";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 interface Institucion {
   id?: number;
@@ -62,6 +63,12 @@ export default function InstitucionesPage() {
   const [municipiosDisponibles, setMunicipiosDisponibles] = useState<string[]>(
     []
   );
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
+
   const [coloniasDisponibles, setColoniasDisponibles] = useState<string[]>([]);
   const [showPopup, setShowPopup] = useState(false);
   const [filtros, setFiltros] = useState({
@@ -167,7 +174,12 @@ export default function InstitucionesPage() {
 
   const guardarInstitucion = async () => {
     if (!form.nombre || form.nombre.trim() === "") {
-      alert("El nombre de la institución es obligatorio");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Campo obligatorio",
+        descripcion:
+          "El nombre de la institución no puede estar vacío. Por favor, complétalo antes de continuar.",
+      });
       return;
     }
 
@@ -213,11 +225,13 @@ export default function InstitucionesPage() {
     setEditando(null);
     setModalVisible(false);
     fetchInstituciones();
-    alert(
-      editando
-        ? "Institución actualizada correctamente"
-        : "Institución agregada correctamente"
-    );
+    setModalInfo({
+      mostrar: true,
+      titulo: editando ? "Institución actualizada" : "Institución agregada",
+      descripcion: editando
+        ? "La institución ha sido actualizada correctamente."
+        : "La institución ha sido registrada correctamente.",
+    });
   };
 
   const eliminarInstitucion = async (id?: number) => {
@@ -657,6 +671,13 @@ export default function InstitucionesPage() {
             </div>
           )}
         </div>
+        <ModalInfo
+          mostrar={modalInfo.mostrar}
+          titulo={modalInfo.titulo}
+          descripcion={modalInfo.descripcion}
+          onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+        />
+
         {modalVisible && (
           <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50">
             <div className="bg-white p-6 rounded-md w-full max-w-3xl shadow-xl overflow-y-auto max-h-[90vh]">

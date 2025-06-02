@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 export default function VerificacionPage() {
   const router = useRouter();
@@ -11,10 +12,19 @@ export default function VerificacionPage() {
       setArchivo(e.target.files[0]);
     }
   };
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
 
   const handleContinuar = () => {
     if (!archivo) {
-      alert("Por favor sube un archivo.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Archivo requerido",
+        descripcion: "Por favor, sube un archivo antes de continuar.",
+      });
       return;
     }
 
@@ -35,7 +45,9 @@ export default function VerificacionPage() {
 
       <div className="border border-gray-300 rounded-lg p-6 w-full max-w-xl text-left">
         <h2 className="font-bold mb-2">📂 Subir Identificación Oficial</h2>
-        <p className="text-sm text-gray-500 mb-4">Selecciona y sube un archivo</p>
+        <p className="text-sm text-gray-500 mb-4">
+          Selecciona y sube un archivo
+        </p>
 
         <label
           htmlFor="fileUpload"
@@ -63,6 +75,12 @@ export default function VerificacionPage() {
       >
         Continuar
       </button>
+      <ModalInfo
+        mostrar={modalInfo.mostrar}
+        titulo={modalInfo.titulo}
+        descripcion={modalInfo.descripcion}
+        onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import AsyncSelect from "react-select/async";
 import { components } from "react-select";
 import { useCallback, useState } from "react";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 interface Institucion {
   id: number;
@@ -27,6 +28,11 @@ export default function SelectInstitucion({
     ciudad: "",
     comentarios: "",
     correo: "",
+  });
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
   });
 
   const cargarOpciones = useCallback(
@@ -176,8 +182,13 @@ export default function SelectInstitucion({
                   className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
                   onClick={(e) => {
                     e.preventDefault();
-                    console.log("👉 Sugerencia enviada:", formulario);
-                    alert("¡Gracias por sugerirla! La revisaremos pronto.");
+                    console.log("Sugerencia enviada:", formulario);
+                    setModalInfo({
+                      mostrar: true,
+                      titulo: "¡Gracias por tu sugerencia!",
+                      descripcion:
+                        "La hemos recibido correctamente y será revisada por nuestro equipo.",
+                    });
                     setFormulario({
                       nombre: "",
                       estado: "",
@@ -190,6 +201,12 @@ export default function SelectInstitucion({
                 >
                   Enviar sugerencia
                 </button>
+                <ModalInfo
+                  mostrar={modalInfo.mostrar}
+                  titulo={modalInfo.titulo}
+                  descripcion={modalInfo.descripcion}
+                  onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+                />
               </div>
             </form>
           </div>

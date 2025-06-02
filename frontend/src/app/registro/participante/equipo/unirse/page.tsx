@@ -2,16 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 export default function UnirseEquipoPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [nombreEquipo, setNombreEquipo] = useState("");
   const [codigoInvitacion, setCodigoInvitacion] = useState("");
+  const [modalInfo, setModalInfo] = useState({
+    mostrar: false,
+    titulo: "",
+    descripcion: "",
+  });
 
   const handleContinuar = async () => {
     if (!nombreEquipo || !codigoInvitacion) {
-      alert("Completa todos los campos.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "Campos incompletos",
+        descripcion: "Completa todos los campos antes de continuar.",
+      });
       return;
     }
 
@@ -26,7 +36,8 @@ export default function UnirseEquipoPage() {
         }),
       });
 
-      if (!response.ok) throw new Error("Código inválido o equipo no encontrado.");
+      if (!response.ok)
+        throw new Error("Código inválido o equipo no encontrado.");
 
       // Si es exitoso, redirige al siguiente paso
       setTimeout(() => {
@@ -34,7 +45,12 @@ export default function UnirseEquipoPage() {
       }, 1000);
     } catch (err) {
       console.error(err);
-      alert("No se pudo unir al equipo. Verifica el código.");
+      setModalInfo({
+        mostrar: true,
+        titulo: "No se pudo unir al equipo",
+        descripcion:
+          "Verifica que el código sea válido y que el equipo esté disponible.",
+      });
       setLoading(false);
     }
   };
@@ -43,11 +59,15 @@ export default function UnirseEquipoPage() {
     <div className="min-h-screen flex flex-col items-center justify-center px-4 bg-[#fdfbfb] font-sans text-center">
       <img src="/logo.png" alt="Logo" className="w-32 mb-4" />
       <h1 className="text-2xl font-bold text-[#2E2E2E]">ProjeXus</h1>
-      <h2 className="text-xl font-semibold text-[#2E2E2E] underline mb-8">Ingresa a un equipo</h2>
+      <h2 className="text-xl font-semibold text-[#2E2E2E] underline mb-8">
+        Ingresa a un equipo
+      </h2>
 
       <div className="bg-white border shadow-md rounded-xl p-8 w-full max-w-md space-y-4">
         <div className="text-left">
-          <label className="text-sm font-medium text-gray-700">Nombre del equipo</label>
+          <label className="text-sm font-medium text-gray-700">
+            Nombre del equipo
+          </label>
           <input
             type="text"
             className="w-full mt-1 border border-gray-300 rounded px-4 py-2"
@@ -58,7 +78,9 @@ export default function UnirseEquipoPage() {
         </div>
 
         <div className="text-left">
-          <label className="text-sm font-medium text-gray-700">Código de invitación</label>
+          <label className="text-sm font-medium text-gray-700">
+            Código de invitación
+          </label>
           <input
             type="text"
             className="w-full mt-1 border border-gray-300 rounded px-4 py-2"
@@ -86,9 +108,13 @@ export default function UnirseEquipoPage() {
             "Continuar"
           )}
         </button>
+        <ModalInfo
+          mostrar={modalInfo.mostrar}
+          titulo={modalInfo.titulo}
+          descripcion={modalInfo.descripcion}
+          onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+        />
       </div>
     </div>
   );
 }
-
-
