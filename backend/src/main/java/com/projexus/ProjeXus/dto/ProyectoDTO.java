@@ -27,6 +27,9 @@ public class ProyectoDTO {
     private String comentariosGenerales;
     private Long faseId;
     private String faseNombre;
+    private String lider;
+    private int integrantes;
+    private String modalidad;
 
     public ProyectoDTO() {
         // constructor por defecto necesario para instancias vacías
@@ -45,6 +48,7 @@ public class ProyectoDTO {
         this.palabrasClave = proyecto.getPalabrasClave();
         this.convocatoria = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getNombre() : null;
         this.convocatoriaId = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getId() : null;
+        this.modalidad = proyecto.getConvocatoria() != null ? proyecto.getConvocatoria().getModalidad() : null;
         this.areaConocimiento = proyecto.getArea_conocimiento();
         this.metodologia = proyecto.getMetodologia();
         this.impactoSocial = proyecto.getImpacto_social();
@@ -224,4 +228,28 @@ public class ProyectoDTO {
         this.comentariosGenerales = comentariosGenerales;
     }
 
+    public String getLider() {
+        return lider;
+    }
+
+    public void setLider(String lider) {
+        this.lider = lider;
+    }
+
+    public int getIntegrantes() {
+        return integrantes;
+    }
+
+    public void setIntegrantes(int integrantes) {
+        this.integrantes = integrantes;
+    }
+
+    public String getModalidad() {
+        return modalidad;
+    }
+
+    public void setModalidad(String modalidad) {
+        this.modalidad = modalidad;
+
+    }
 }

@@ -11,4 +11,6 @@ public interface InscripcionProyectoRepository extends JpaRepository<Inscripcion
 
     List<InscripcionProyecto> findByUsuario_Id(Long usuarioId);
     
+    List<InscripcionProyecto> findByProyectoId(Long proyectoId);
+
 }

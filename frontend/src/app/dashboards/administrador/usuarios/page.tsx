@@ -18,6 +18,10 @@ import {
   Settings,
   SlidersHorizontal,
   UserCircle,
+  BarChart3,
+  Gavel,
+  FilePlus,
+  School,
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -338,7 +342,7 @@ export default function UsuariosPage() {
             onClick={() =>
               handleNavigate("Inicio", "/dashboards/administrador")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
               activeTab === "Inicio"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
@@ -349,22 +353,25 @@ export default function UsuariosPage() {
 
           <button
             onClick={() =>
-              handleNavigate("Jueces", "/dashboards/administrador/jueces")
+              handleNavigate(
+                "Convocatorias",
+                "/dashboards/administrador/convocatorias"
+              )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
-              activeTab === "Jueces"
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Convocatorias"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
             }`}
           >
-            <Users2 size={18} /> Jueces
+            <FilePlus size={18} /> Convocatorias
           </button>
 
           <button
             onClick={() =>
               handleNavigate("Proyectos", "/dashboards/administrador/proyectos")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
               activeTab === "Proyectos"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
@@ -377,7 +384,7 @@ export default function UsuariosPage() {
             onClick={() =>
               handleNavigate("Equipos", "/dashboards/administrador/equipos")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
               activeTab === "Equipos"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
@@ -388,41 +395,21 @@ export default function UsuariosPage() {
 
           <button
             onClick={() =>
-              handleNavigate(
-                "Convocatorias",
-                "/dashboards/administrador/convocatorias"
-              )
+              handleNavigate("Jueces", "/dashboards/administrador/jueces")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
-              activeTab === "Convocatorias"
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Jueces"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
             }`}
           >
-            <Settings size={18} /> Convocatorias
+            <Gavel size={18} /> Jueces
           </button>
-
-          <button
-            onClick={() =>
-              handleNavigate(
-                "Estadisticas",
-                "/dashboards/administrador/estadisticas"
-              )
-            }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
-              activeTab === "Estadisticas"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
-          >
-            <BarChart2 size={18} /> Estadísticas
-          </button>
-
           <button
             onClick={() =>
               handleNavigate("Usuarios", "/dashboards/administrador/usuarios")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
               activeTab === "Usuarios"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
@@ -437,13 +424,28 @@ export default function UsuariosPage() {
                 "/dashboards/administrador/instituciones"
               )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded ${
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
               activeTab === "Instituciones"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
             }`}
           >
-            <UserCircle size={18} /> Instituciones
+            <School size={18} /> Instituciones
+          </button>
+          <button
+            onClick={() =>
+              handleNavigate(
+                "Estadisticas",
+                "/dashboards/administrador/estadisticas"
+              )
+            }
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Estadisticas"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
+          >
+            <BarChart3 size={18} /> Estadísticas
           </button>
         </nav>
       </aside>
@@ -698,7 +700,7 @@ export default function UsuariosPage() {
         <div className="absolute top-6 right-6 z-20" ref={profileRef}>
           <button
             onClick={() => setShowProfileMenu(!showProfileMenu)}
-            className="bg-[#4FA2D4] text-white p-2 rounded-full hover:bg-[#3b90c3]"
+            className="bg-[#4FA2D4] text-white p-2 rounded-full cursor-pointer hover:bg-[#3b90c3]"
           >
             <UserCircle size={24} className="text-white" />
           </button>
