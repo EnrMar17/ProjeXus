@@ -20,4 +20,10 @@ public interface ProyectoRepository extends JpaRepository<Proyecto, Integer> {
             "JOIN ConvocatoriaInvestigador ci ON ci.convocatoria.id = p.convocatoria.id " +
             "WHERE ci.investigador.id = :usuarioId")
     List<Proyecto> findProyectosAsignadosPorInvestigador(@Param("usuarioId") Long usuarioId);
+
+    @Query("SELECT p.convocatoria.nombre, COUNT(p) FROM Proyecto p GROUP BY p.convocatoria.nombre")
+    List<Object[]> contarProyectosPorConvocatoria();
+
+    @Query("SELECT p.convocatoria.nombre, COUNT(p) as total FROM Proyecto p GROUP BY p.convocatoria.nombre ORDER BY total DESC LIMIT 1")
+    Object[] obtenerConvocatoriaMasPopular();
 }

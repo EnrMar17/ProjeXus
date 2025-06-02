@@ -5,6 +5,7 @@ import com.projexus.ProjeXus.dto.EventoProximoDTO;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.model.Investigador;
+import com.projexus.ProjeXus.repository.InscripcionConvocatoriaRepository;
 import com.projexus.ProjeXus.repository.InvestigadorRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.service.ConvocatoriaService;
@@ -14,6 +15,7 @@ import com.projexus.ProjeXus.util.JwtUtil;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -115,6 +117,14 @@ public class ConvocatoriaController {
         return ResponseEntity.ok(inscripcionService.convocatoriasDeUsuario(usuario.getId()));
     }
 
+    @Autowired
+    private InscripcionConvocatoriaRepository inscripcionRepo;
+
+    @GetMapping("/participantes/total")
+    public long contarParticipantesEnConvocatorias() {
+        return inscripcionRepo.contarParticipantesUnicos();
+    }
+
     // ✅ REGISTRAR juez en convocatoria
     @PostMapping("/{id}/registrar-juez")
     public ResponseEntity<?> registrarJuezAConvocatoria(
@@ -184,13 +194,14 @@ public class ConvocatoriaController {
             @RequestParam(defaultValue = "7") int limite) {
         return convocatoriaService.getEventosProximos(limite);
     }
+
     @GetMapping("/{id}")
-public ResponseEntity<Convocatoria> obtenerConvocatoriaPorId(@PathVariable Long id) {
-    Convocatoria convocatoria = convocatoriaService.obtenerPorId(id);
-    if (convocatoria == null) {
-        return ResponseEntity.notFound().build();
+    public ResponseEntity<Convocatoria> obtenerConvocatoriaPorId(@PathVariable Long id) {
+        Convocatoria convocatoria = convocatoriaService.obtenerPorId(id);
+        if (convocatoria == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(convocatoria);
     }
-    return ResponseEntity.ok(convocatoria);
-}
 
 }

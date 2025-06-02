@@ -11,6 +11,7 @@ public class InvestigadorRevisionDTO {
     private String fechaValidacion;
     private String especialidad;
     private String nivelAcademico;
+    private String claveIdentificacion;
     private List<DocumentoInvestigadorDTO> documentos;
 
     // Constructor vacío
@@ -21,7 +22,7 @@ public class InvestigadorRevisionDTO {
     public InvestigadorRevisionDTO(Long usuarioId, String nombreCompleto, String correo,
             String institucionAdscripcion, Boolean estatusValidacion,
             String fechaValidacion,
-            List<DocumentoInvestigadorDTO> documentos, String especialidad, String nivelAcademico) {
+            List<DocumentoInvestigadorDTO> documentos, String especialidad, String nivelAcademico, String claveIdentificacion) {
         this.usuarioId = usuarioId;
         this.nombreCompleto = nombreCompleto;
         this.correo = correo;
@@ -31,6 +32,7 @@ public class InvestigadorRevisionDTO {
         this.documentos = documentos;
         this.especialidad = especialidad;
         this.nivelAcademico = nivelAcademico;
+        this.claveIdentificacion = claveIdentificacion;
     }
 
     // Getters y setters
@@ -104,6 +106,14 @@ public class InvestigadorRevisionDTO {
 
     public void setFechaValidacion(String fechaValidacion) {
         this.fechaValidacion = fechaValidacion;
+    }
+
+    public String getClaveIdentificacion() {
+        return claveIdentificacion;
+    }
+
+    public void setClaveIdentificacion(String claveIdentificacion) {
+        this.claveIdentificacion = claveIdentificacion;
     }
 
 }

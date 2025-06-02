@@ -29,22 +29,17 @@ import {
   Gavel,
   FilePlus,
   BarChart3,
+  Star,
 } from "lucide-react";
+import { motion } from "framer-motion";
+
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter } from "next/navigation"; //Poppy estuvo aqui
 import { useRef } from "react";
 import { jwtDecode } from "jwt-decode";
-
+import { Users, CheckCircle, CirclePlus, CircleX, Clock3 } from "lucide-react";
 export default function EstadisticasPage() {
-  const [data, setData] = useState({
-    usuariosActivos: 0,
-    proyectos: 0,
-    jueces: 0,
-    evaluados: 0,
-    hombres: 0,
-    mujeres: 0,
-  });
   const router = useRouter();
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [integrantes, setIntegrantes] = useState<Integrante[]>([]);
@@ -66,6 +61,49 @@ export default function EstadisticasPage() {
     { sexo: string; porcentaje: number }[]
   >([]);
 
+  function handleExportCSV() {
+    const csvContent = [
+      ["Sexo", "Porcentaje"],
+      ...sexoPorcentaje.map((row) => [row.sexo, row.porcentaje.toFixed(2)]),
+    ]
+      .map((e) => e.join(","))
+      .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "participacion_por_sexo.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  const proyectosPorEstado = [
+    { estado: "Borrador", cantidad: 3 },
+    { estado: "Evaluación", cantidad: 2 },
+    { estado: "Finalista", cantidad: 1 },
+    { estado: "Ganador", cantidad: 1 },
+  ];
+  const [proyectosPorConvocatoria, setProyectosPorConvocatoria] = useState([]);
+  const [convocatoriasPopulares, setConvocatoriasPopulares] = useState([]);
+
+  const [data, setData] = useState({
+    usuariosActivos: 0,
+    proyectos: 0,
+    jueces: 0,
+    evaluados: 0, // Luego lo usarás si lo calculas
+    hombres: 0,
+    mujeres: 0,
+    otros: 0,
+    convocatoriasAbiertas: 0,
+    convocatoriasCerradas: 0,
+    convocatoriasFinalizadas: 0,
+    participantesEnConvocatorias: 0,
+    equipos: 0,
+    masPopular: {},
+  });
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -73,132 +111,116 @@ export default function EstadisticasPage() {
           usuariosRes,
           proyectosRes,
           juecesRes,
-          evaluadosRes,
           hombresRes,
           mujeresRes,
           otrosRes,
-          actividadRes,
+          abiertasRes,
+          cerradasRes,
+          finalizadasRes,
+          participantesRes,
+          equiposRes,
+          porConvocatoriaRes,
+          masPopularRes,
         ] = await Promise.all([
           fetch("http://localhost:8080/api/usuarios/activos"),
           fetch("http://localhost:8080/api/proyectos/count"),
           fetch("http://localhost:8080/api/investigadores/count"),
-          fetch("http://localhost:8080/api/proyectos/evaluados/porcentaje"),
           fetch("http://localhost:8080/api/usuarios/participantes/hombres"),
           fetch("http://localhost:8080/api/usuarios/participantes/mujeres"),
           fetch("http://localhost:8080/api/usuarios/participantes/otro"),
-          fetch("http://localhost:8080/api/estadisticas/actividadMensual"),
+          fetch("http://localhost:8080/api/convocatorias/abiertas"),
+          fetch("http://localhost:8080/api/convocatorias/cerradas"),
+          fetch("http://localhost:8080/api/convocatorias/finalizadas"),
+          fetch("http://localhost:8080/api/inscripciones/total"),
+          fetch("http://localhost:8080/api/equipos/count"),
+          fetch("http://localhost:8080/api/proyectos/por-convocatoria"),
+          fetch("http://localhost:8080/api/proyectos/convocatoria/mas-popular"),
         ]);
 
         const [
           usuariosActivos,
           proyectos,
           jueces,
-          evaluados,
           hombres,
           mujeres,
           otros,
-          actividad,
+          convocatoriasAbiertas,
+          convocatoriasCerradas,
+          convocatoriasFinalizadas,
+          participantesEnConvocatorias,
+          equipos,
+          porConvocatoria,
+          masPopular,
         ] = await Promise.all([
           usuariosRes.json(),
           proyectosRes.json(),
           juecesRes.json(),
-          evaluadosRes.json(),
           hombresRes.json(),
           mujeresRes.json(),
           otrosRes.json(),
-          actividadRes.json(),
+          abiertasRes.json(),
+          cerradasRes.json(),
+          finalizadasRes.json(),
+          participantesRes.json(),
+          equiposRes.json(),
+          porConvocatoriaRes.json(),
+          masPopularRes.json(),
         ]);
 
-        setData({
-          usuariosActivos,
-          proyectos,
-          jueces,
-          evaluados,
-          hombres,
-          mujeres,
-        });
-
-        // Suma total
         const total = hombres + mujeres + otros;
 
-        const sexoPorcentajeData = [
+        setSexoPorcentaje([
           {
             sexo: "Masculino",
-            porcentaje: total === 0 ? 0 : (hombres * 100) / total,
+            porcentaje: total ? (hombres * 100) / total : 0,
           },
           {
             sexo: "Femenino",
-            porcentaje: total === 0 ? 0 : (mujeres * 100) / total,
+            porcentaje: total ? (mujeres * 100) / total : 0,
           },
           {
             sexo: "Otro",
-            porcentaje: total === 0 ? 0 : (otros * 100) / total,
+            porcentaje: total ? (otros * 100) / total : 0,
           },
-        ];
+        ]);
 
-        setSexoPorcentaje(sexoPorcentajeData);
+        setData((prev) => ({
+          ...prev,
+          usuariosActivos,
+          proyectos,
+          jueces,
+          hombres,
+          mujeres,
+          otros,
+          convocatoriasAbiertas,
+          convocatoriasCerradas,
+          convocatoriasFinalizadas,
+          participantesEnConvocatorias,
+          equipos,
+          masPopular, // ✅ <---
+        }));
 
-        setActividadMensual(actividad);
+        setProyectosPorConvocatoria(
+          porConvocatoria.map((item) => ({
+            convocatoria: item.convocatoria,
+            cantidad: item.cantidad,
+          }))
+        );
+
+        setConvocatoriasPopulares([
+          {
+            nombre: masPopular.convocatoria,
+            participantes: masPopular.cantidad,
+          },
+        ]);
       } catch (err) {
         console.error("❌ Error al cargar estadísticas:", err);
       }
     };
 
-    /*const fetchData = async () => {
-            try {
-                const [
-                    usuariosRes,
-                    proyectosRes,
-                    juecesRes,
-                    evaluadosRes,
-                    hombresRes,
-                    mujeresRes,
-                    actividadRes,
-                ] = await Promise.all([
-                    fetch("http://localhost:8080/api/usuarios/activos"),
-                    fetch("http://localhost:8080/api/proyectos/count"),
-                    fetch("http://localhost:8080/api/investigadores/count"),
-                    fetch("http://localhost:8080/api/proyectos/evaluados/porcentaje"),
-                    fetch("http://localhost:8080/api/usuarios/participantes/hombres"),
-                    fetch("http://localhost:8080/api/usuarios/participantes/mujeres"),
-                    fetch("http://localhost:8080/api/estadisticas/actividadMensual"),
-                ]);
-
-                const [
-                    usuariosActivos,
-                    proyectos,
-                    jueces,
-                    evaluados,
-                    hombres,
-                    mujeres,
-                    actividad,
-                ] = await Promise.all([
-                    usuariosRes.json(),
-                    proyectosRes.json(),
-                    juecesRes.json(),
-                    evaluadosRes.json(),
-                    hombresRes.json(),
-                    mujeresRes.json(),
-                    actividadRes.json(),
-                ]);
-
-                setData({
-                    usuariosActivos,
-                    proyectos,
-                    jueces,
-                    evaluados,
-                    hombres,
-                    mujeres,
-                });
-
-                setActividadMensual(actividad);
-            } catch (err) {
-                console.error("❌ Error al cargar estadísticas:", err);
-            }
-        };*/
-
     fetchData();
   }, []);
+
   const logout = () => {
     localStorage.removeItem("token");
     router.push("/login");
@@ -404,94 +426,231 @@ export default function EstadisticasPage() {
             </div>
           )}
         </div>
-        {/* ESTADISTICAS ----------------------------------------------  */}
-        <h2 className="text-2xl font-bold mb-6 text-[#0A2E5C]">
-          Estadísticas Generales
-        </h2>
+        {/* PANEL GENERAL DE ESTADISTICAS */}
+        <div className="space-y-12">
+          <h2 className="text-3xl font-bold text-[#0A2E5C] flex items-center gap-2">
+            <BarChart3 className="text-[#4FA2D4]" /> Panel General de
+            Estadísticas
+          </h2>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mb-10">
-          <Card title="Usuarios Activos" value={data.usuariosActivos} />
-          <Card title="Proyectos Registrados" value={data.proyectos} />
-          <Card title="Jueces Registrados" value={data.jueces} />
-          <Card title="Proyectos Evaluados" value={`${data.evaluados}%`} />
-          <Card title="Participantes Masculinos" value={`${data.hombres}`} />
-          <Card title="Participantes Femeninos" value={`${data.mujeres}`} />
-        </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-md space-y-10">
-          {/* Participantes por sexo */}
-          <div>
-            <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">
-              Participantes por sexo
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={sexoPorcentaje}
-                  dataKey="porcentaje"
-                  nameKey="sexo"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  label={({ name, value }) => `${name}: ${value.toFixed(1)}%`}
-                >
-                  {sexoPorcentaje.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={COLORS[index % COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => `${value.toFixed(1)}%`} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
+            <Card
+              title="Usuarios Activos"
+              value={data.usuariosActivos}
+              icon={<Users />}
+            />
+            <Card
+              title="Proyectos Registrados"
+              value={data.proyectos}
+              icon={<FileText />}
+            />
+            <Card
+              title="Jueces Registrados"
+              value={data.jueces}
+              icon={<Gavel />}
+            />
+            <Card
+              title="Evaluaciones Completadas"
+              value={`${data.evaluados.toFixed(1)}%`}
+              icon={<CheckCircle />}
+            />
+            <Card
+              title="Conv. Abiertas"
+              value={data.convocatoriasAbiertas}
+              icon={<CirclePlus />}
+            />
+            <Card
+              title="Conv. Cerradas"
+              value={data.convocatoriasCerradas}
+              icon={<CircleX />}
+            />
+            <Card
+              title="Conv. Finalizadas"
+              value={data.convocatoriasFinalizadas}
+              icon={<Clock3 />}
+            />
+            <Card
+              title="Total Equipos"
+              value={data.equipos}
+              icon={<Users2 />}
+            />
           </div>
-        </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-md space-y-10">
-          {/* Actividad mensual */}
-          <div>
-            <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">
-              Actividad mensual
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={actividadMensual}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="mes" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="actividad" fill="#4FA2D4" />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card
+              title="Participantes Masculinos"
+              value={data.hombres}
+              icon={<Users />}
+            />
+            <Card
+              title="Participantes Femeninos"
+              value={data.mujeres}
+              icon={<Users />}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Convocatoria con mas proyectos */}
+            <div className="col-span-2 bg-white/80 backdrop-blur-md rounded-xl shadow-lg px-8 py-6 w-full border border-gray-200">
+              <div className="flex items-center gap-6">
+                <div className="bg-yellow-400 text-white p-4 rounded-full shadow-md">
+                  <Star className="w-7 h-7" />
+                </div>
+                <div className="flex flex-col">
+                  <h3 className="text-xl font-bold text-[#0A2E5C]">
+                    Convocatoria con más proyectos
+                  </h3>
+                  {data.masPopular?.convocatoria ? (
+                    <p className="text-gray-600 text-base mt-1">
+                      {data.masPopular.convocatoria}{" "}
+                      <span className="font-semibold">
+                        ({data.masPopular.cantidad} proyecto
+                        {data.masPopular.cantidad !== 1 && "s"})
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-gray-400 text-base">
+                      Sin datos disponibles
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Distribución por sexo */}
+
+            <div className="bg-white/70 backdrop-blur-md p-6 rounded-xl shadow-lg">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-xl font-semibold text-[#0A2E5C]">
+                  Distribución por sexo
+                </h3>
+                <button
+                  onClick={handleExportCSV}
+                  className="bg-[#4FA2D4] text-white px-4 py-1.5 rounded-md hover:bg-[#3a89b6] text-sm"
+                >
+                  Exportar CSV
+                </button>
+              </div>
+              <ResponsiveContainer width="100%" height={260}>
+                <PieChart>
+                  <Pie
+                    data={sexoPorcentaje}
+                    dataKey="porcentaje"
+                    nameKey="sexo"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    label={({ name, value }) => `${name}: ${value.toFixed(1)}%`}
+                  >
+                    {sexoPorcentaje.map((entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={COLORS[index % COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value) => `${value.toFixed(1)}%`} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Actividad mensual 
+            <div className="bg-white/70 backdrop-blur-md p-6 rounded-xl shadow-lg">
+              <h3 className="text-xl font-semibold text-[#0A2E5C] mb-4">
+                Actividad mensual
+              </h3>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={actividadMensual}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="mes" />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="actividad" fill="#4FA2D4" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+*/}
+            {/* Proyectos por estado 
+            <div className="bg-white/70 backdrop-blur-md p-6 rounded-xl shadow-lg">
+              <h3 className="text-xl font-semibold text-[#0A2E5C] mb-4">
+                Proyectos por estado
+              </h3>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={proyectosPorEstado}>
+                  <XAxis dataKey="estado" />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="cantidad" fill="#60A5FA" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+*/}
+            {/* Proyectos por convocatoria */}
+            <div className="bg-white/70 backdrop-blur-md p-6 rounded-xl shadow-lg">
+              <h3 className="text-xl font-semibold text-[#0A2E5C] mb-4">
+                Proyectos por convocatoria
+              </h3>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart layout="vertical" data={proyectosPorConvocatoria}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" />
+                  <YAxis dataKey="convocatoria" type="category" />
+                  <Tooltip />
+                  <Bar dataKey="cantidad" fill="#34D399" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="bg-white/70 backdrop-blur-md p-6 rounded-xl shadow-lg">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-semibold text-[#0A2E5C]">
+                Convocatorias más populares
+              </h3>
+              <button
+                onClick={handleExportCSV}
+                className="bg-[#4FA2D4] text-white px-4 py-1.5 rounded-md hover:bg-[#3a89b6] text-sm"
+              >
+                Exportar CSV
+              </button>
+            </div>
+            <table className="w-full text-sm text-gray-700">
+              <thead>
+                <tr className="border-b">
+                  <th className="text-left py-2">Convocatoria</th>
+                  <th className="text-left py-2">Participantes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {convocatoriasPopulares.map((conv, i) => (
+                  <tr key={i} className="border-b hover:bg-gray-50">
+                    <td className="py-2">{conv.nombre}</td>
+                    <td className="py-2">{conv.participantes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </main>
     </div>
   );
 }
-const handleExportCSV = () => {
-  const csvContent = [
-    ["Sexo", "Porcentaje"],
-    ...sexoPorcentaje.map((row) => [row.sexo, row.porcentaje.toFixed(2)]),
-  ]
-    .map((e) => e.join(","))
-    .join("\n");
 
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.setAttribute("download", "participacion_por_sexo.csv");
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-};
-
-function Card({ title, value }: { title: string; value: string | number }) {
+function Card({
+  title,
+  value,
+  icon,
+}: {
+  title: string;
+  value: string | number;
+  icon: JSX.Element;
+}) {
   return (
-    <div className="bg-white shadow-sm rounded-xl p-6 text-center border">
-      <h4 className="text-gray-600 text-sm">{title}</h4>
+    <div className="bg-white shadow-md rounded-xl p-6 text-center border hover:shadow-lg transition duration-300 flex flex-col items-center">
+      <div className="mb-2 text-[#4FA2D4]">{icon}</div>
+      <h4 className="text-gray-600 text-sm mb-1">{title}</h4>
       <p className="text-2xl font-bold text-[#0A2E5C]">{value}</p>
     </div>
   );

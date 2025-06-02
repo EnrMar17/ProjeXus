@@ -28,9 +28,12 @@ import com.projexus.ProjeXus.service.InscripcionProyectoService;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.Collections;
 
 @Service
 public class ProyectoServiceImpl implements ProyectoService {
@@ -107,6 +110,36 @@ public class ProyectoServiceImpl implements ProyectoService {
     @Override
     public void eliminar(Integer id) {
         proyectoRepository.deleteById(id);
+    }
+
+    @Override
+    public Map<String, Object> obtenerConvocatoriaMasPopular() {
+        List<Object[]> resultados = proyectoRepository.contarProyectosPorConvocatoria();
+
+        if (resultados.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        Object[] fila = resultados.get(0); // El primero es el más popular si están ordenados
+        Map<String, Object> respuesta = new HashMap<>();
+        respuesta.put("convocatoria", fila[0]);
+        respuesta.put("cantidad", fila[1]);
+        return respuesta;
+    }
+
+    @Override
+    public List<Map<String, Object>> obtenerProyectosPorConvocatoria() {
+        List<Object[]> resultados = proyectoRepository.contarProyectosPorConvocatoria();
+        List<Map<String, Object>> respuesta = new ArrayList<>();
+
+        for (Object[] fila : resultados) {
+            Map<String, Object> mapa = new HashMap<>();
+            mapa.put("convocatoria", fila[0]);
+            mapa.put("cantidad", fila[1]);
+            respuesta.add(mapa);
+        }
+
+        return respuesta;
     }
 
     @Override

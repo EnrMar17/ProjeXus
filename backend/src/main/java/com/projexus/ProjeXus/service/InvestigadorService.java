@@ -83,7 +83,9 @@ public class InvestigadorService {
                     inv.getFechaValidacion() != null ? inv.getFechaValidacion().toString() : null,
                     docsDTO,
                     inv.getEspecialidad(),
-                    inv.getNivelAcademico());
+                    inv.getNivelAcademico(),
+                    inv.getClaveIdentificacion() // <-- AQUÍ VA
+            );
             resultado.add(dto);
         }
         return resultado;
@@ -128,9 +130,10 @@ public class InvestigadorService {
                         doc.getFechaSubida() != null ? doc.getFechaSubida().toString() : null));
             }
 
-            // Documentos de identificación
+            // Documento de identificación
             List<DocumentoUsuario> identificaciones = documentoUsuarioRepository.findByUsuarioId(usuario.getId());
-            for (DocumentoUsuario idDoc : identificaciones) {
+            if (!identificaciones.isEmpty()) {
+                DocumentoUsuario idDoc = identificaciones.get(0); // solo uno por usuario
                 docsDTO.add(0, new DocumentoInvestigadorDTO(
                         idDoc.getId(),
                         idDoc.getTipo(),
@@ -156,7 +159,9 @@ public class InvestigadorService {
                     inv.getFechaValidacion() != null ? inv.getFechaValidacion().toString() : null,
                     docsDTO,
                     inv.getEspecialidad(),
-                    inv.getNivelAcademico());
+                    inv.getNivelAcademico(),
+                    inv.getClaveIdentificacion() // <-- Aquí agregas la clave
+            );
             resultado.add(dto);
         }
         return resultado;

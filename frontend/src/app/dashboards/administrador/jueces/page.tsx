@@ -41,6 +41,7 @@ interface Investigador {
     gradoAcademico: string;
     especialidad: string;
     nivelAcademico: string;
+    claveIdentificacion: string;
 }
 
 export default function JuecesPage() {
@@ -449,6 +450,7 @@ export default function JuecesPage() {
                                         <th className="px-4 py-2 text-left">Institución</th>
                                         <th className="px-4 py-2 text-left">Especialidad</th>
                                         <th className="px-4 py-2 text-left">Nivel Académico</th>
+                                        <th className="px-4 py-2 text-left">Clave de Identificación</th>
                                         <th className="px-4 py-2 text-left">Validado</th>
                                     </tr>
                                 </thead>
@@ -467,6 +469,7 @@ export default function JuecesPage() {
                                             <td className="px-4 py-3">{juez.institucionAdscripcion}</td>
                                             <td className="px-4 py-3">{juez.especialidad}</td>
                                             <td className="px-4 py-3">{juez.nivelAcademico}</td>
+                                            <td className="px-4 py-3">{juez.claveIdentificacion || "-"}</td>
                                             <td className="px-4 py-3">{juez.estatusValidacion ? "✅ Sí" : "❌ No"}</td>
                                         </tr>
                                     ))}
@@ -483,6 +486,11 @@ export default function JuecesPage() {
                                     <div className="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center">
                                         <UserCircle size={40} className="text-gray-500" />
                                     </div>
+                                </div>
+                                <div className="mt-3">
+                                    <p className="text-2xl font-extrabold text-[#4FA2D4] text-center tracking-wider">
+                                        {selectedJudge.claveIdentificacion || "No registrada"}
+                                    </p>
                                 </div>
                                 <p>
                                     <strong>Nombre:</strong> {selectedJudge.nombreCompleto || selectedJudge.nombres}

@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
+import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
 import com.projexus.ProjeXus.repository.InvestigadorRepository;
 
 import java.util.*;
@@ -13,6 +14,8 @@ import java.util.*;
 @RestController
 @RequestMapping("/api")
 public class EstadisticasController {
+    @Autowired
+    private ConvocatoriaRepository convocatoriaRepository;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -95,4 +98,20 @@ public class EstadisticasController {
 
         return ResponseEntity.ok(actividad);
     }
+
+    @GetMapping("/convocatorias/cerradas")
+    public long contarConvocatoriasCerradas() {
+        return convocatoriaRepository.countByEstado("Cerrada");
+    }
+
+    @GetMapping("/convocatorias/finalizadas")
+    public long contarConvocatoriasFinalizadas() {
+        return convocatoriaRepository.countByEstado("Finalizada");
+    }
+
+    @GetMapping("/convocatorias/abiertas")
+    public long contarConvocatoriasAbiertas() {
+        return convocatoriaRepository.countByEstado("Abierta");
+    }
+
 }
