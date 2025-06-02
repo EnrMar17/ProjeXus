@@ -187,6 +187,7 @@ public class ProyectoServiceImpl implements ProyectoService {
 
         return proyectos.stream().map(p -> {
             ProyectoDTO dto = new ProyectoDTO();
+
             dto.setId(p.getId());
             dto.setTitulo(p.getTitulo());
             dto.setResumen(p.getResumen());
@@ -207,6 +208,41 @@ public class ProyectoServiceImpl implements ProyectoService {
             dto.setCalificacionRegional(p.getCalificacionRegional());
             dto.setCalificacionEstatal(p.getCalificacionEstatal());
             dto.setCalificacionNacional(p.getCalificacionNacional());
+
+            // 🔽 NUEVO: Obtener modalidad desde convocatoria
+            String modalidad = p.getConvocatoria() != null ? p.getConvocatoria().getModalidad() : "EQUIPO";
+            dto.setModalidad(modalidad);
+
+            if ("EQUIPOS".equalsIgnoreCase(modalidad)) {
+                if (p.getEquipo() != null) {
+                    Long equipoId = p.getEquipo().getId();
+                    List<EquipoIntegrante> integrantes = equipoIntegranteRepository.findByEquipoId(equipoId)
+                            .stream()
+                            .filter(i -> "ACTIVO".equalsIgnoreCase(i.getStatus()))
+                            .collect(Collectors.toList());
+
+                    dto.setIntegrantes(integrantes.size());
+
+                    integrantes.stream()
+                            .filter(i -> "LIDER".equalsIgnoreCase(i.getRol()))
+                            .findFirst()
+                            .ifPresent(lider -> {
+                                Usuario u = lider.getUsuario();
+                                if (u != null) {
+                                    dto.setLider(u.getNombres() + " " + u.getApellidoPaterno());
+                                }
+                            });
+                }
+            } else if ("INDIVIDUAL".equalsIgnoreCase(modalidad)) {
+                List<InscripcionProyecto> inscripciones = inscripcionProyectoRepository.findByProyectoId(p.getId().longValue());
+                dto.setIntegrantes(inscripciones.size());
+
+                if (!inscripciones.isEmpty()) {
+                    Usuario u = inscripciones.get(0).getUsuario();
+                    dto.setLider(u.getNombres() + " " + u.getApellidoPaterno());
+                }
+            }
+
             return dto;
         }).collect(Collectors.toList());
     }

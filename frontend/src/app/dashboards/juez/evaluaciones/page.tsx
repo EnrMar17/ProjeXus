@@ -22,13 +22,13 @@ interface Proyecto {
   categoria: string;
   resumen?: string;
   palabrasClave?: string;
- fase?: {
-  id: number;
-  nombre: string; 
-};
- calificacionRegional?: number;     // 🔽 AGREGAR
+  fase?: {
+    id: number;
+    nombre: string;
+  };
+  calificacionRegional?: number;     // 🔽 AGREGAR
   calificacionEstatal?: number;      // 🔽 AGREGAR
-  calificacionNacional?: number;  
+  calificacionNacional?: number;
   estado?: string;
   institucion?: string;
   fechaRegistro?: string;
@@ -37,6 +37,8 @@ interface Proyecto {
   convocatoria?: string;
   convocatoriaId?: number;
   rubricaId?: number;
+  modalidad?: string;
+
 }
 interface Criterio {
   nombre: string;
@@ -73,9 +75,8 @@ export default function ProyectosJuez() {
   const [evaluacion, setEvaluacion] = useState<Record<string, number>>({});
   const [observaciones, setObservaciones] = useState<Record<string, string>>({});
   const [calificaciones, setCalificaciones] = useState<Record<number, number>>({});
-
-
-
+  const [modalidadFiltro, setModalidadFiltro] = useState("todas");
+  const [estadoEvaluacionFiltro, setEstadoEvaluacionFiltro] = useState("todos");
 
   const [criterios, setCriterios] = useState<Criterio[]>([]);
   const nuevaEvaluacion: Record<string, number> = {};
@@ -83,63 +84,69 @@ export default function ProyectosJuez() {
     nuevaEvaluacion[criterio.nombre] = 0;
   });
   const fetchFaseId = async (proyectoId: number): Promise<number | null> => {
-  try {
-    const res = await fetch(`http://localhost:8080/api/proyectos/${proyectoId}`);
-    if (!res.ok) throw new Error("Error al obtener fase del proyecto");
-    const data = await res.json();
-    return data.fase?.id || null;
-  } catch (error) {
-    console.error("Error al obtener faseId:", error);
-    return null;
-  }
-};
+    console.log("ID del proyecto:", proyectoId);
+
+    try {
+      const res = await fetch(`http://localhost:8080/api/proyectos/${proyectoId}`);
+      if (!res.ok) throw new Error("Error al obtener fase del proyecto");
+
+      const data = await res.json();
+      console.log("Respuesta completa:", data);
+
+      // ✔️ Ya que viene como `faseId` directamente:
+      return data.faseId ?? null;
+    } catch (error) {
+      console.error("Error al obtener faseId:", error);
+      return null;
+    }
+  };
 
 
   //setEvaluacion(nuevaEvaluacion);
   const handleGuardarEvaluacion = async () => {
-    console.log("Fase del proyecto:", proyectoSeleccionado?.fase);
+    console.log("Fase del proyecto:", proyectoSeleccionado?.faseId);
     console.log("Proyecto seleccionado:", proyectoSeleccionado);
     if (!proyectoSeleccionado || !investigadorId) {
-    alert("Faltan datos del proyecto o del juez.");
-    return;
-  }
- const faseId = await fetchFaseId(proyectoSeleccionado.id);
-  if (!faseId) {
-    alert("❌ No se pudo obtener el ID de la fase del proyecto");
-    return;
-  }
+      alert("Faltan datos del proyecto o del juez.");
+      return;
+    }
+    const faseId = proyectoSeleccionado.faseId;
+    if (!faseId) {
+      alert("❌ No se pudo obtener el ID de la fase del proyecto");
+      return;
+    }
 
-  try {
-    const payload = {
-    proyectoId: proyectoSeleccionado.id,
-    juezId: investigadorId, // ✅ lo tienes en el estado
-    faseId,
-    comentariosGenerales: comentario, // ✅ tu estado se llama así
-    criterios: criterios.map((c) => ({
-      nombre: c.nombre,
-      puntaje: ((evaluacion[c.nombre] || 0) * c.puntajeMaximo) / 5,
-      observaciones: observaciones[c.nombre] || "",
-    })),
+    try {
+      const payload = {
+        proyectoId: proyectoSeleccionado.id,
+        juezId: investigadorId, // ✅ lo tienes en el estado
+        faseId,
+        comentariosGenerales: comentario, // ✅ tu estado se llama así
+        criterios: criterios.map((c) => ({
+          nombre: c.nombre,
+          puntaje: ((evaluacion[c.nombre] || 0) * c.puntajeMaximo) / 5,
+          observaciones: observaciones[c.nombre] || "",
+        })),
+      };
+
+      console.log("Payload enviado:", payload);
+
+      const response = await fetch("http://localhost:8080/api/evaluaciones/proyecto", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.text();
+      alert(result);
+      setMostrarModalEvaluacion(false);
+    } catch (error) {
+      console.error("Error al guardar evaluación", error);
+      alert("❌ Hubo un error al guardar la evaluación");
+    }
   };
-
-console.log("Payload enviado:", payload);
-
-    const response = await fetch("http://localhost:8080/api/evaluaciones/proyecto", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const result = await response.text();
-    alert(result);
-    setMostrarModalEvaluacion(false);
-  } catch (error) {
-    console.error("Error al guardar evaluación", error);
-    alert("❌ Hubo un error al guardar la evaluación");
-  }
-};
 
 
 
@@ -182,8 +189,9 @@ console.log("Payload enviado:", payload);
   const fetchProyectos = async (id: number) => {
     try {
       const res = await fetch(`http://localhost:8080/api/proyectos/proyectos-asignados/${id}`);
-      const data = await res.json(); 
+      const data = await res.json();
       console.log("Respuesta de backend completa:", data);
+      console.log("Status:", res.status);
 
       if (!res.ok) throw new Error("Error al obtener proyectos asignados");
 
@@ -314,102 +322,179 @@ console.log("Payload enviado:", payload);
         </div>
 
         <h2 className="text-2xl font-bold text-[#2E2E2E] mb-6">Proyectos Asignados</h2>
-        <div className="overflow-x-auto shadow-lg rounded-xl border border-gray-200">
-          <table className="min-w-full text-left bg-white rounded-xl overflow-hidden">
-            <thead className="sticky top-0 bg-white shadow-sm z-10">
-              <tr className="text-[#1C3F6A] font-semibold text-sm border-b border-gray-200">
-                <th className="px-6 py-4">Nombre</th>
-                <th className="px-6 py-4">ID de Equipo</th>
-                <th className="px-6 py-4">Líder de Equipo</th>
-                <th className="px-6 py-4">No. Integrantes</th>
-                <th className="px-6 py-4">Categoría</th>
-                <th className="px-6 py-4 text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm text-gray-700">
-              {proyectos.map((p, index) => {
-  console.log(
-    `Proyecto: ${p.titulo} | Fase ID: ${p.fase?.id} | calificaciónRegional: ${p.calificacionRegional} | calificaciónEstatal: ${p.calificacionEstatal} | calificaciónNacional: ${p.calificacionNacional}`
-  );
-
-  return (
-    <tr
-      key={p.id}
-      className={`transition ${
-        index % 2 === 0 ? "bg-[#f5faff]" : "bg-[#eaf4fc]"
-      } hover:bg-[#d2e8fb]`}
-    >
-      <td className="px-6 py-4 whitespace-nowrap">{p.titulo}</td>
-      <td className="px-6 py-4">{p.equipoId}</td>
-      <td className="px-6 py-4">{p.lider}</td>
-      <td className="px-6 py-4">{p.integrantes}</td>
-      <td className="px-6 py-4">{p.categoria}</td>
-      <td className="px-6 py-4 flex flex-col sm:flex-row justify-center items-center gap-2">
-        <button
-          className="bg-[#4FA2D4] hover:bg-[#3b90c3] text-white px-4 py-1 rounded text-sm shadow-sm"
-          onClick={() => {
-            setProyectoSeleccionado(p);
-            setMostrarModal(true);
-          }}
-        >
-          Ver
-        </button>
-
-        {p.faseId === 1 && p.calificacionRegional != null ? (
-          <div className="text-green-600 font-bold text-sm">
-            Calificación: {p.calificacionRegional.toFixed(2)}
+        <div className="flex flex-wrap items-center gap-6 mb-8">
+          {/* Filtro por modalidad */}
+          <div className="flex flex-col">
+            <span className="text-sm font-medium text-gray-700 mb-1">Filtrar por modalidad:</span>
+            <div className="flex gap-2">
+              {["todas", "equipos", "individual"].map((modo) => (
+                <button
+                  key={modo}
+                  onClick={() => setModalidadFiltro(modo)}
+                  className={`px-4 py-2 rounded-md text-sm font-medium border shadow-sm transition-all ${modalidadFiltro === modo
+                      ? "bg-[#4FA2D4] text-white border-[#4FA2D4]"
+                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
+                    }`}
+                >
+                  {modo.charAt(0).toUpperCase() + modo.slice(1)}
+                </button>
+              ))}
+            </div>
           </div>
-        ) : p.faseId === 2 && p.calificacionEstatal != null ? (
-          <div className="text-green-600 font-bold text-sm">
-            Calificación: {p.calificacionEstatal.toFixed(2)}
+
+          {/* Filtro por estado de evaluación */}
+          <div className="flex flex-col">
+            <span className="text-sm font-medium text-gray-700 mb-1">Estado de evaluación:</span>
+            <div className="flex gap-2">
+              {[
+                { label: "Todos", value: "todos" },
+                { label: "Calificados", value: "calificados" },
+                { label: "Por calificar", value: "porCalificar" },
+              ].map(({ label, value }) => (
+                <button
+                  key={value}
+                  onClick={() => setEstadoEvaluacionFiltro(value)}
+                  className={`px-4 py-2 rounded-md text-sm font-medium border shadow-sm transition-all ${estadoEvaluacionFiltro === value
+                      ? "bg-[#4FA2D4] text-white border-[#4FA2D4]"
+                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
+                    }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-        ) :p.faseId === 3 && p.calificacionNacional != null ? (
-          <div className="text-green-600 font-bold text-sm">
-            Calificación: {p.calificacionNacional.toFixed(2)}
-          </div>
-        ) : (
-          <button
-            className="bg-green-500 hover:bg-green-600 text-white px-4 py-1 rounded text-sm shadow-sm"
-            onClick={async () => {
-              setProyectoSeleccionado(p);
-              if (!p.convocatoriaId) {
-                alert("Este proyecto no tiene una convocatoria asociada.");
-                return;
-              }
-              try {
-                const res = await fetch(`http://localhost:8080/api/convocatorias/${p.convocatoriaId}`);
-                if (!res.ok) throw new Error("No se pudo obtener la convocatoria");
-
-                const convocatoria = await res.json();
-                const rubricaId = convocatoria.rubrica?.id || convocatoria.rubricaId;
-                if (!rubricaId) {
-                  alert("Esta convocatoria no tiene una rúbrica asignada.");
-                  return;
-                }
-
-                const criteriosRes = await fetch(`http://localhost:8080/api/rubricas/criterios/${rubricaId}`);
-                if (!criteriosRes.ok) throw new Error("No se pudieron obtener los criterios");
-
-                const criterios = await criteriosRes.json();
-                setCriterios(criterios);
-                setMostrarModalEvaluacion(true);
-              } catch (error) {
-                console.error("Error al obtener criterios:", error);
-                alert(error.message);
-              }
-            }}
-          >
-            Evaluar
-          </button>
-        )}
-      </td>
-    </tr>
-  );
-})}
-
-            </tbody>
-          </table>
         </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {proyectos
+            .filter((p) =>
+              modalidadFiltro === "todas"
+                ? true
+                : (p.modalidad ?? "").toLowerCase() === modalidadFiltro.toLowerCase()
+            )
+            .filter((p) => {
+              const yaCalificado =
+                (p.faseId === 1 && p.calificacionRegional != null) ||
+                (p.faseId === 2 && p.calificacionEstatal != null) ||
+                (p.faseId === 3 && p.calificacionNacional != null);
+
+              if (estadoEvaluacionFiltro === "todos") return true;
+              if (estadoEvaluacionFiltro === "calificados") return yaCalificado;
+              if (estadoEvaluacionFiltro === "porCalificar") return !yaCalificado;
+              return true;
+            })
+            .map((p) => {
+              console.log(
+                `Proyecto: ${p.titulo} | Fase ID: ${p.faseId} | calificaciónRegional: ${p.calificacionRegional} | calificaciónEstatal: ${p.calificacionEstatal} | calificaciónNacional: ${p.calificacionNacional}`
+              );
+
+              return (
+                <div
+                  key={p.id}
+                  className={`relative bg-white rounded-xl shadow-md border-l-4 ${p.modalidad === "individual"
+                    ? "border-purple-500"
+                    : "border-blue-500"
+                    } border bg-gradient-to-br from-white via-[#f8fafc] to-white p-6 flex flex-col justify-between hover:shadow-lg transition-all`}
+                >
+                  <div className="mb-4">
+                    <h3 className="text-lg font-bold text-[#1C3F6A]">{p.titulo}</h3>
+                    <p className="text-sm text-gray-500 mb-1">Categoría: {p.categoria}</p>
+                    <p className="text-sm text-gray-500">
+                      Modalidad:{" "}
+                      <span
+                        className={`capitalize font-semibold ${p.modalidad === "individual"
+                          ? "text-purple-600"
+                          : "text-blue-600"
+                          }`}
+                      >
+                        {p.modalidad}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="text-sm text-gray-600 space-y-1 mb-4">
+                    <p>
+                      <strong>ID Equipo:</strong> {p.equipoId ?? "—"}
+                    </p>
+                    <p>
+                      <strong>Líder:</strong> {p.lider || "—"}
+                    </p>
+                    <p>
+                      <strong>Integrantes:</strong> {p.integrantes}
+                    </p>
+                  </div>
+                  <div className="flex justify-between items-center mt-auto">
+                    <button
+                      onClick={() => {
+                        setProyectoSeleccionado(p);
+                        setMostrarModal(true);
+                      }}
+                      className="text-sm px-4 py-1 rounded bg-[#4FA2D4] text-white hover:bg-[#3b90c3] shadow"
+                    >
+                      Ver
+                    </button>
+
+                    {p.faseId === 1 && p.calificacionRegional != null ? (
+                      <span className="text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full shadow-sm">
+                        Calificación: {p.calificacionRegional.toFixed(2)}
+                      </span>
+                    ) : p.faseId === 2 && p.calificacionEstatal != null ? (
+                      <span className="text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full shadow-sm">
+                        Calificación: {p.calificacionEstatal.toFixed(2)}
+                      </span>
+                    ) : p.faseId === 3 && p.calificacionNacional != null ? (
+                      <span className="text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full shadow-sm">
+                        Calificación: {p.calificacionNacional.toFixed(2)}
+                      </span>
+                    ) : (
+                      <button
+                        onClick={async () => {
+                          setProyectoSeleccionado(p);
+                          if (!p.convocatoriaId) {
+                            alert("Este proyecto no tiene una convocatoria asociada.");
+                            return;
+                          }
+                          try {
+                            const res = await fetch(
+                              `http://localhost:8080/api/convocatorias/${p.convocatoriaId}`
+                            );
+                            if (!res.ok)
+                              throw new Error("No se pudo obtener la convocatoria");
+
+                            const convocatoria = await res.json();
+                            const rubricaId =
+                              convocatoria.rubrica?.id || convocatoria.rubricaId;
+                            if (!rubricaId) {
+                              alert("Esta convocatoria no tiene una rúbrica asignada.");
+                              return;
+                            }
+
+                            const criteriosRes = await fetch(
+                              `http://localhost:8080/api/rubricas/criterios/${rubricaId}`
+                            );
+                            if (!criteriosRes.ok)
+                              throw new Error("No se pudieron obtener los criterios");
+
+                            const criterios = await criteriosRes.json();
+                            setCriterios(criterios);
+                            setMostrarModalEvaluacion(true);
+                          } catch (error) {
+                            console.error("Error al obtener criterios:", error);
+                            alert(error.message);
+                          }
+                        }}
+                        className="text-sm px-4 py-1 rounded bg-green-500 text-white hover:bg-green-600 shadow"
+                      >
+                        Evaluar
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+
+
 
         {mostrarModalEvaluacion && proyectoSeleccionado && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
@@ -427,91 +512,91 @@ console.log("Payload enviado:", payload);
                   Estos son los criterios que se utilizarán para evaluar el proyecto.
                 </p>
 
-                <div className="space-y-6 max-w-md mx-auto">                            
-               {criterios.map((criterio, index) => {
-    const valor = evaluacion[criterio.nombre] || 0;
+                <div className="space-y-6 max-w-md mx-auto">
+                  {criterios.map((criterio, index) => {
+                    const valor = evaluacion[criterio.nombre] || 0;
 
-    return (
-      <div
-        key={index}
-        className="border border-gray-200 rounded-lg p-4 shadow-sm bg-white"
-      >
-        <h4 className="text-lg font-semibold text-[#1C3F6A] mb-1">
-          {criterio.nombre}
-        </h4>
-        <p className="text-gray-700 text-sm">{criterio.descripcion}</p>
+                    return (
+                      <div
+                        key={index}
+                        className="border border-gray-200 rounded-lg p-4 shadow-sm bg-white"
+                      >
+                        <h4 className="text-lg font-semibold text-[#1C3F6A] mb-1">
+                          {criterio.nombre}
+                        </h4>
+                        <p className="text-gray-700 text-sm">{criterio.descripcion}</p>
 
-        {/* Estrellas con medias */}
-        <div className="flex items-center mt-3 gap-2 justify-between">
-          <div className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="relative w-6 h-6">
-                {/* Mitad izquierda = media estrella */}
-                <div
-                  className="absolute left-0 top-0 w-1/2 h-full cursor-pointer"
-                  onClick={() =>
-                    setEvaluacion((prev) => ({
-                      ...prev,
-                      [criterio.nombre]: i - 0.5,
-                    }))
-                  }
-                />
-                {/* Mitad derecha = estrella completa */}
-                <div
-                  className="absolute right-0 top-0 w-1/2 h-full cursor-pointer"
-                  onClick={() =>
-                    setEvaluacion((prev) => ({
-                      ...prev,
-                      [criterio.nombre]: i,
-                    }))
-                  }
-                />
-                {/* Fondo de estrella */}
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill={
-                    valor >= i
-                      ? "#facc15"
-                      : valor >= i - 0.5
-                      ? "url(#halfGradient)"
-                      : "#e5e7eb"
-                  }
-                  viewBox="0 0 24 24"
-                  className="w-6 h-6 pointer-events-none"
-                >
-                  <defs>
-                    <linearGradient id="halfGradient">
-                      <stop offset="50%" stopColor="#facc15" />
-                      <stop offset="50%" stopColor="#e5e7eb" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M12 .587l3.668 7.568L24 9.748l-6 5.953L19.335 24 12 19.897 4.665 24 6 15.701 0 9.748l8.332-1.593z" />
-                </svg>
+                        {/* Estrellas con medias */}
+                        <div className="flex items-center mt-3 gap-2 justify-between">
+                          <div className="flex gap-1">
+                            {[1, 2, 3, 4, 5].map((i) => (
+                              <div key={i} className="relative w-6 h-6">
+                                {/* Mitad izquierda = media estrella */}
+                                <div
+                                  className="absolute left-0 top-0 w-1/2 h-full cursor-pointer"
+                                  onClick={() =>
+                                    setEvaluacion((prev) => ({
+                                      ...prev,
+                                      [criterio.nombre]: i - 0.5,
+                                    }))
+                                  }
+                                />
+                                {/* Mitad derecha = estrella completa */}
+                                <div
+                                  className="absolute right-0 top-0 w-1/2 h-full cursor-pointer"
+                                  onClick={() =>
+                                    setEvaluacion((prev) => ({
+                                      ...prev,
+                                      [criterio.nombre]: i,
+                                    }))
+                                  }
+                                />
+                                {/* Fondo de estrella */}
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill={
+                                    valor >= i
+                                      ? "#facc15"
+                                      : valor >= i - 0.5
+                                        ? "url(#halfGradient)"
+                                        : "#e5e7eb"
+                                  }
+                                  viewBox="0 0 24 24"
+                                  className="w-6 h-6 pointer-events-none"
+                                >
+                                  <defs>
+                                    <linearGradient id="halfGradient">
+                                      <stop offset="50%" stopColor="#facc15" />
+                                      <stop offset="50%" stopColor="#e5e7eb" />
+                                    </linearGradient>
+                                  </defs>
+                                  <path d="M12 .587l3.668 7.568L24 9.748l-6 5.953L19.335 24 12 19.897 4.665 24 6 15.701 0 9.748l8.332-1.593z" />
+                                </svg>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="text-sm font-medium text-gray-700 min-w-[80px] text-right">
+                            {((valor || 0) * (criterio.puntajeMaximo / 5)).toFixed(1)} / {criterio.puntajeMaximo}
+                          </div>
+                        </div>
+
+                        {/* Comentario */}
+                        <textarea
+                          className="mt-4 w-full border rounded-md p-2 text-sm text-gray-700"
+                          placeholder={`Observaciones sobre ${criterio.nombre.toLowerCase()}...`}
+                          value={observaciones[criterio.nombre] || ""}
+                          onChange={(e) =>
+                            setObservaciones((prev) => ({
+                              ...prev,
+                              [criterio.nombre]: e.target.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="text-sm font-medium text-gray-700 min-w-[80px] text-right">
-            {((valor || 0) * (criterio.puntajeMaximo / 5)).toFixed(1)} / {criterio.puntajeMaximo}
-          </div>
-        </div>
-
-        {/* Comentario */}
-        <textarea
-          className="mt-4 w-full border rounded-md p-2 text-sm text-gray-700"
-          placeholder={`Observaciones sobre ${criterio.nombre.toLowerCase()}...`}
-          value={observaciones[criterio.nombre] || ""}
-          onChange={(e) =>
-            setObservaciones((prev) => ({
-              ...prev,
-              [criterio.nombre]: e.target.value,
-            }))
-          }
-        />
-      </div>
-    );
-  })}
-    </div> 
-             </div> 
 
               {/* Botones */}
               <div className="px-8 py-4 bg-white rounded-b-2xl flex justify-end">
@@ -525,14 +610,14 @@ console.log("Payload enviado:", payload);
                   Cerrar
                 </button>
 
-               <button
-  onClick={handleGuardarEvaluacion}
-  className="ml-3 px-5 py-2 bg-[#4FA2D4] hover:bg-[#3b90c3] text-white rounded-md font-medium shadow-sm"
->
-  Guardar evaluación
-</button>
+                <button
+                  onClick={handleGuardarEvaluacion}
+                  className="ml-3 px-5 py-2 bg-[#4FA2D4] hover:bg-[#3b90c3] text-white rounded-md font-medium shadow-sm"
+                >
+                  Guardar evaluación
+                </button>
 
-              
+
               </div>
             </div>
           </div>
@@ -555,7 +640,7 @@ console.log("Payload enviado:", payload);
                   <p className="text-gray-600 mt-1">{proyectoSeleccionado.palabrasClave || "—"}</p>
 
                   <h4 className="font-semibold mt-6">Fase Actual</h4>
-                  <p className="text-gray-600 mt-1">{proyectoSeleccionado.fase || "—"}</p>
+                  <p className="text-gray-600 mt-1">{proyectoSeleccionado.faseId || "—"}</p>
 
                   <h4 className="font-semibold mt-6">Estado del Proyecto</h4>
                   <p className="text-green-600 font-medium">{proyectoSeleccionado.estado || "Activo"} ●</p>
