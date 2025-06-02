@@ -115,43 +115,43 @@ export default function ConcocatoriasPage() {
         router.push(path);
     };
     const verificarInscripcionJuez = async (convocatoriaId: number) => {
-    try {
-        const res = await fetch(`http://localhost:8080/api/convocatorias/${convocatoriaId}/verificar-inscripcion-juez`, {
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-        });
+        try {
+            const res = await fetch(`http://localhost:8080/api/convocatorias/${convocatoriaId}/verificar-inscripcion-juez`, {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("token")}`,
+                },
+            });
 
-        if (res.ok) {
-        const data = await res.json();
-        setJuezInscrito(data.inscrito); // true o false
-        } else {
-        setJuezInscrito(false);
+            if (res.ok) {
+                const data = await res.json();
+                setJuezInscrito(data.inscrito); // true o false
+            } else {
+                setJuezInscrito(false);
+            }
+        } catch (error) {
+            console.error("Error al verificar inscripción del juez:", error);
+            setJuezInscrito(false);
         }
-    } catch (error) {
-        console.error("Error al verificar inscripción del juez:", error);
-        setJuezInscrito(false);
-    }
     };
 
 
     const convocatoriasFiltradas = convocatorias
-    .filter((conv) => {
-      const matchBusqueda =
-        conv.nombre.toLowerCase().includes(search.toLowerCase()) ||
-        conv.emisor.toLowerCase().includes(search.toLowerCase());
-      const matchModalidad = filtros.modalidad
-        ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
-        : true;
-      const matchEstado = filtros.estado
-        ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase())
-        : true;
-      const matchAnio = filtros.anioEdicion
-        ? conv.anioEdicion === parseInt(filtros.anioEdicion)
-        : true;
-      return matchBusqueda && matchModalidad && matchEstado && matchAnio;
-    })
-    .sort((a, b) => ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre));
+        .filter((conv) => {
+            const matchBusqueda =
+                conv.nombre.toLowerCase().includes(search.toLowerCase()) ||
+                conv.emisor.toLowerCase().includes(search.toLowerCase());
+            const matchModalidad = filtros.modalidad
+                ? conv.modalidad?.toLowerCase().includes(filtros.modalidad.toLowerCase())
+                : true;
+            const matchEstado = filtros.estado
+                ? conv.estado?.toLowerCase().includes(filtros.estado.toLowerCase())
+                : true;
+            const matchAnio = filtros.anioEdicion
+                ? conv.anioEdicion === parseInt(filtros.anioEdicion)
+                : true;
+            return matchBusqueda && matchModalidad && matchEstado && matchAnio;
+        })
+        .sort((a, b) => ordenAsc ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre));
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -295,170 +295,131 @@ export default function ConcocatoriasPage() {
                     </div>
                 )}
 
-                {/* Tabla + Perfil */}
-                <div className="flex gap-8">
-                    {/* Tabla */}
-                    <div className="max-w-[1000px] w-2/3">
+                {/* Vista de convocatorias con panel lateral */}
+                <div className="flex flex-col lg:flex-row gap-6">
+                    {/* Tarjetas */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 flex-1">
                         {loading ? (
-                            <p>Cargando usuarios...</p>
+                            <p>Cargando convocatorias...</p>
                         ) : (
-                            <table className="min-w-full border-separate border-spacing-y-2 text-left">
-                                <thead>
-                                    <tr className="text-[#2E2E2E] font-semibold text-sm">
-                                        <th className="px-4 py-2">Nombre</th>
-                                        <th className="px-4 py-2">ID de Convocatoria</th>
-                                        <th className="px-4 py-2">Emisor</th>
-                                        <th className="px-4 py-2">Fechas</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {convocatorias.map((convocatoria) => (
-                                        <tr
-                                            key={convocatoria.id}
-                                            className="bg-[#e6f1fc] hover:bg-[#d2e8fb] cursor-pointer"
-                                           onClick={() => {
-                                                    setSelectedConvocatoria(convocatoria);
-                                                    verificarInscripcionJuez(convocatoria.id);
-                                                }}      
-                                        >
-                                            <td className="px-4 py-2">{convocatoria.nombre}</td>
-                                            <td className="px-4 py-2">{convocatoria.id}</td>
-                                            <td className="px-4 py-2">{convocatoria.emisor}</td>
-                                            <td className="px-4 py-2">
-                                                {convocatoria.fechaInicio} – {convocatoria.fechaFin}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                            convocatorias.map((convocatoria) => (
+                                <div
+                                    key={convocatoria.id}
+                                    className="bg-white rounded-xl shadow-md border p-5 hover:shadow-lg transition cursor-pointer"
+                                    onClick={() => {
+                                        setSelectedConvocatoria(convocatoria);
+                                        verificarInscripcionJuez(convocatoria.id);
+                                    }}
+                                >
+                                    <div className="flex justify-between items-start mb-2">
+                                        <h3 className="text-lg font-bold text-[#0A2E5C]">{convocatoria.nombre}</h3>
+                                        <span className="text-sm text-gray-400">ID: {convocatoria.id}</span>
+                                    </div>
+                                    <p className="text-sm text-gray-600 mb-1">
+                                        <span className="font-medium text-[#1C3F6A]">Emisor:</span> {convocatoria.emisor}
+                                    </p>
+                                    <p className="text-sm text-gray-600">
+                                        <span className="font-medium text-[#1C3F6A]">Fechas:</span>{" "}
+                                        {convocatoria.fechaInicio || "—"} – {convocatoria.fechaFin || "—"}
+                                    </p>
+                                </div>
+                            ))
                         )}
                     </div>
 
-                    {/* Perfil lateral */}
+                    {/* Panel lateral de detalles */}
                     {selectedConvocatoria && (
-                        <div className="mt-10 bg-white rounded-lg shadow-md p-6 w-full max-w-3xl mx-auto border border-gray-200">
-                            <h3 className="text-xl font-semibold text-[#0A2E5C] mb-4">Detalles de la Convocatoria</h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-gray-700">
-                                <div>
-                                    <strong>Nombre:</strong> {selectedConvocatoria.nombre}
-                                </div>
-                                <div>
-                                    <strong>ID:</strong> {selectedConvocatoria.id}
-                                </div>
-                                <div>
-                                    <strong>Emisor:</strong> {selectedConvocatoria.emisor}
-                                </div>
-                                <div>
-                                    <strong>Fechas:</strong> {selectedConvocatoria.fechaInicio} – {selectedConvocatoria.fechaFin}
-                                </div>
-                                {selectedConvocatoria.anioEdicion && (
-                                    <div>
-                                        <strong>Año de edición:</strong> {selectedConvocatoria.anioEdicion}
-                                    </div>
-                                )}
+                        <div className="w-full lg:max-w-sm bg-white rounded-2xl shadow-lg p-6 border border-gray-200 self-start sticky top-20">
+                            <div className="flex justify-between items-start mb-4">
+                                <h3 className="text-xl font-bold text-[#0A2E5C]">📋 Detalles de la Convocatoria</h3>
+                                <span className="text-sm text-gray-400">ID: {selectedConvocatoria.id}</span>
+                            </div>
+                            <div className="space-y-2 text-sm text-gray-700">
+                                <p><strong>📌 Nombre:</strong> {selectedConvocatoria.nombre}</p>
+                                <p><strong>🏢 Emisor:</strong> {selectedConvocatoria.emisor}</p>
+                                <p><strong>📆 Fechas:</strong> {selectedConvocatoria.fechaInicio} – {selectedConvocatoria.fechaFin}</p>
+                                {selectedConvocatoria.anioEdicion && <p><strong>📅 Año de edición:</strong> {selectedConvocatoria.anioEdicion}</p>}
                                 {selectedConvocatoria.estado && (
-                                    <div>
-                                        <strong>Estado:</strong> {selectedConvocatoria.estado}
-                                    </div>
+                                    <p><strong>📣 Estado:</strong> <span className={`font-semibold ${selectedConvocatoria.estado === "Abierta" ? "text-green-600" : "text-gray-500"}`}>{selectedConvocatoria.estado}</span></p>
                                 )}
-                                {selectedConvocatoria.institucionOrganizadora && (
-                                    <div>
-                                        <strong>Institución organizadora:</strong> {selectedConvocatoria.institucionOrganizadora}
-                                    </div>
-                                )}
-                                {selectedConvocatoria.modalidad && (
-                                    <div>
-                                        <strong>Modalidad:</strong> {selectedConvocatoria.modalidad}
-                                    </div>
-                                )}
+                                {selectedConvocatoria.modalidad && <p><strong>🎯 Modalidad:</strong> {selectedConvocatoria.modalidad}</p>}
+                                {selectedConvocatoria.institucionOrganizadora && <p><strong>🏛️ Institución:</strong> {selectedConvocatoria.institucionOrganizadora}</p>}
                                 {selectedConvocatoria.descripcion && (
-                                    <div className="col-span-2">
-                                        <strong>Descripción:</strong> {selectedConvocatoria.descripcion}
+                                    <div>
+                                        <strong>📝 Descripción:</strong>
+                                        <p className="text-gray-600 mt-1">{selectedConvocatoria.descripcion}</p>
                                     </div>
                                 )}
                                 {(selectedConvocatoria.correoContacto || selectedConvocatoria.telefonoContacto) && (
-                                    <div className="col-span-2 mt-4">
-                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Contacto</h4>
-                                        {selectedConvocatoria.correoContacto && (
-                                            <p>
-                                                <strong>Correo:</strong> {selectedConvocatoria.correoContacto}
+                                    <div>
+                                        <h4 className="font-semibold text-[#0A2E5C] mt-3">📞 Contacto</h4>
+                                        {selectedConvocatoria.correoContacto && <p><strong>Correo:</strong> {selectedConvocatoria.correoContacto}</p>}
+                                        {selectedConvocatoria.telefonoContacto && <p><strong>Teléfono:</strong> {selectedConvocatoria.telefonoContacto}</p>}
+                                    </div>
+                                )}
+                                {selectedConvocatoria.maximoJueces !== undefined && (
+                                    <div>
+                                        <h4 className="font-semibold text-[#0A2E5C] mt-3">🧑‍⚖️ Registro de Jueces</h4>
+                                        {selectedConvocatoria.maximoJueces > 0 ? (
+                                            <p className="text-green-600 font-medium">
+                                                Aún puedes registrarte como juez (disponibles: {selectedConvocatoria.maximoJueces})
                                             </p>
-                                        )}
-                                        {selectedConvocatoria.telefonoContacto && (
-                                            <p>
-                                                <strong>Teléfono:</strong> {selectedConvocatoria.telefonoContacto}
+                                        ) : (
+                                            <p className="text-red-600 font-medium">
+                                                Registro cerrado — ya no hay cupo disponible
                                             </p>
                                         )}
                                     </div>
                                 )}
-                                {selectedConvocatoria.maximoJueces !== undefined && (
-                                <div className="col-span-2 mt-4">
-                                    <h4 className="font-semibold text-[#0A2E5C] mb-2">Registro de Jueces</h4>
-                                    <p>
-                                    {selectedConvocatoria.maximoJueces > 0 ? (
-                                        <span className="text-green-600 font-medium">
-                                        Aún puedes registrarte como juez (disponibles: {selectedConvocatoria.maximoJueces})
-                                        </span>
-                                    ) : (
-                                        <span className="text-red-600 font-medium">
-                                        Registro cerrado — ya no hay cupo disponible
-                                        </span>
-                                    )}
-                                    </p>
-                                </div>
-                                )}
-
                                 {selectedConvocatoria.estado === "Abierta" && !juezYaRegistrado && (
-                                <div className="mt-4 flex justify-end">
-                                    <button
-                                    disabled={selectedConvocatoria?.maximoJueces === 0}
-                                    className={`px-4 py-2 rounded text-white transition ${
-                                        selectedConvocatoria?.maximoJueces === 0
-                                        ? "bg-gray-400 cursor-not-allowed"
-                                        : "bg-blue-600 hover:bg-blue-700"
-                                    }`}
-                                    onClick={async () => {
-                                        if (selectedConvocatoria?.maximoJueces === 0) return;
-
-                                        try {
-                                        const res = await fetch(
-                                            `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}/registrar-juez`,
-                                            {
-                                            method: "POST",
-                                            headers: {
-                                                "Content-Type": "application/json",
-                                                Authorization: `Bearer ${localStorage.getItem("token")}`,
-                                            },
-                                            }
-                                        );
-
-                                        if (res.ok) {
-                                            alert("✅ Registro exitoso a la convocatoria");
-                                            setJuezYaRegistrado(true);
-                                            await fetchConvocatorias(); // actualiza datos
-                                        } else {
-                                            const msg = await res.text();
-                                            alert("❌ Error: " + msg);
-                                        }
-                                        } catch (err) {
-                                        alert("❌ Error de red");
-                                        }
-                                    }}
-                                    >
-                                    Registrarme como juez
-                                    </button>
-                                </div>
+                                    <div className="mt-4 flex justify-center">
+                                        <button
+                                            disabled={selectedConvocatoria.maximoJueces === 0}
+                                            className={`px-4 py-2 rounded text-white transition ${selectedConvocatoria.maximoJueces === 0
+                                                    ? "bg-gray-400 cursor-not-allowed"
+                                                    : "bg-blue-600 hover:bg-blue-700"
+                                                }`}
+                                            onClick={async () => {
+                                                if (selectedConvocatoria.maximoJueces === 0) return;
+                                                try {
+                                                    const res = await fetch(
+                                                        `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}/registrar-juez`,
+                                                        {
+                                                            method: "POST",
+                                                            headers: {
+                                                                "Content-Type": "application/json",
+                                                                Authorization: `Bearer ${localStorage.getItem("token")}`,
+                                                            },
+                                                        }
+                                                    );
+                                                    if (res.ok) {
+                                                        alert("✅ Registro exitoso a la convocatoria");
+                                                        setJuezYaRegistrado(true);
+                                                        await fetchConvocatorias();
+                                                    } else {
+                                                        const msg = await res.text();
+                                                        alert("❌ Error: " + msg);
+                                                    }
+                                                } catch (err) {
+                                                    alert("❌ Error de red");
+                                                }
+                                            }}
+                                        >
+                                            Registrarme como juez
+                                        </button>
+                                    </div>
                                 )}
 
                                 {juezYaRegistrado && (
-                                <p className="mt-4 text-green-700 font-semibold">
-                                    ✅ Ya estás registrado como juez en esta convocatoria.
-                                </p>
+                                    <p className="mt-4 text-green-700 font-semibold text-center">
+                                        ✅ Ya estás registrado como juez en esta convocatoria.
+                                    </p>
                                 )}
                             </div>
                         </div>
                     )}
                 </div>
+
             </main>
         </div>
     );

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 interface UsuarioInfo {
+  id: number;
   correo: string;
   rol: string;
   nombres: string;
@@ -23,12 +24,32 @@ interface UsuarioInfo {
   verificacionDosPasos: boolean;
 }
 
-interface Comentario {
+interface Evaluacion {
   id: number;
-  evaluador: string;
-  comentario: string;
-  imagenUrl?: string;
-  fecha: string; // Formato legible tipo "hace 2 horas"
+  juez: string;
+  fecha: string;
+  promedio: number;
+  titulo: string;
+  criterios: {
+    criterio: string;
+    puntaje: number;
+    observaciones: string;
+  }[];
+}
+
+interface ProyectoUsuarioDTO {
+  id: number;
+  titulo: string;
+  categoria: string;
+  impacto: string;
+  resumen: string;
+  palabrasClave: string;
+  presupuesto: string;
+  institucion: string;
+  fechaRegistro: string;
+  estado: string;
+  convocatoriaId?: number;
+  convocatoriaNombre?: string;
 }
 
 export default function EvaluacionesParticipante() {
@@ -36,7 +57,7 @@ export default function EvaluacionesParticipante() {
   const [user, setUser] = useState<UsuarioInfo | null>(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [activeTab, setActiveTab] = useState("Evaluaciones");
-  const [comentarios, setComentarios] = useState<Comentario[]>([]);
+  const [comentarios, setComentarios] = useState<Evaluacion[]>([]);
   const profileRef = useRef<HTMLDivElement>(null);
   const [rubrica, setRubrica] = useState<any | null>(null);
   const [rubricaCargando, setRubricaCargando] = useState(false);
@@ -87,6 +108,7 @@ export default function EvaluacionesParticipante() {
       try {
         const decoded: any = jwtDecode(token);
         setUser({
+          id: decoded.id,
           correo: decoded.sub,
           rol: decoded.rol,
           nombres: decoded.nombres,
@@ -106,6 +128,59 @@ export default function EvaluacionesParticipante() {
     // fetch("/api/comentarios").then(res => res.json()).then(setComentarios);
   }, []);
 
+  useEffect(() => {
+    if (!user?.id) return;
+
+    fetch(`http://localhost:8080/api/evaluaciones/proyecto/usuario/${user.id}/evaluaciones`)
+      .then(res => res.json())
+      .then((data) => {
+        console.log("Evaluaciones recibidas:", data);
+
+        const evaluacionesAgrupadas: Evaluacion[] = [];
+
+        data.forEach((proyecto: any) => {
+          const evaluacionesPorJuez: Record<number, Evaluacion> = {};
+
+          proyecto.evaluaciones.forEach((ev: any) => {
+            const juezId = ev.juez;
+            const juezNombre = ev.juezNombre || `Juez ID ${juezId}`;
+
+            if (!evaluacionesPorJuez[juezId]) {
+              evaluacionesPorJuez[juezId] = {
+                id: juezId,
+                juez: juezNombre || `Juez ID ${juezId}`,
+                titulo: proyecto.titulo,
+                fecha: new Date().toLocaleDateString(), // puedes cambiar si hay fecha real
+                promedio: 0,
+                criterios: [],
+              };
+            }
+
+            evaluacionesPorJuez[juezId].criterios.push({
+              puntaje: ev.puntaje,
+              observaciones: ev.observaciones,
+              criterio: ev.criterio,
+            });
+          });
+
+          // Calcular promedio
+          Object.values(evaluacionesPorJuez).forEach((evaluacion: any) => {
+            const total = evaluacion.criterios.reduce(
+              (acc: number, curr: any) => acc + curr.puntaje,
+              0
+            );
+            evaluacion.promedio = total / evaluacion.criterios.length;
+            evaluacionesAgrupadas.push(evaluacion);
+          });
+        });
+
+        setComentarios(evaluacionesAgrupadas);
+      })
+      .catch((err) => {
+        console.error("Error al cargar evaluaciones del usuario:", err);
+      });
+  }, [user]);
+
   return (
     <div className="min-h-screen flex font-sans">
       <aside className="fixed top-0 left-0 w-60 h-screen bg-[#0A2E5C] text-white flex flex-col py-6 px-4 z-50">
@@ -117,11 +192,10 @@ export default function EvaluacionesParticipante() {
         <nav className="flex flex-col space-y-2">
           <button
             onClick={() => handleNavigate("Inicio", "/dashboards/participante")}
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Inicio"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Inicio"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <Home size={20} /> Inicio
           </button>
@@ -132,11 +206,10 @@ export default function EvaluacionesParticipante() {
                 "/dashboards/participante/convocatorias"
               )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Convocatorias"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Convocatorias"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <FilePlus size={20} /> Convocatorias
           </button>
@@ -144,11 +217,10 @@ export default function EvaluacionesParticipante() {
             onClick={() =>
               handleNavigate("Proyecto", "/dashboards/participante/proyecto")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Proyecto"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Proyecto"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <FileText size={20} /> Proyecto
           </button>
@@ -156,11 +228,10 @@ export default function EvaluacionesParticipante() {
             onClick={() =>
               handleNavigate("Equipo", "/dashboards/participante/equipo")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Equipo"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Equipo"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <Users size={20} /> Equipo
           </button>
@@ -172,11 +243,10 @@ export default function EvaluacionesParticipante() {
                 "/dashboards/participante/evaluaciones"
               )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Evaluaciones"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Evaluaciones"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <CheckCircle size={20} /> Evaluaciones
           </button>
@@ -233,40 +303,65 @@ export default function EvaluacionesParticipante() {
                 Aún no hay comentarios o evaluaciones disponibles
               </h3>
               <p className="text-gray-500 max-w-xl px-4">
-                Esta sección mostrará los comentarios y resultados de tus
-                evaluaciones una vez que hayas participado en alguna
-                convocatoria y tus proyectos hayan sido revisados por los jueces
-                asignados.
+                Esta sección mostrará los comentarios y resultados de tus evaluaciones
+                una vez que tus proyectos hayan sido revisados por los jueces asignados.
               </p>
             </div>
           ) : (
-            comentarios.map((comentario) => (
-              <div
-                key={comentario.id}
-                className="bg-white shadow rounded-lg p-5 flex items-start justify-between border"
-              >
-                <div className="flex items-start gap-4">
-                  <img
-                    src={comentario.imagenUrl || "/avatar-default.png"}
-                    alt="evaluador"
-                    className="w-12 h-12 rounded-full object-cover"
-                  />
-                  <div>
-                    <p className="font-semibold text-[#2E2E2E]">
-                      {comentario.evaluador}
-                    </p>
-                    <p className="text-sm text-gray-600 mt-1">
-                      {comentario.comentario}
-                    </p>
+            comentarios.map((evaluacion) => {
+              const suma = evaluacion.criterios.reduce(
+                (acc, crit) => acc + crit.puntaje,
+                0
+              );
+              const totalMaximo = evaluacion.criterios.length * 25;
+              const calificacion = (suma / totalMaximo) * 100;
+
+              return (
+                <div
+                  key={evaluacion.id}
+                  className="bg-white rounded-2xl shadow-md border px-6 py-5 space-y-5 transition hover:shadow-lg"
+                >
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h2 className="text-lg font-bold text-[#0A2E5C] flex items-center gap-2">
+                        🧑‍⚖️ {evaluacion.juez}
+                      </h2>
+                      <p className="text-sm text-gray-600 mt-1">
+                        Proyecto:{" "}
+                        <span className="text-[#1C3F6A] font-medium">
+                          {evaluacion.titulo || "Sin título"}
+                        </span>
+                      </p>
+                      <p className="text-green-700 font-semibold mt-1 text-sm">
+                        Calificación final: {(evaluacion.promedio * 4).toFixed(2)} / 100
+                      </p>
+                    </div>
+                    <p className="text-xs text-gray-400">{evaluacion.fecha}</p>
+                  </div>
+
+                  <div className="space-y-3">
+                    {evaluacion.criterios.map((crit, i) => (
+                      <div
+                        key={i}
+                        className="bg-gray-50 p-4 rounded-lg border flex justify-between items-start"
+                      >
+                        <div>
+                          <p className="font-semibold text-[#2E2E2E]">{crit.criterio}</p>
+                          <p className="text-gray-700 text-sm mt-1">
+                            <span className="font-medium">Comentario:</span>{" "}
+                            <em>{crit.observaciones || "Sin observaciones"}</em>
+                          </p>
+                        </div>
+                        <p className="text-sm text-[#0A2E5C] font-bold">Puntaje: {crit.puntaje}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <span className="text-xs text-gray-400">
-                  {comentario.fecha}
-                </span>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
+
       </main>
     </div>
   );
