@@ -112,23 +112,28 @@ public class InvestigadorAdminController {
         document.open();
 
         Font titulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, Color.BLACK);
-        Font columna = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
+        Font encabezado = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, Color.BLACK);
         Font normal = FontFactory.getFont(FontFactory.HELVETICA, 12, Color.BLACK);
 
         // Título principal
         document.add(new Paragraph("Padrón de Investigadores\n\n", titulo));
 
-        // Encabezados de columnas
-        document.add(new Paragraph("Nombre                           | Especialidad\n", columna));
-        document.add(new Paragraph("---------------------------------------------------------------\n", normal));
+        // Encabezados
+        document.add(new Paragraph(
+                "Nombre                                | Especialidad                | Clave Identificación",
+                encabezado));
+        document.add(new Paragraph(
+                "------------------------------------------------------------------------------------------", normal));
 
         // Lista horizontal
         for (InvestigadorRevisionDTO inv : investigadores) {
             String nombre = inv.getNombreCompleto();
             String especialidad = inv.getEspecialidad() != null ? inv.getEspecialidad() : "N/A";
-            // Ajusta el padding manual para que quede alineado (puedes mejorar el formato
-            // si tienes muchos nombres largos)
-            String linea = String.format("%-35s | %s", nombre, especialidad);
+            String clave = inv.getClaveIdentificacion() != null ? inv.getClaveIdentificacion() : "N/A";
+
+            // Ajusta el padding a tu gusto
+            String linea = String.format("%-35s | %-25s | %s", nombre, especialidad, clave);
+
             document.add(new Paragraph(linea, normal));
         }
 
