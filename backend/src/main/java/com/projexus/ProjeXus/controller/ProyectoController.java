@@ -52,6 +52,16 @@ public class ProyectoController {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @GetMapping("/convocatoria/mas-popular")
+    public ResponseEntity<Map<String, Object>> getConvocatoriaMasPopular() {
+        return ResponseEntity.ok(proyectoService.obtenerConvocatoriaMasPopular());
+    }
+
+    @GetMapping("/por-convocatoria")
+    public ResponseEntity<List<Map<String, Object>>> getProyectosPorConvocatoria() {
+        return ResponseEntity.ok(proyectoService.obtenerProyectosPorConvocatoria());
+    }
+
     @GetMapping
     public List<ProyectoDTO> obtenerTodos(@RequestParam(required = false) String correo) {
         if (correo != null) {

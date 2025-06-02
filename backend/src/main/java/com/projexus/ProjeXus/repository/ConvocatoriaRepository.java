@@ -22,4 +22,7 @@ public interface ConvocatoriaRepository extends JpaRepository<Convocatoria, Long
             "   COALESCE(c.fechaCierreOficial, '9999-12-31')" +
             ") ASC")
     List<Convocatoria> findConvocatoriasConEventosProximos();
+
+    long countByEstado(String estado);
+
 }

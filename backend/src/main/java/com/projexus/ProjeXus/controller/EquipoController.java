@@ -40,6 +40,11 @@ public class EquipoController {
     @Autowired
     private EquipoIntegranteRepository equipoIntegranteRepository;
 
+    @GetMapping("/count")
+    public long contarEquipos() {
+        return equipoRepository.contarTotalEquipos();
+    }
+
     // Crear equipo (puede o no asociarse a un proyecto)
     @PostMapping
     public ResponseEntity<?> crearEquipo(@RequestBody CrearEquipoProyectoDTO dto) {
