@@ -10,6 +10,7 @@ import com.projexus.ProjeXus.model.Proyecto;
 import com.projexus.ProjeXus.model.Usuario;
 import com.projexus.ProjeXus.repository.CambioProyectoRepository;
 import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
+import com.projexus.ProjeXus.repository.InscripcionProyectoRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.service.ProyectoService;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
@@ -45,7 +46,8 @@ public class ProyectoController {
     private InscripcionService inscripcionService;
     @Autowired
     private ProyectoRepository proyectoRepository;
-
+    @Autowired
+    private InscripcionProyectoRepository inscripcionProyectoRepository;
     @Autowired
     private InscripcionProyectoService inscripcionProyectoService;
 
@@ -113,18 +115,28 @@ public class ProyectoController {
         }
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> eliminarProyecto(@PathVariable Integer id) {
-        try {
-            proyectoService.eliminar(id);
-            return ResponseEntity.ok("Proyecto eliminado correctamente");
-        } catch (EntityNotFoundException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error interno al eliminar el proyecto: " + e.getMessage());
+       @DeleteMapping("/{id}")
+public ResponseEntity<?> eliminarProyecto(@PathVariable Integer id) {
+    try {
+        // Verifica si el proyecto existe
+        if (!proyectoRepository.existsById(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("❌ Proyecto no encontrado");
         }
+
+        // Convierte Integer → Long para usar en el repositorio de inscripciones
+        inscripcionProyectoRepository.deleteByProyectoId(id.longValue());
+
+        // Elimina el proyecto
+        proyectoRepository.deleteById(id);
+
+        return ResponseEntity.ok("✅ Proyecto eliminado correctamente");
+    } catch (Exception e) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("❌ Error interno al eliminar el proyecto: " + e.getMessage());
     }
+}
+
+
 
     @PutMapping("/{id}")
     public ResponseEntity<Proyecto> actualizarProyecto(@PathVariable Integer id, @RequestBody Proyecto proyecto) {

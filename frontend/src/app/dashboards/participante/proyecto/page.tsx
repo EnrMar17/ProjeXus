@@ -148,6 +148,7 @@ export default function ProyectoParticipante() {
   const [mostrarModal, setMostrarModal] = useState(false);
   const [tituloModal, setTituloModal] = useState("");
   const [descripcionModal, setDescripcionModal] = useState("");
+  
 
   const obtenerHistorial = async (idProyecto) => {
     try {
@@ -210,7 +211,7 @@ export default function ProyectoParticipante() {
     onChange,
     options,
     placeholder,
-    disabled = false,
+    readOnly = false,
   }) {
     return (
       <div className="relative">
@@ -218,8 +219,8 @@ export default function ProyectoParticipante() {
         <select
           className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]"
           value={value || ""}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
+          onChange={(e) => !readOnly && onChange?.(e.target.value)}
+          readOnly={readOnly}
         >
           <option value="">{placeholder}</option>
           {options.map((opt) => (
@@ -394,7 +395,7 @@ export default function ProyectoParticipante() {
 
   useEffect(() => {
     const usuario = JSON.parse(localStorage.getItem("usuario") || "{}");
-    if (usuario?.institucion) {
+    if (usuario?.institucion  && !nuevoProyecto.institucion) {
       setNuevoProyecto((prev) => ({
         ...prev,
         institucion: usuario.institucion,
@@ -880,7 +881,7 @@ export default function ProyectoParticipante() {
               <InputIcon
                 icon={<FileText />}
                 placeholder="Título del proyecto"
-                value={nuevoProyecto.titulo}
+                value={nuevoProyecto.titulo || "" }
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, titulo: v }))
                 }
@@ -888,7 +889,7 @@ export default function ProyectoParticipante() {
               <InputIcon
                 icon={<Tag />}
                 placeholder="Categoría"
-                value={nuevoProyecto.categoria}
+                value={nuevoProyecto.categoria || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, categoria: v }))
                 }
@@ -896,14 +897,14 @@ export default function ProyectoParticipante() {
               <InputIcon
                 icon={<Target />}
                 placeholder="Impacto"
-                value={nuevoProyecto.impacto}
+                value={nuevoProyecto.impacto || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, impacto: v }))
                 }
               />
               <SelectIcon
                 icon={<Layers />}
-                value={nuevoProyecto.area_conocimiento}
+                value={nuevoProyecto.area_conocimiento || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({
                     ...prev,
@@ -916,7 +917,7 @@ export default function ProyectoParticipante() {
               <InputIcon
                 icon={<Type />}
                 placeholder="Palabras clave"
-                value={nuevoProyecto.palabrasClave}
+                value={nuevoProyecto.palabrasClave || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, palabrasClave: v }))
                 }
@@ -924,7 +925,7 @@ export default function ProyectoParticipante() {
               <InputIcon
                 icon={<DollarSign />}
                 placeholder="Presupuesto estimado"
-                value={nuevoProyecto.presupuesto}
+                value={nuevoProyecto.presupuesto || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, presupuesto: v }))
                 }
@@ -987,7 +988,7 @@ export default function ProyectoParticipante() {
               <TextareaIcon
                 icon={<BookOpenText />}
                 placeholder="Resumen del proyecto"
-                value={nuevoProyecto.resumen}
+                value={nuevoProyecto.resumen || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, resumen: v }))
                 }
@@ -995,7 +996,7 @@ export default function ProyectoParticipante() {
               <TextareaIcon
                 icon={<BookOpen />}
                 placeholder="Metodología"
-                value={nuevoProyecto.metodologia}
+                value={nuevoProyecto.metodologia || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, metodologia: v }))
                 }
@@ -1003,7 +1004,7 @@ export default function ProyectoParticipante() {
               <TextareaIcon
                 icon={<ListChecks />}
                 placeholder="Impacto social"
-                value={nuevoProyecto.impacto_social}
+                value={nuevoProyecto.impacto_social || ""}
                 onChange={(v) =>
                   setNuevoProyecto((prev) => ({ ...prev, impacto_social: v }))
                 }
@@ -1013,6 +1014,7 @@ export default function ProyectoParticipante() {
             {/* Botones */}
             <div className="mt-10 flex flex-wrap justify-end gap-4">
               <button
+               type="button"
                 onClick={() => {
                   if (validarCampos()) {
                     setMostrarPrevisualizacion(true);
@@ -1146,6 +1148,7 @@ export default function ProyectoParticipante() {
 
               <div className="flex justify-end gap-4 mt-8">
                 <button
+                type="button"
                   onClick={() => {
                     if (validarCampos()) {
                       setMostrarPrevisualizacion(true);
@@ -1349,16 +1352,23 @@ export default function ProyectoParticipante() {
                 );
                 if (confirmar) {
                   try {
+                    const token = localStorage.getItem("token");
                     const res = await fetch(
                       `http://localhost:8080/api/proyectos/${proyectoAEliminar}`,
                       {
                         method: "DELETE",
+                        headers: {
+                      Authorization: `Bearer ${token}`,
+                      "Content-Type": "application/json"
+                    },
                       }
                     );
 
-                    if (!res.ok)
+                    if (!res.ok){
+                      const errorText = await res.text(); // 👈 muestra el mensaje real
+                      console.error("Error al eliminar proyecto:", errorText);
                       throw new Error("Error al eliminar el proyecto");
-
+                    }
                     alert("Proyecto eliminado exitosamente");
                     setProyectoAEliminar("");
                     setMostrarFormularioEliminar(false);
