@@ -2,6 +2,7 @@ package com.projexus.ProjeXus.service;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
 import com.projexus.ProjeXus.dto.ProyectoDTO;
+import com.projexus.ProjeXus.dto.ProyectoDetalleDTO;
 import com.projexus.ProjeXus.model.Proyecto;
 import java.util.List;
 import java.util.Map;
@@ -26,5 +27,7 @@ public interface ProyectoService {
     List<Map<String, Object>> obtenerProyectosPorConvocatoria();
 
     Map<String, Object> obtenerConvocatoriaMasPopular();
+
+    ProyectoDetalleDTO obtenerDetallePorId(Integer id);
 
 }

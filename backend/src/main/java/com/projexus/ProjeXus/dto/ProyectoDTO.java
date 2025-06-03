@@ -25,9 +25,12 @@ public class ProyectoDTO {
     private Double calificacionEstatal;
     private Double calificacionNacional;
     private String comentariosGenerales;
+    //private Long faseId;
+    private String faseNombre;
     private String lider;
     private int integrantes;
     private String modalidad;
+    private String documentoPdfUrl;
     private FaseTipoDTO faseTipo;
 
     

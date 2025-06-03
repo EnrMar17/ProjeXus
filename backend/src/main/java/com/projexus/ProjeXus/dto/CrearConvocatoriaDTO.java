@@ -51,9 +51,11 @@ public class CrearConvocatoriaDTO {
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate fechaCierreOficial;
 
+    private String imagenUrl;
+
     // Getters y Setters
     public Long getRubricaId() {
-    return rubricaId;
+        return rubricaId;
     }
 
     public void setRubricaId(Long rubricaId) {
@@ -235,8 +237,9 @@ public class CrearConvocatoriaDTO {
     public void setAclaracionesModalidad(String aclaracionesModalidad) {
         this.aclaracionesModalidad = aclaracionesModalidad;
     }
+
     public Integer getMaximoJueces() {
-    return maximoJueces;
+        return maximoJueces;
     }
 
     public void setMaximoJueces(Integer maximoJueces) {
@@ -250,11 +253,20 @@ public class CrearConvocatoriaDTO {
     public void setFaseTipoId(Long faseTipoId) {
         this.faseTipoId = faseTipoId;
     }
+
     public String getArea() {
-    return area;
+        return area;
     }
 
     public void setArea(String area) {
         this.area = area;
-}
+    }
+
+    public String getImagenUrl() {
+        return imagenUrl;
+    }
+
+    public void setImagenUrl(String imagenUrl) {
+        this.imagenUrl = imagenUrl;
+    }
 }

@@ -2,9 +2,21 @@ package com.projexus.ProjeXus.service.impl;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
 import com.projexus.ProjeXus.dto.ProyectoDTO;
-import com.projexus.ProjeXus.dto.FaseTipoDTO;
-import com.projexus.ProjeXus.model.*;
-import com.projexus.ProjeXus.repository.*;
+import com.projexus.ProjeXus.dto.ProyectoDetalleDTO;
+import com.projexus.ProjeXus.model.CambioProyecto;
+import com.projexus.ProjeXus.model.Convocatoria;
+import com.projexus.ProjeXus.model.EquipoIntegrante;
+import com.projexus.ProjeXus.model.Fase;
+import com.projexus.ProjeXus.model.FaseTipo;
+import com.projexus.ProjeXus.model.InscripcionProyecto;
+import com.projexus.ProjeXus.model.Proyecto;
+import com.projexus.ProjeXus.model.Usuario;
+import com.projexus.ProjeXus.repository.CambioProyectoRepository;
+import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
+import com.projexus.ProjeXus.repository.EquipoIntegranteRepository;
+import com.projexus.ProjeXus.repository.FaseRepository;
+import com.projexus.ProjeXus.repository.FaseTipoRepository;
+import com.projexus.ProjeXus.repository.ProyectoRepository;
 import com.projexus.ProjeXus.service.ActividadRecienteService;
 import com.projexus.ProjeXus.service.ProyectoService;
 
@@ -30,6 +42,9 @@ public class ProyectoServiceImpl implements ProyectoService {
     @Autowired
     private EquipoIntegranteRepository equipoIntegranteRepository;
 
+    @Autowired
+    private FaseTipoRepository faseTipoRepository;
+
     public ProyectoServiceImpl(
             ProyectoRepository proyectoRepository,
             CambioProyectoRepository cambioRepo,
@@ -48,8 +63,12 @@ public class ProyectoServiceImpl implements ProyectoService {
         Convocatoria convocatoria = convocatoriaRepository.findById(dto.getConvocatoriaId())
                 .orElseThrow(() -> new RuntimeException("Convocatoria no encontrada"));
 
-        Fase fase = faseRepository.findByConvocatoriaId(convocatoria.getId())
-                .orElseThrow(() -> new RuntimeException("No hay fase registrada para esta convocatoria"));
+        // Buscar FaseTipo como entidad si viene el id:
+        FaseTipo faseTipo = null;
+        if (dto.getFaseTipoId() != null) {
+            faseTipo = faseTipoRepository.findById(dto.getFaseTipoId())
+                    .orElseThrow(() -> new RuntimeException("FaseTipo no encontrada"));
+        }
 
         Proyecto proyecto = new Proyecto();
         proyecto.setTitulo(dto.getTitulo());
@@ -59,13 +78,17 @@ public class ProyectoServiceImpl implements ProyectoService {
         proyecto.setPalabrasClave(dto.getPalabrasClave());
         proyecto.setPresupuesto(dto.getPresupuesto());
         proyecto.setMetodologia(dto.getMetodologia());
-        proyecto.setImpacto_social(dto.getImpacto_social());
+        proyecto.setImpacto_social(dto.getImpactoSocial());
         proyecto.setInstitucion(dto.getInstitucion());
         proyecto.setArea_conocimiento(dto.getArea_conocimiento());
         proyecto.setFechaRegistro(dto.getFechaRegistro());
-        proyecto.setCorreo("");
+        proyecto.setCorreo(dto.getCorreo() != null ? dto.getCorreo() : "");
+        proyecto.setDocumentos(dto.getDocumentoPdfUrl());
+        proyecto.setEstado(dto.getEstado());
+        proyecto.setEvaluacionesRealizadas(
+                dto.getEvaluacionesRealizadas() != null ? dto.getEvaluacionesRealizadas() : 0);
         proyecto.setConvocatoria(convocatoria);
-        proyecto.setFase(fase);
+        proyecto.setFaseTipo(faseTipo); // <--- Aquí ahora es la entidad, no el id
 
         actividadRecienteService.registrarActividad(
                 "Sistema", "Se creó un nuevo proyecto titulado: " + proyecto.getTitulo());
@@ -207,7 +230,8 @@ public class ProyectoServiceImpl implements ProyectoService {
                             });
                 }
             } else if ("INDIVIDUAL".equalsIgnoreCase(modalidad)) {
-                List<InscripcionProyecto> inscripciones = inscripcionProyectoRepository.findByProyectoId(p.getId().longValue());
+                List<InscripcionProyecto> inscripciones = inscripcionProyectoRepository
+                        .findByProyectoId(p.getId().longValue());
                 dto.setIntegrantes(inscripciones.size());
 
                 if (!inscripciones.isEmpty()) {
@@ -257,4 +281,12 @@ public class ProyectoServiceImpl implements ProyectoService {
             return dto;
         }).collect(Collectors.toList());
     }
-} 
+
+    @Override
+    public ProyectoDetalleDTO obtenerDetallePorId(Integer id) {
+        Proyecto proyecto = proyectoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
+        return new ProyectoDetalleDTO(proyecto);
+    }
+
+}
