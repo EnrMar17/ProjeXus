@@ -634,7 +634,7 @@ useEffect(() => {
           mostrar={modalInfo.mostrar}
           titulo={modalInfo.titulo}
           descripcion={modalInfo.descripcion}
-          onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+          onCerrar={() => setModalInfo({ ...modalInfo, mostrar: false })}
         />
 
         {mostrarModalEvaluacion && proyectoSeleccionado && (
