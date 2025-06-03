@@ -169,36 +169,8 @@ export default function DashboardParticipante({ user, convocatorias }: Props) {
           </div>
         </div>
 
-        {/* Stepper visual */}
-        <div className="flex items-center gap-4 mt-4">
-          {fases.map((fase, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <div
-                className={`w-6 h-6 rounded-full text-xs flex items-center justify-center font-bold ${
-                  fase === faseProyecto
-                    ? "bg-[#4FA2D4] text-white"
-                    : "bg-gray-200 text-gray-500"
-                }`}
-              >
-                {i + 1}
-              </div>
-              <span
-                className={
-                  fase === faseProyecto
-                    ? "text-[#4FA2D4] font-semibold"
-                    : "text-gray-500"
-                }
-              >
-                {fase}
-              </span>
-              {i < fases.length - 1 && (
-                <div className="w-6 h-[2px] bg-gray-300"></div>
-              )}
-            </div>
-          ))}
-        </div>
-        {/* Sección resumen general */}
-        <div className="bg-white p-4 rounded-lg shadow mb-6">
+        {/* Sección resumen general con más espacio arriba */}
+        <div className="bg-white p-4 rounded-lg shadow mb-6 mt-6">
           <h3 className="text-lg font-semibold text-[#4FA2D4] mb-3">
             Resumen general
           </h3>
@@ -230,33 +202,9 @@ export default function DashboardParticipante({ user, convocatorias }: Props) {
                     : "bg-yellow-100 text-yellow-700"
                 }`}
               >
-                {convocatoria?.fase || "Local"}
+                {convocatoria?.fase || "Desconocida"}
               </span>
             </div>
-          </div>
-        </div>
-
-        {/* Fases del proceso */}
-        <div className="bg-white p-4 rounded-lg shadow mb-6">
-          <h3 className="text-lg font-semibold text-[#4FA2D4] mb-3">
-            Estado del proceso
-          </h3>
-          <div className="flex items-center space-x-4 text-sm">
-            <span className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-700 font-semibold">
-              ✔️ Inscripción
-            </span>{" "}
-            <span className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-700 font-semibold">
-              ✔️ Equipo
-            </span>
-            <span className="px-2 py-1 rounded-full text-xs bg-blue-100 text-[#4FA2D4] font-semibold">
-              ⏳ Proyecto
-            </span>
-            <span className="px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-550 font-medium">
-              🔲 Evaluación
-            </span>
-            <span className="px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-550 font-medium">
-              🔲 Resultados
-            </span>
           </div>
         </div>
 
@@ -279,20 +227,6 @@ export default function DashboardParticipante({ user, convocatorias }: Props) {
             </p>
           </div>
         )}
-
-        {/* Actividad reciente */}
-        <div className="bg-white p-4 rounded-lg shadow">
-          <h3 className="text-lg font-semibold text-[#4FA2D4] mb-3">
-            Actividad reciente
-          </h3>
-          <ul className="text-sm text-gray-700 space-y-1">
-            <li>📁 Registraste tu proyecto “EcoSmart” — 01 Jun 2025</li>
-            <li>👥 Te uniste al equipo “Innovadores 2025” — 27 May 2025</li>
-            <li>
-              ✅ Te inscribiste a la convocatoria “KikeGay4” — 25 May 2025
-            </li>
-          </ul>
-        </div>
       </div>
 
       {/* Columna derecha: Convocatorias */}
@@ -332,8 +266,10 @@ export default function DashboardParticipante({ user, convocatorias }: Props) {
                   {conv.nombre}
                 </h3>
                 <p className="text-sm text-gray-700">
-                  Modalidad: {conv.modalidad}
+                  Modalidad:{" "}
+                  {conv.modalidad === "equipos" ? "Por equipos" : "Individual"}
                 </p>
+
                 <p className="text-sm text-gray-700 flex items-center">
                   Estado actual:
                   {conv.estado === "Abierta" && (
@@ -367,17 +303,17 @@ export default function DashboardParticipante({ user, convocatorias }: Props) {
                     onClick={() =>
                       router.push("/dashboards/participante/proyecto")
                     }
-                    className="text-sm text-white bg-[#4FA2D4] hover:bg-[#3b90c3] px-3 py-1 rounded"
+                    className="text-sm text-white bg-[#4FA2D4] hover:bg-[#3b90c3] px-3 py-1 rounded cursor-pointer"
                   >
-                    Ir a mi Proyecto
+                    Ir a Proyectos
                   </button>
                   <button
                     onClick={() =>
                       router.push("/dashboards/participante/equipo")
                     }
-                    className="text-sm text-[#4FA2D4] border border-[#4FA2D4] px-3 py-1 rounded hover:bg-[#f0faff]"
+                    className="text-sm text-[#4FA2D4] border border-[#4FA2D4] px-3 py-1 rounded cursor-pointer hover:bg-[#f0faff]"
                   >
-                    Ir a mi Equipo
+                    Ir a Equipos
                   </button>
                 </div>
               </div>
