@@ -758,7 +758,6 @@ export default function ConcocatoriasPage() {
                                     <span>Nombre</span>
                                     <span>ID</span>
                                     <span>Emisor</span>
-                                    <span>Fechas</span>
                                     <span>Inscritos</span>
                                     <span>Máx. jueces</span>
                                     <span>Rúbrica</span>
@@ -769,7 +768,7 @@ export default function ConcocatoriasPage() {
                                 {convocatoriasFiltradas.map((convocatoria) => (
                                     <div
                                         key={convocatoria.id}
-                                        className="grid grid-cols-8 bg-white px-4 py-3 rounded shadow-sm hover:bg-[#f1f9ff] cursor-pointer"
+                                        className="grid grid-cols-7 bg-white px-4 py-3 rounded shadow-sm hover:bg-[#f1f9ff] cursor-pointer"
                                         onClick={async () => {
                                             setSelectedConvocatoria(convocatoria);
                                             console.log("Convocatoria seleccionada:", convocatoria);
@@ -795,9 +794,6 @@ export default function ConcocatoriasPage() {
                                         <span>{convocatoria.nombre}</span>
                                         <span>{convocatoria.id}</span>
                                         <span>{convocatoria.emisor}</span>
-                                        <span>
-                                            {convocatoria.fechaPublicacion} – {convocatoria.fechaCierreOficial}
-                                        </span>
                                         <span>{inscritosPorConvocatoria[convocatoria.id] ?? "Cargando..."}</span>
                                         <span>{convocatoria.maximoJueces ?? "-"}</span>
                                         <span>{convocatoria.rubrica?.nombre ?? "Default"}</span>

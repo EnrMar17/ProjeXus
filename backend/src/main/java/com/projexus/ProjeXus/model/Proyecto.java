@@ -178,6 +178,10 @@ public class Proyecto {
         this.equipo = equipo;
     }
 
+    public Long getFaseTipoId() {
+        return faseTipo != null ? faseTipo.getId() : null;
+    }
+
     /*
      * public Fase getFase() {
      * return fase;

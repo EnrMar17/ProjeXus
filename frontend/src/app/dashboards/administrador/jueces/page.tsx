@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import {useRouter} from "next/navigation";
-import {useRef} from "react";
-import {jwtDecode} from "jwt-decode";
-import {useState, useEffect} from "react";
+import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { jwtDecode } from "jwt-decode";
+import { useState, useEffect } from "react";
 import {
     User,
     Home,
@@ -18,6 +18,13 @@ import {
     Settings,
     SlidersHorizontal,
     UserCircle,
+    Bell,
+    BarChart3,
+    Users,
+    LineChart,
+    School,
+    Gavel,
+    FilePlus,
 } from "lucide-react";
 
 interface DocumentoInvestigadorDTO {
@@ -56,7 +63,7 @@ export default function JuecesPage() {
     const [mensaje, setMensaje] = useState("");
     const [search, setSearch] = useState("");
     const [ordenAsc, setOrdenAsc] = useState(true);
-    const [filtros, setFiltros] = useState({edadMin: "", edadMax: ""});
+    const [filtros, setFiltros] = useState({ edadMin: "", edadMax: "" });
     const [showPopup, setShowPopup] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const profileRef = useRef<HTMLDivElement>(null);
@@ -148,15 +155,15 @@ export default function JuecesPage() {
     };
 
     const juecesFiltrados = jueces
-    .filter((juez) => {
-        const matchBusqueda =
-            juez.nombreCompleto.toLowerCase().includes(search.toLowerCase()) ||
-            juez.correo.toLowerCase().includes(search.toLowerCase());
-        return matchBusqueda;
-    })
-    .sort((a, b) =>
-        ordenAsc ? a.nombreCompleto.localeCompare(b.nombreCompleto) : b.nombreCompleto.localeCompare(a.nombreCompleto)
-    );
+        .filter((juez) => {
+            const matchBusqueda =
+                juez.nombreCompleto.toLowerCase().includes(search.toLowerCase()) ||
+                juez.correo.toLowerCase().includes(search.toLowerCase());
+            return matchBusqueda;
+        })
+        .sort((a, b) =>
+            ordenAsc ? a.nombreCompleto.localeCompare(b.nombreCompleto) : b.nombreCompleto.localeCompare(a.nombreCompleto)
+        );
 
     return (
         <div className="min-h-screen flex bg-[#fdfbfb] font-sans">
@@ -169,73 +176,64 @@ export default function JuecesPage() {
                 <nav className="flex flex-col space-y-2">
                     <button
                         onClick={() => handleNavigate("Inicio", "/dashboards/administrador")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Inicio" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Home size={18} /> Inicio
                     </button>
 
                     <button
-                        onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
-                        <Users2 size={18} /> Jueces
+                        <FilePlus size={18} /> Convocatorias
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Proyectos", "/dashboards/administrador/proyectos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Proyectos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <FileText size={18} /> Proyectos
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Equipos", "/dashboards/administrador/equipos")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Equipos" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <Users2 size={18} /> Equipos
                     </button>
 
                     <button
-                        onClick={() => handleNavigate("Convocatorias", "/dashboards/administrador/convocatorias")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Convocatorias" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        onClick={() => handleNavigate("Jueces", "/dashboards/administrador/jueces")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Jueces" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
-                        <Settings size={18} /> Convocatorias
-                    </button>
-
-                    <button
-                        onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
-                    >
-                        <BarChart2 size={18} /> Estadísticas
+                        <Gavel size={18} /> Jueces
                     </button>
 
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/usuarios")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Usuarios" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
                         <UserCircle size={18} /> Usuarios
                     </button>
                     <button
                         onClick={() => handleNavigate("Usuarios", "/dashboards/administrador/instituciones")}
-                        className={`flex items-center gap-2 px-4 py-2 rounded ${
-                            activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Instituciones" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
                     >
-                        <UserCircle size={18} /> Instituciones
+                        <School size={18} /> Instituciones
+                    </button>
+                    <button
+                        onClick={() => handleNavigate("Estadisticas", "/dashboards/administrador/estadisticas")}
+                        className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Estadisticas" ? "bg-[#4FA2D4] text-white" : "hover:bg-[#1C3F6A]"
+                            }`}
+                    >
+                        <BarChart3 size={18} /> Estadísticas
                     </button>
                 </nav>
             </aside>
@@ -280,7 +278,7 @@ export default function JuecesPage() {
                                             `http://localhost:8080/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
                                             {
                                                 method: "PUT",
-                                                headers: {"Content-Type": "application/json"},
+                                                headers: { "Content-Type": "application/json" },
                                                 body: JSON.stringify({
                                                     nuevaContrasena: nuevaContrasena,
                                                 }),
@@ -352,17 +350,15 @@ export default function JuecesPage() {
                 <div className="flex gap-2 mb-6">
                     <button
                         onClick={() => setTab("pendientes")}
-                        className={`px-4 py-2 rounded ${
-                            tab === "pendientes" ? "bg-[#4FA2D4] text-white" : "bg-gray-200 text-gray-700"
-                        }`}
+                        className={`px-4 py-2 rounded ${tab === "pendientes" ? "bg-[#4FA2D4] text-white" : "bg-gray-200 text-gray-700"
+                            }`}
                     >
                         Pendientes de Validación
                     </button>
                     <button
                         onClick={() => setTab("padron")}
-                        className={`px-4 py-2 rounded ${
-                            tab === "padron" ? "bg-[#4FA2D4] text-white" : "bg-gray-200 text-gray-700"
-                        }`}
+                        className={`px-4 py-2 rounded ${tab === "padron" ? "bg-[#4FA2D4] text-white" : "bg-gray-200 text-gray-700"
+                            }`}
                     >
                         Padrón de Investigadores
                     </button>
@@ -412,7 +408,7 @@ export default function JuecesPage() {
                                 min="0"
                                 className="border px-3 py-1 rounded w-full"
                                 value={filtros.edadMin}
-                                onChange={(e) => setFiltros({...filtros, edadMin: e.target.value})}
+                                onChange={(e) => setFiltros({ ...filtros, edadMin: e.target.value })}
                             />
                         </div>
                         <div className="mb-4">
@@ -422,12 +418,12 @@ export default function JuecesPage() {
                                 min="0"
                                 className="border px-3 py-1 rounded w-full"
                                 value={filtros.edadMax}
-                                onChange={(e) => setFiltros({...filtros, edadMax: e.target.value})}
+                                onChange={(e) => setFiltros({ ...filtros, edadMax: e.target.value })}
                             />
                         </div>
                         <div className="flex justify-end">
                             <button
-                                onClick={() => setFiltros({edadMin: "", edadMax: ""})}
+                                onClick={() => setFiltros({ edadMin: "", edadMax: "" })}
                                 className="text-sm text-[#4FA2D4] hover:underline"
                             >
                                 Limpiar filtros
@@ -459,11 +455,10 @@ export default function JuecesPage() {
                                         <tr
                                             key={juez.usuarioId}
                                             onClick={() => setSelectedJudge(juez)}
-                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${
-                                                selectedJudge?.usuarioId === juez.usuarioId
+                                            className={`bg-white shadow-sm hover:shadow-md cursor-pointer transition duration-200 ${selectedJudge?.usuarioId === juez.usuarioId
                                                     ? "ring-2 ring-[#4FA2D4]"
                                                     : ""
-                                            }`}
+                                                }`}
                                         >
                                             <td className="px-4 py-3">{juez.nombreCompleto}</td>
                                             <td className="px-4 py-3">{juez.institucionAdscripcion}</td>
@@ -521,33 +516,33 @@ export default function JuecesPage() {
                                 <div className="mt-4">
                                     <h4 className="font-bold mb-2">Identificación Oficial</h4>
                                     {selectedJudge.documentos.filter((doc) => doc.categoria === "identidad").length >
-                                    0 ? (
+                                        0 ? (
                                         selectedJudge.documentos
-                                        .filter((doc) => doc.categoria === "identidad")
-                                        .map((doc) => (
-                                            <div key={doc.id} className="mb-3">
-                                                <a
-                                                    href={doc.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-[#0A2E5C] underline font-medium"
-                                                >
-                                                    {doc.nombreOriginal}
-                                                </a>
-                                                {doc.url && doc.url.endsWith(".pdf") && (
-                                                    <iframe
-                                                        src={doc.url}
-                                                        width="100%"
-                                                        height="120px"
-                                                        className="rounded mt-1 border"
-                                                    />
-                                                )}
-                                                <p className="text-xs text-gray-500">
-                                                    {doc.tipo} |{" "}
-                                                    {doc.fechaSubida ? new Date(doc.fechaSubida).toLocaleString() : ""}
-                                                </p>
-                                            </div>
-                                        ))
+                                            .filter((doc) => doc.categoria === "identidad")
+                                            .map((doc) => (
+                                                <div key={doc.id} className="mb-3">
+                                                    <a
+                                                        href={doc.url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-[#0A2E5C] underline font-medium"
+                                                    >
+                                                        {doc.nombreOriginal}
+                                                    </a>
+                                                    {doc.url && doc.url.endsWith(".pdf") && (
+                                                        <iframe
+                                                            src={doc.url}
+                                                            width="100%"
+                                                            height="120px"
+                                                            className="rounded mt-1 border"
+                                                        />
+                                                    )}
+                                                    <p className="text-xs text-gray-500">
+                                                        {doc.tipo} |{" "}
+                                                        {doc.fechaSubida ? new Date(doc.fechaSubida).toLocaleString() : ""}
+                                                    </p>
+                                                </div>
+                                            ))
                                     ) : (
                                         <p className="text-gray-500">No hay documento de identificación</p>
                                     )}
@@ -557,33 +552,33 @@ export default function JuecesPage() {
                                 <div className="mt-6">
                                     <h4 className="font-bold mb-2">Documentos Académicos</h4>
                                     {selectedJudge.documentos.filter((doc) => doc.categoria !== "identidad").length >
-                                    0 ? (
+                                        0 ? (
                                         selectedJudge.documentos
-                                        .filter((doc) => doc.categoria !== "identidad")
-                                        .map((doc) => (
-                                            <div key={doc.id} className="mb-3">
-                                                <a
-                                                    href={doc.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-[#0A2E5C] underline font-medium"
-                                                >
-                                                    {doc.nombreOriginal}
-                                                </a>
-                                                {doc.url && doc.url.endsWith(".pdf") && (
-                                                    <iframe
-                                                        src={doc.url}
-                                                        width="100%"
-                                                        height="120px"
-                                                        className="rounded mt-1 border"
-                                                    />
-                                                )}
-                                                <p className="text-xs text-gray-500">
-                                                    {doc.tipo} | {doc.categoria} |{" "}
-                                                    {doc.fechaSubida ? new Date(doc.fechaSubida).toLocaleString() : ""}
-                                                </p>
-                                            </div>
-                                        ))
+                                            .filter((doc) => doc.categoria !== "identidad")
+                                            .map((doc) => (
+                                                <div key={doc.id} className="mb-3">
+                                                    <a
+                                                        href={doc.url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-[#0A2E5C] underline font-medium"
+                                                    >
+                                                        {doc.nombreOriginal}
+                                                    </a>
+                                                    {doc.url && doc.url.endsWith(".pdf") && (
+                                                        <iframe
+                                                            src={doc.url}
+                                                            width="100%"
+                                                            height="120px"
+                                                            className="rounded mt-1 border"
+                                                        />
+                                                    )}
+                                                    <p className="text-xs text-gray-500">
+                                                        {doc.tipo} | {doc.categoria} |{" "}
+                                                        {doc.fechaSubida ? new Date(doc.fechaSubida).toLocaleString() : ""}
+                                                    </p>
+                                                </div>
+                                            ))
                                     ) : (
                                         <p className="text-gray-500">No hay documentos académicos</p>
                                     )}
@@ -601,7 +596,7 @@ export default function JuecesPage() {
                                                 if (!motivo) return;
                                                 await fetch("http://localhost:8080/api/admin/investigador/validar", {
                                                     method: "POST",
-                                                    headers: {"Content-Type": "application/json"},
+                                                    headers: { "Content-Type": "application/json" },
                                                     body: JSON.stringify({
                                                         usuarioId: selectedJudge.usuarioId,
                                                         aprobado: false,
@@ -626,7 +621,7 @@ export default function JuecesPage() {
                                                 if (!window.confirm("¿Seguro que deseas ACEPTAR a este juez?")) return;
                                                 await fetch("http://localhost:8080/api/admin/investigador/validar", {
                                                     method: "POST",
-                                                    headers: {"Content-Type": "application/json"},
+                                                    headers: { "Content-Type": "application/json" },
                                                     body: JSON.stringify({
                                                         usuarioId: selectedJudge.usuarioId,
                                                         aprobado: true,
@@ -646,7 +641,7 @@ export default function JuecesPage() {
                                                 if (!motivo) return;
                                                 await fetch("http://localhost:8080/api/admin/investigador/validar", {
                                                     method: "POST",
-                                                    headers: {"Content-Type": "application/json"},
+                                                    headers: { "Content-Type": "application/json" },
                                                     body: JSON.stringify({
                                                         usuarioId: selectedJudge.usuarioId,
                                                         aprobado: false,
