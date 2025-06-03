@@ -654,7 +654,7 @@ export default function ConcocatoriasPage() {
           mostrar={modalInfo.mostrar}
           titulo={modalInfo.titulo}
           descripcion={modalInfo.descripcion}
-          onCerrar={() => setModalInfo({ ...modalInfo, mostrar: false })}
+          onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
         />
       </main>
     </div>

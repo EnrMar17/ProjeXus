@@ -162,7 +162,7 @@ export default function RegistroPage() {
         mostrar={mostrarModal}
         titulo={tituloModal}
         descripcion={descripcionModal}
-        onCerrar={() => setMostrarModal(false)}
+        onClose={() => setMostrarModal(false)}
       />
     </div>
   );

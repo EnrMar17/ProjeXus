@@ -216,7 +216,7 @@ export default function RegistroContraseña() {
         mostrar={mostrarModal}
         titulo={tituloModal}
         descripcion={descripcionModal}
-        onCerrar={() => setMostrarModal(false)}
+        onClose={() => setMostrarModal(false)}
       />
     </div>
   );

@@ -1305,7 +1305,7 @@ export default function EquipoParticipante() {
         mostrar={modalInfo.mostrar}
         titulo={modalInfo.titulo}
         descripcion={modalInfo.descripcion}
-        onCerrar={() => setModalInfo({ ...modalInfo, mostrar: false })}
+        onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
       />
       {modalInvitarAbierto && (
         <div className="fixed z-50 inset-0 bg-black bg-opacity-40 flex items-center justify-center">

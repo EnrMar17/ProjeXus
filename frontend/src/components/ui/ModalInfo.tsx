@@ -5,14 +5,14 @@ interface ModalInfoProps {
   mostrar: boolean;
   titulo: string;
   descripcion?: string;
-  onCerrar: () => void;
+  onClose: () => void;
 }
 
 const ModalInfo: FC<ModalInfoProps> = ({
   mostrar,
   titulo,
   descripcion,
-  onCerrar,
+  onClose,
 }) => {
   if (!mostrar) return null;
 
@@ -40,7 +40,7 @@ const ModalInfo: FC<ModalInfoProps> = ({
         </div>
 
         <button
-          onClick={onCerrar}
+          onClick={onClose}
           className="mt-2 px-5 py-2 rounded-md bg-[#4FA2D4] text-white font-medium hover:bg-[#3b90c3] transition cursor-pointer"
         >
           Cerrar

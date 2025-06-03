@@ -1201,7 +1201,7 @@ export default function ProyectoParticipante() {
                     mostrar={mostrarModal}
                     titulo={tituloModal}
                     descripcion={descripcionModal}
-                    onCerrar={() => setMostrarModal(false)}
+                    onClose={() => setMostrarModal(false)}
                 />
                 {mostrarFormularioEliminar && (
                     <div className="mt-4">
