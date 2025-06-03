@@ -125,6 +125,10 @@ public class Proyecto {
     public String getFechaRegistro() {
         return fechaRegistro;
     }
+    public Long getFaseTipoId() {
+    return faseTipo != null ? faseTipo.getId() : null;
+}
+
 
     public void setFechaRegistro(String fechaRegistro) {
         this.fechaRegistro = fechaRegistro;

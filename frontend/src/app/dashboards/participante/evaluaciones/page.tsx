@@ -61,6 +61,8 @@ export default function EvaluacionesParticipante() {
   const profileRef = useRef<HTMLDivElement>(null);
   const [rubrica, setRubrica] = useState<any | null>(null);
   const [rubricaCargando, setRubricaCargando] = useState(false);
+  const [calificacionGlobal, setCalificacionGlobal] = useState<number | null>(null);
+
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -118,6 +120,7 @@ export default function EvaluacionesParticipante() {
         });
       } catch (err) {
         console.error("Token inválido", err);
+        
         logout();
       }
     } else {
@@ -129,57 +132,59 @@ export default function EvaluacionesParticipante() {
   }, []);
 
   useEffect(() => {
-    if (!user?.id) return;
+  if (!user?.id) return;
 
-    fetch(`http://localhost:8080/api/evaluaciones/proyecto/usuario/${user.id}/evaluaciones`)
-      .then(res => res.json())
-      .then((data) => {
-        console.log("Evaluaciones recibidas:", data);
+  fetch(`http://localhost:8080/api/evaluaciones/proyecto/usuario/${user.id}/evaluaciones`)
+    .then(res => res.json())
+    .then((data) => {
+      const evaluacionesAgrupadas: Evaluacion[] = [];
+      let sumaGlobal = 0;
+      let cantidadCriterios = 0;
 
-        const evaluacionesAgrupadas: Evaluacion[] = [];
+      data.forEach((proyecto: any) => {
+        const mapa: Record<string, Evaluacion> = {};
 
-        data.forEach((proyecto: any) => {
-          const evaluacionesPorJuez: Record<number, Evaluacion> = {};
+        proyecto.evaluaciones.forEach((ev: any) => {
+          const key = `${ev.juezId}-${proyecto.id}`;
+          if (!mapa[key]) {
+            mapa[key] = {
+              id: ev.juez,
+              juez: ev.juezNombre || `Juez ID ${ev.juezId}`,
+              titulo: proyecto.titulo,
+              fecha: new Date().toLocaleDateString(),
+              promedio: 0,
+              criterios: [],
+            };
+          }
 
-          proyecto.evaluaciones.forEach((ev: any) => {
-            const juezId = ev.juez;
-            const juezNombre = ev.juezNombre || `Juez ID ${juezId}`;
-
-            if (!evaluacionesPorJuez[juezId]) {
-              evaluacionesPorJuez[juezId] = {
-                id: juezId,
-                juez: juezNombre || `Juez ID ${juezId}`,
-                titulo: proyecto.titulo,
-                fecha: new Date().toLocaleDateString(), // puedes cambiar si hay fecha real
-                promedio: 0,
-                criterios: [],
-              };
-            }
-
-            evaluacionesPorJuez[juezId].criterios.push({
-              puntaje: ev.puntaje,
-              observaciones: ev.observaciones,
-              criterio: ev.criterio,
-            });
+          mapa[key].criterios.push({
+            puntaje: ev.puntaje,
+            observaciones: ev.observaciones,
+            criterio: ev.criterio,
           });
 
-          // Calcular promedio
-          Object.values(evaluacionesPorJuez).forEach((evaluacion: any) => {
-            const total = evaluacion.criterios.reduce(
-              (acc: number, curr: any) => acc + curr.puntaje,
-              0
-            );
-            evaluacion.promedio = total / evaluacion.criterios.length;
-            evaluacionesAgrupadas.push(evaluacion);
-          });
+          sumaGlobal += ev.puntaje;
+          cantidadCriterios++;
         });
 
-        setComentarios(evaluacionesAgrupadas);
-      })
-      .catch((err) => {
-        console.error("Error al cargar evaluaciones del usuario:", err);
+        Object.values(mapa).forEach((evaluacion) => {
+          const total = evaluacion.criterios.reduce((acc, curr) => acc + curr.puntaje, 0);
+          evaluacion.promedio = total / evaluacion.criterios.length;
+          evaluacionesAgrupadas.push(evaluacion);
+        });
       });
-  }, [user]);
+
+      setComentarios(evaluacionesAgrupadas);
+      if (cantidadCriterios > 0) {
+        const promedioGlobal = (sumaGlobal / (cantidadCriterios * 25)) * 100;
+        setCalificacionGlobal(promedioGlobal);
+      }
+    })
+    .catch((err) => {
+      console.error("Error al cargar evaluaciones del usuario:", err);
+    });
+}, [user]);
+
 
   return (
     <div className="min-h-screen flex font-sans">
@@ -292,6 +297,21 @@ export default function EvaluacionesParticipante() {
         {/** ESTE ES EL CONTENIDO DE LA PÁGINA */}
 
         <div className="space-y-6">
+          {comentarios.length > 0 && (
+            <div className="bg-[#EAF4FF] border-l-4 border-[#0A2E5C] p-6 rounded-xl shadow mb-6">
+              <h2 className="text-2xl font-bold text-[#0A2E5C] mb-2">📌 Evaluación general del proyecto</h2>
+              <p className="text-lg text-gray-800 font-semibold">
+                Proyecto: <span className="text-[#1C3F6A]">{comentarios[0].titulo}</span>
+              </p>
+              <p className="text-lg text-gray-800 font-semibold mt-1">
+                Calificación final :{" "}
+                <span className="text-green-700">
+                  {/* Aquí va el valor desde el campo calificacion correspondiente */}
+                  {calificacionGlobal !== null ? `${calificacionGlobal} / 100` : "Cargando..."}
+                </span>
+              </p>
+            </div>
+          )}
           {comentarios.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center h-[calc(100vh-120px)]">
               <img
@@ -308,7 +328,7 @@ export default function EvaluacionesParticipante() {
               </p>
             </div>
           ) : (
-            comentarios.map((evaluacion) => {
+            comentarios.map((evaluacion, index) => {
               const suma = evaluacion.criterios.reduce(
                 (acc, crit) => acc + crit.puntaje,
                 0
@@ -318,13 +338,13 @@ export default function EvaluacionesParticipante() {
 
               return (
                 <div
-                  key={evaluacion.id}
+                  key={`evaluacion-${index}`}
                   className="bg-white rounded-2xl shadow-md border px-6 py-5 space-y-5 transition hover:shadow-lg"
                 >
                   <div className="flex justify-between items-start">
                     <div>
                       <h2 className="text-lg font-bold text-[#0A2E5C] flex items-center gap-2">
-                        🧑‍⚖️ {evaluacion.juez}
+                        🧑‍⚖️ Juez {index + 1}
                       </h2>
                       <p className="text-sm text-gray-600 mt-1">
                         Proyecto:{" "}
@@ -338,11 +358,10 @@ export default function EvaluacionesParticipante() {
                     </div>
                     <p className="text-xs text-gray-400">{evaluacion.fecha}</p>
                   </div>
-
                   <div className="space-y-3">
-                    {evaluacion.criterios.map((crit, i) => (
+                    {evaluacion.criterios.map((crit, i) => (          
                       <div
-                        key={i}
+                        key={`criterio-${index}-${i}`}
                         className="bg-gray-50 p-4 rounded-lg border flex justify-between items-start"
                       >
                         <div>
