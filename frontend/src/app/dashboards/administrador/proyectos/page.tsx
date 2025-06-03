@@ -42,11 +42,14 @@ interface Proyecto {
   resumen: string;
   palabrasClave: string;
   presupuesto: string;
-  convocatoria: string;
+  convocatoria: {
+    id: number;
+    nombre: string;
+  };
   institucion: string;
   fechaRegistro: string;
   estado: string;
-  fase: {
+  faseTipo: {
     id: number;
     nombre: string;
   };
@@ -312,7 +315,7 @@ export default function ProyectosPage() {
         : true) &&
       (search
         ? proy.titulo.toLowerCase().includes(search.toLowerCase()) ||
-          proy.correo?.toLowerCase().includes(search.toLowerCase())
+        proy.correo?.toLowerCase().includes(search.toLowerCase())
         : true)
   );
 
@@ -365,11 +368,10 @@ export default function ProyectosPage() {
             onClick={() =>
               handleNavigate("Inicio", "/dashboards/administrador")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Inicio"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Inicio"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <Home size={18} /> Inicio
           </button>
@@ -381,11 +383,10 @@ export default function ProyectosPage() {
                 "/dashboards/administrador/convocatorias"
               )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Convocatorias"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Convocatorias"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <FilePlus size={18} /> Convocatorias
           </button>
@@ -394,11 +395,10 @@ export default function ProyectosPage() {
             onClick={() =>
               handleNavigate("Proyectos", "/dashboards/administrador/proyectos")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Proyectos"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Proyectos"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <FileText size={18} /> Proyectos
           </button>
@@ -407,11 +407,10 @@ export default function ProyectosPage() {
             onClick={() =>
               handleNavigate("Equipos", "/dashboards/administrador/equipos")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Equipos"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Equipos"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <Users2 size={18} /> Equipos
           </button>
@@ -420,11 +419,10 @@ export default function ProyectosPage() {
             onClick={() =>
               handleNavigate("Jueces", "/dashboards/administrador/jueces")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Jueces"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Jueces"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <Gavel size={18} /> Jueces
           </button>
@@ -432,11 +430,10 @@ export default function ProyectosPage() {
             onClick={() =>
               handleNavigate("Usuarios", "/dashboards/administrador/usuarios")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Usuarios"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Usuarios"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <UserCircle size={18} /> Usuarios
           </button>
@@ -447,11 +444,10 @@ export default function ProyectosPage() {
                 "/dashboards/administrador/instituciones"
               )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Instituciones"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Instituciones"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <School size={18} /> Instituciones
           </button>
@@ -462,11 +458,10 @@ export default function ProyectosPage() {
                 "/dashboards/administrador/estadisticas"
               )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Estadisticas"
-                ? "bg-[#4FA2D4] text-white"
-                : "hover:bg-[#1C3F6A]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Estadisticas"
+              ? "bg-[#4FA2D4] text-white"
+              : "hover:bg-[#1C3F6A]"
+              }`}
           >
             <BarChart3 size={18} /> Estadísticas
           </button>
@@ -601,18 +596,19 @@ export default function ProyectosPage() {
           </span>
         </div>
 
-        {/* Filtros */}
         <div className="flex items-center gap-4 mb-6">
+          {/* Input de búsqueda */}
           <input
             type="text"
             placeholder="Buscar por nombre o correo"
-            className="border px-4 py-2 rounded w-80 shadow-sm"
+            className="border px-3 py-2 rounded w-64 shadow-sm"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
 
+          {/* Select de convocatorias */}
           <select
-            className="border px-4 py-2 rounded shadow-sm"
+            className="border px-3 py-2 rounded w-72 shadow-sm"
             value={selectedConvocatoria}
             onChange={(e) => setSelectedConvocatoria(e.target.value)}
           >
@@ -624,24 +620,20 @@ export default function ProyectosPage() {
             ))}
           </select>
 
+          {/* Botón de ordenamiento */}
           <button
-            className="flex items-center gap-2 bg-gray-200 text-gray-700 px-3 py-2 rounded hover:bg-gray-300"
+            className="flex items-center gap-1 bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 text-sm"
             onClick={() => setOrdenAsc(!ordenAsc)}
           >
             ↕ Ordenar
           </button>
-          <button
-            className="flex items-center gap-2 bg-gray-200 text-gray-700 px-3 py-2 rounded hover:bg-gray-300"
-            onClick={() => setShowPopup(!showPopup)}
-          >
-            <SlidersHorizontal size={16} /> Filtros
-          </button>
         </div>
+
 
         {/* Tabla + Perfil */}
         <div className="flex gap-8">
           {/* Tabla */}
-          <div className="max-w-[1000px] w-2/3 space-y-4">
+          <div className="max-w-[800px] w-[55%] space-y-2">
             {/* Filtrado + paginación */}
             {loading ? (
               <p>Cargando proyectos...</p>
@@ -657,11 +649,10 @@ export default function ProyectosPage() {
                     }}
                     className={`
     bg-white rounded-2xl border-2 transition-all duration-200 cursor-pointer p-5
-    ${
-      selectedProject?.id === proy.id
-        ? "border-[#4FA2D4] bg-[#f2faff]"
-        : "border-gray-200"
-    }
+    ${selectedProject?.id === proy.id
+                        ? "border-[#4FA2D4] bg-[#f2faff]"
+                        : "border-gray-200"
+                      }
   `}
                   >
                     <div className="flex justify-between items-start">
@@ -675,7 +666,7 @@ export default function ProyectosPage() {
                           <span className="ml-4 font-semibold">
                             Convocatoria:
                           </span>{" "}
-                          {proy.convocatoria?.nombre}
+                          {proy.convocatoria}
                           <div>
                             <span className="font-semibold">Institución:</span>{" "}
                             {proy.institucion}
@@ -690,13 +681,12 @@ export default function ProyectosPage() {
                         <span
                           className={`
           px-3 py-1 text-xs rounded-full font-semibold
-          ${
-            proy.estado === "Aceptado"
-              ? "bg-green-100 text-green-600"
-              : proy.estado === "Rechazado"
-              ? "bg-red-100 text-red-600"
-              : "bg-yellow-100 text-yellow-700"
-          }
+          ${proy.estado === "Aceptado"
+                              ? "bg-green-100 text-green-600"
+                              : proy.estado === "Rechazado"
+                                ? "bg-red-100 text-red-600"
+                                : "bg-yellow-100 text-yellow-700"
+                            }
         `}
                         >
                           {proy.estado || "En revisión"}
@@ -722,11 +712,10 @@ export default function ProyectosPage() {
                   <div className="flex justify-center items-center gap-2 mt-4">
                     <button
                       disabled={currentPage === 1}
-                      className={`px-3 py-1 rounded ${
-                        currentPage === 1
-                          ? "bg-gray-200 text-gray-400"
-                          : "bg-[#4FA2D4] text-white hover:bg-[#3791bd]"
-                      }`}
+                      className={`px-3 py-1 rounded ${currentPage === 1
+                        ? "bg-gray-200 text-gray-400"
+                        : "bg-[#4FA2D4] text-white hover:bg-[#3791bd]"
+                        }`}
                       onClick={() =>
                         setCurrentPage((prev) => Math.max(prev - 1, 1))
                       }
@@ -736,11 +725,10 @@ export default function ProyectosPage() {
                     {Array.from({ length: totalPages }, (_, idx) => (
                       <button
                         key={idx}
-                        className={`px-3 py-1 rounded ${
-                          currentPage === idx + 1
-                            ? "bg-[#4FA2D4] text-white"
-                            : "bg-gray-200 text-gray-700 hover:bg-[#b9e2fa]"
-                        }`}
+                        className={`px-3 py-1 rounded ${currentPage === idx + 1
+                          ? "bg-[#4FA2D4] text-white"
+                          : "bg-gray-200 text-gray-700 hover:bg-[#b9e2fa]"
+                          }`}
                         onClick={() => setCurrentPage(idx + 1)}
                       >
                         {idx + 1}
@@ -748,11 +736,10 @@ export default function ProyectosPage() {
                     ))}
                     <button
                       disabled={currentPage === totalPages}
-                      className={`px-3 py-1 rounded ${
-                        currentPage === totalPages
-                          ? "bg-gray-200 text-gray-400"
-                          : "bg-[#4FA2D4] text-white hover:bg-[#3791bd]"
-                      }`}
+                      className={`px-3 py-1 rounded ${currentPage === totalPages
+                        ? "bg-gray-200 text-gray-400"
+                        : "bg-[#4FA2D4] text-white hover:bg-[#3791bd]"
+                        }`}
                       onClick={() =>
                         setCurrentPage((prev) => Math.min(prev + 1, totalPages))
                       }
@@ -785,7 +772,7 @@ export default function ProyectosPage() {
                     <b>Convocatoria:</b> {selectedProject.convocatoria?.nombre}
                   </div>
                   <div>
-                    <b>Fase:</b> {selectedProject.fase?.nombre || "Sin fase"}
+                    <b>Fase:</b> {selectedProject.faseTipo?.nombre || "Sin fase"}
                   </div>
                   <div>
                     <b>Estado:</b>{" "}
