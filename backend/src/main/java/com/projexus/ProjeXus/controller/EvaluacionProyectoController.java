@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,9 +27,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
 public class EvaluacionProyectoController {
+    @Autowired
+    private ProyectoRepository proyectoRepo;
 
     private final EvaluacionProyectoRepository evaluacionRepo;
-    private final ProyectoRepository proyectoRepo;
     private final InvestigadorRepository investigadorRepo;
     private final FaseRepository faseRepo;
     private final InscripcionProyectoRepository inscripcionProyectoRepository;

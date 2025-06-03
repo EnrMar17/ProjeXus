@@ -61,8 +61,9 @@ export default function EvaluacionesParticipante() {
   const profileRef = useRef<HTMLDivElement>(null);
   const [rubrica, setRubrica] = useState<any | null>(null);
   const [rubricaCargando, setRubricaCargando] = useState(false);
-  const [calificacionGlobal, setCalificacionGlobal] = useState<number | null>(null);
-
+  const [calificacionGlobal, setCalificacionGlobal] = useState<number | null>(
+    null
+  );
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -120,7 +121,7 @@ export default function EvaluacionesParticipante() {
         });
       } catch (err) {
         console.error("Token inválido", err);
-        
+
         logout();
       }
     } else {
@@ -132,59 +133,63 @@ export default function EvaluacionesParticipante() {
   }, []);
 
   useEffect(() => {
-  if (!user?.id) return;
+    if (!user?.id) return;
 
-  fetch(`http://localhost:8080/api/evaluaciones/proyecto/usuario/${user.id}/evaluaciones`)
-    .then(res => res.json())
-    .then((data) => {
-      const evaluacionesAgrupadas: Evaluacion[] = [];
-      let sumaGlobal = 0;
-      let cantidadCriterios = 0;
+    fetch(
+      `http://localhost:8080/api/evaluaciones/proyecto/usuario/${user.id}/evaluaciones`
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        const evaluacionesAgrupadas: Evaluacion[] = [];
+        let sumaGlobal = 0;
+        let cantidadCriterios = 0;
 
-      data.forEach((proyecto: any) => {
-        const mapa: Record<string, Evaluacion> = {};
+        data.forEach((proyecto: any) => {
+          const mapa: Record<string, Evaluacion> = {};
 
-        proyecto.evaluaciones.forEach((ev: any) => {
-          const key = `${ev.juezId}-${proyecto.id}`;
-          if (!mapa[key]) {
-            mapa[key] = {
-              id: ev.juez,
-              juez: ev.juezNombre || `Juez ID ${ev.juezId}`,
-              titulo: proyecto.titulo,
-              fecha: new Date().toLocaleDateString(),
-              promedio: 0,
-              criterios: [],
-            };
-          }
+          proyecto.evaluaciones.forEach((ev: any) => {
+            const key = `${ev.juezId}-${proyecto.id}`;
+            if (!mapa[key]) {
+              mapa[key] = {
+                id: ev.juez,
+                juez: ev.juezNombre || `Juez ID ${ev.juezId}`,
+                titulo: proyecto.titulo,
+                fecha: new Date().toLocaleDateString(),
+                promedio: 0,
+                criterios: [],
+              };
+            }
 
-          mapa[key].criterios.push({
-            puntaje: ev.puntaje,
-            observaciones: ev.observaciones,
-            criterio: ev.criterio,
+            mapa[key].criterios.push({
+              puntaje: ev.puntaje,
+              observaciones: ev.observaciones,
+              criterio: ev.criterio,
+            });
+
+            sumaGlobal += ev.puntaje;
+            cantidadCriterios++;
           });
 
-          sumaGlobal += ev.puntaje;
-          cantidadCriterios++;
+          Object.values(mapa).forEach((evaluacion) => {
+            const total = evaluacion.criterios.reduce(
+              (acc, curr) => acc + curr.puntaje,
+              0
+            );
+            evaluacion.promedio = total / evaluacion.criterios.length;
+            evaluacionesAgrupadas.push(evaluacion);
+          });
         });
 
-        Object.values(mapa).forEach((evaluacion) => {
-          const total = evaluacion.criterios.reduce((acc, curr) => acc + curr.puntaje, 0);
-          evaluacion.promedio = total / evaluacion.criterios.length;
-          evaluacionesAgrupadas.push(evaluacion);
-        });
+        setComentarios(evaluacionesAgrupadas);
+        if (cantidadCriterios > 0) {
+          const promedioGlobal = (sumaGlobal / (cantidadCriterios * 25)) * 100;
+          setCalificacionGlobal(promedioGlobal);
+        }
+      })
+      .catch((err) => {
+        console.error("Error al cargar evaluaciones del usuario:", err);
       });
-
-      setComentarios(evaluacionesAgrupadas);
-      if (cantidadCriterios > 0) {
-        const promedioGlobal = (sumaGlobal / (cantidadCriterios * 25)) * 100;
-        setCalificacionGlobal(promedioGlobal);
-      }
-    })
-    .catch((err) => {
-      console.error("Error al cargar evaluaciones del usuario:", err);
-    });
-}, [user]);
-
+  }, [user]);
 
   return (
     <div className="min-h-screen flex font-sans">
@@ -197,10 +202,11 @@ export default function EvaluacionesParticipante() {
         <nav className="flex flex-col space-y-2">
           <button
             onClick={() => handleNavigate("Inicio", "/dashboards/participante")}
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Inicio"
-              ? "bg-[#4FA2D4] text-white"
-              : "hover:bg-[#1C3F6A]"
-              }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Inicio"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <Home size={20} /> Inicio
           </button>
@@ -211,10 +217,11 @@ export default function EvaluacionesParticipante() {
                 "/dashboards/participante/convocatorias"
               )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Convocatorias"
-              ? "bg-[#4FA2D4] text-white"
-              : "hover:bg-[#1C3F6A]"
-              }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Convocatorias"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <FilePlus size={20} /> Convocatorias
           </button>
@@ -222,10 +229,11 @@ export default function EvaluacionesParticipante() {
             onClick={() =>
               handleNavigate("Proyecto", "/dashboards/participante/proyecto")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Proyecto"
-              ? "bg-[#4FA2D4] text-white"
-              : "hover:bg-[#1C3F6A]"
-              }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Proyecto"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <FileText size={20} /> Proyecto
           </button>
@@ -233,10 +241,11 @@ export default function EvaluacionesParticipante() {
             onClick={() =>
               handleNavigate("Equipo", "/dashboards/participante/equipo")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Equipo"
-              ? "bg-[#4FA2D4] text-white"
-              : "hover:bg-[#1C3F6A]"
-              }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Equipo"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <Users size={20} /> Equipo
           </button>
@@ -248,10 +257,11 @@ export default function EvaluacionesParticipante() {
                 "/dashboards/participante/evaluaciones"
               )
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Evaluaciones"
-              ? "bg-[#4FA2D4] text-white"
-              : "hover:bg-[#1C3F6A]"
-              }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
+              activeTab === "Evaluaciones"
+                ? "bg-[#4FA2D4] text-white"
+                : "hover:bg-[#1C3F6A]"
+            }`}
           >
             <CheckCircle size={20} /> Evaluaciones
           </button>
@@ -299,19 +309,99 @@ export default function EvaluacionesParticipante() {
         <div className="space-y-6">
           {comentarios.length > 0 && (
             <div className="bg-[#EAF4FF] border-l-4 border-[#0A2E5C] p-6 rounded-xl shadow mb-6">
-              <h2 className="text-2xl font-bold text-[#0A2E5C] mb-2">📌 Evaluación general del proyecto</h2>
+              <h2 className="text-2xl font-bold text-[#0A2E5C] mb-2">
+                📌 Evaluación general del proyecto
+              </h2>
               <p className="text-lg text-gray-800 font-semibold">
-                Proyecto: <span className="text-[#1C3F6A]">{comentarios[0].titulo}</span>
+                Proyecto:{" "}
+                <span className="text-[#1C3F6A]">{comentarios[0].titulo}</span>
               </p>
               <p className="text-lg text-gray-800 font-semibold mt-1">
                 Calificación final :{" "}
                 <span className="text-green-700">
-                  {/* Aquí va el valor desde el campo calificacion correspondiente */}
-                  {calificacionGlobal !== null ? `${calificacionGlobal} / 100` : "Cargando..."}
+                  {calificacionGlobal !== null
+                    ? `${calificacionGlobal} / 100`
+                    : "Cargando..."}
                 </span>
               </p>
+
+              <button
+                onClick={async () => {
+                  const token = localStorage.getItem("token");
+                  const usuarioId = user?.id;
+                  const tituloProyecto = comentarios[0]?.titulo;
+
+                  if (!token || !usuarioId || !tituloProyecto) {
+                    alert("Faltan datos para generar tu constancia.");
+                    return;
+                  }
+
+                  try {
+                    // Paso 1: Obtener ID de la convocatoria por título
+                    const convocatoriaRes = await fetch(
+                      `http://localhost:8080/api/proyectos/convocatoria-id-por-titulo?titulo=${encodeURIComponent(
+                        tituloProyecto
+                      )}`
+                    );
+
+                    if (!convocatoriaRes.ok) {
+                      alert("No se encontró la convocatoria correspondiente.");
+                      return;
+                    }
+
+                    const convocatoriaId = await convocatoriaRes.json();
+
+                    // Paso 2: Generar y descargar el reconocimiento en un solo paso
+                    const response = await fetch(
+                      `http://localhost:8080/api/reconocimientos/generar-y-descargar?convocatoriaId=${convocatoriaId}&usuarioId=${usuarioId}`,
+                      {
+                        method: "POST",
+                        headers: {
+                          Authorization: `Bearer ${token}`,
+                        },
+                      }
+                    );
+
+                    if (!response.ok) {
+                      alert("No se pudo generar ni descargar tu constancia.");
+                      return;
+                    }
+
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "constancia_participacion.pdf";
+                    link.click();
+                    window.URL.revokeObjectURL(url);
+                  } catch (error) {
+                    console.error("Error:", error);
+                    alert(
+                      "Ocurrió un error al generar o descargar tu constancia."
+                    );
+                  }
+                }}
+                className="mt-4 inline-flex items-center px-4 py-2 bg-[#0A2E5C] cursor-pointer text-white font-semibold rounded-lg shadow hover:bg-[#09305a] transition"
+              >
+                <svg
+                  className="w-5 h-5 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 4v12"
+                  ></path>
+                </svg>
+                Descargar constancia de participación
+              </button>
             </div>
           )}
+
           {comentarios.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center h-[calc(100vh-120px)]">
               <img
@@ -323,8 +413,9 @@ export default function EvaluacionesParticipante() {
                 Aún no hay comentarios o evaluaciones disponibles
               </h3>
               <p className="text-gray-500 max-w-xl px-4">
-                Esta sección mostrará los comentarios y resultados de tus evaluaciones
-                una vez que tus proyectos hayan sido revisados por los jueces asignados.
+                Esta sección mostrará los comentarios y resultados de tus
+                evaluaciones una vez que tus proyectos hayan sido revisados por
+                los jueces asignados.
               </p>
             </div>
           ) : (
@@ -353,25 +444,30 @@ export default function EvaluacionesParticipante() {
                         </span>
                       </p>
                       <p className="text-green-700 font-semibold mt-1 text-sm">
-                        Calificación final: {(evaluacion.promedio * 4).toFixed(2)} / 100
+                        Calificación final:{" "}
+                        {(evaluacion.promedio * 4).toFixed(2)} / 100
                       </p>
                     </div>
                     <p className="text-xs text-gray-400">{evaluacion.fecha}</p>
                   </div>
                   <div className="space-y-3">
-                    {evaluacion.criterios.map((crit, i) => (          
+                    {evaluacion.criterios.map((crit, i) => (
                       <div
                         key={`criterio-${index}-${i}`}
                         className="bg-gray-50 p-4 rounded-lg border flex justify-between items-start"
                       >
                         <div>
-                          <p className="font-semibold text-[#2E2E2E]">{crit.criterio}</p>
+                          <p className="font-semibold text-[#2E2E2E]">
+                            {crit.criterio}
+                          </p>
                           <p className="text-gray-700 text-sm mt-1">
                             <span className="font-medium">Comentario:</span>{" "}
                             <em>{crit.observaciones || "Sin observaciones"}</em>
                           </p>
                         </div>
-                        <p className="text-sm text-[#0A2E5C] font-bold">Puntaje: {crit.puntaje}</p>
+                        <p className="text-sm text-[#0A2E5C] font-bold">
+                          Puntaje: {crit.puntaje}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -380,7 +476,6 @@ export default function EvaluacionesParticipante() {
             })
           )}
         </div>
-
       </main>
     </div>
   );

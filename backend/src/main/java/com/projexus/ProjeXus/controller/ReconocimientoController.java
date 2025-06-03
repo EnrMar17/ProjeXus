@@ -10,16 +10,26 @@ import com.projexus.ProjeXus.repository.ReconocimientoRepository;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.service.ReconocimientoService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import java.util.HashMap;
-
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.Optional;
+import java.io.File;
+
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+// Usa tu servicio real de autenticación
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 @RestController
 @RequestMapping("/api/reconocimientos")
@@ -68,43 +78,120 @@ public class ReconocimientoController {
             }
         }
 
-        // Reconocimiento adicional al líder con nombre del equipo
-        /*
-         * participantes.stream()
-         * .filter(Usuario::isLider)
-         * .forEach(lider -> {
-         * if (lider.getEquipo() != null) {
-         * try {
-         * Reconocimiento rEquipo = new Reconocimiento();
-         * rEquipo.setClaveUnica(
-         * "PROJEXUS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-         * rEquipo.setTipo("EQUIPO");
-         * rEquipo.setFechaGeneracion(LocalDate.now());
-         * rEquipo.setUsuario(lider);
-         * rEquipo.setConvocatoria(convocatoria);
-         * 
-         * String nombreEquipo = lider.getEquipo().getNombre();
-         * String textoExtra = "Equipo: " + nombreEquipo;
-         * 
-         * reconocimientoService.generarReconocimientoPDFConTextoExtra(rEquipo,
-         * textoExtra);
-         * reconocimientoRepository.save(rEquipo);
-         * 
-         * } catch (IOException | DocumentException | WriterException e) {
-         * e.printStackTrace();
-         * System.out.println(
-         * "Error al generar reconocimiento de equipo para " + lider.getNombres() + ": "
-         * + e.getMessage());
-         * }
-         * } else {
-         * System.out.println("⚠️ El líder " + lider.getNombres()
-         * + " no tiene equipo asignado. Se omite reconocimiento de equipo.");
-         * }
-         * });
-         */
-
         return "Reconocimientos generados exitosamente";
 
+    }
+
+    @PostMapping("/generar-y-descargar")
+    public ResponseEntity<Resource> generarYDescargarReconocimiento(
+            @RequestParam Long convocatoriaId,
+            @RequestParam Long usuarioId) {
+
+        Optional<Convocatoria> optionalConvocatoria = convocatoriaRepository.findById(convocatoriaId);
+        Optional<Usuario> optionalUsuario = usuarioRepository.findById(usuarioId);
+
+        if (optionalConvocatoria.isEmpty() || optionalUsuario.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
+        Convocatoria convocatoria = optionalConvocatoria.get();
+        Usuario usuario = optionalUsuario.get();
+
+        try {
+            // Crear y guardar el reconocimiento
+            Reconocimiento r = new Reconocimiento();
+            r.setClaveUnica("PROJEXUS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+            r.setTipo("PARTICIPACION");
+            r.setFechaGeneracion(LocalDate.now());
+            r.setUsuario(usuario);
+            r.setConvocatoria(convocatoria);
+
+            reconocimientoService.generarReconocimientoPDF(r);
+            reconocimientoRepository.save(r);
+
+            // Preparar el archivo para descarga
+            File archivo = new File(r.getNombreArchivoPDF());
+            if (!archivo.exists()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+            }
+
+            InputStreamResource resource = new InputStreamResource(new FileInputStream(archivo));
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + archivo.getName())
+                    .contentLength(archivo.length())
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(resource);
+
+        } catch (IOException | DocumentException | WriterException e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @PostMapping("/generar-individual")
+    public ResponseEntity<String> generarReconocimientoIndividual(
+            @RequestParam Long convocatoriaId,
+            @RequestParam Long usuarioId) {
+
+        Optional<Convocatoria> optionalConvocatoria = convocatoriaRepository.findById(convocatoriaId);
+        Optional<Usuario> optionalUsuario = usuarioRepository.findById(usuarioId);
+
+        if (optionalConvocatoria.isEmpty() || optionalUsuario.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Convocatoria o usuario no encontrados.");
+        }
+
+        Convocatoria convocatoria = optionalConvocatoria.get();
+        Usuario usuario = optionalUsuario.get();
+
+        try {
+            Reconocimiento r = new Reconocimiento();
+            r.setClaveUnica("PROJEXUS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+            r.setTipo("PARTICIPACION");
+            r.setFechaGeneracion(LocalDate.now());
+            r.setUsuario(usuario);
+            r.setConvocatoria(convocatoria);
+
+            reconocimientoService.generarReconocimientoPDF(r);
+            reconocimientoRepository.save(r);
+
+            return ResponseEntity.ok("Reconocimiento generado exitosamente.");
+        } catch (IOException | DocumentException | WriterException e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error al generar el reconocimiento: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/descargar")
+    public ResponseEntity<Resource> descargarMiReconocimiento(@RequestParam Long convocatoriaId,
+            @AuthenticationPrincipal Usuario usuario) {
+
+        Optional<Reconocimiento> optional = reconocimientoRepository
+                .findByUsuarioIdAndConvocatoriaId(usuario.getId(), convocatoriaId);
+
+        if (optional.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        Reconocimiento reconocimiento = optional.get();
+        File archivo = new File(reconocimiento.getNombreArchivoPDF());
+
+        if (!archivo.exists()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        try {
+            InputStreamResource resource = new InputStreamResource(new FileInputStream(archivo));
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + archivo.getName())
+                    .contentLength(archivo.length())
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(resource);
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 
     @GetMapping("/verificar/{clave}")

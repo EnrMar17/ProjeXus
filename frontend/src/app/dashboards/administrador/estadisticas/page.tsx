@@ -608,12 +608,6 @@ export default function EstadisticasPage() {
               <h3 className="text-xl font-semibold text-[#0A2E5C]">
                 Convocatorias más populares
               </h3>
-              <button
-                onClick={handleExportCSV}
-                className="bg-[#4FA2D4] text-white px-4 py-1.5 rounded-md hover:bg-[#3a89b6] text-sm"
-              >
-                Exportar CSV
-              </button>
             </div>
             <table className="w-full text-sm text-gray-700">
               <thead>

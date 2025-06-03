@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/proyectos")
@@ -141,6 +142,15 @@ public class ProyectoController {
         proyecto.setId(id); // Asegura que el ID del path se use
         Proyecto actualizado = proyectoService.guardar(proyecto); // Reutiliza la lógica de guardar
         return ResponseEntity.ok(actualizado);
+    }
+
+    @GetMapping("/convocatoria-id-por-titulo")
+    public ResponseEntity<Long> obtenerConvocatoriaIdPorTitulo(@RequestParam String titulo) {
+        Optional<Proyecto> proyecto = proyectoRepository.findByTitulo(titulo);
+        if (proyecto.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.ok(proyecto.get().getConvocatoria().getId());
     }
 
     @Autowired
