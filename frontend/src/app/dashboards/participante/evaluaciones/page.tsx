@@ -13,6 +13,7 @@ import {
   CheckCircle,
   FilePlus,
 } from "lucide-react";
+import ModalInfo from "@/components/ui/ModalInfo";
 
 interface UsuarioInfo {
   id: number;
@@ -64,7 +65,11 @@ export default function EvaluacionesParticipante() {
   const [calificacionGlobal, setCalificacionGlobal] = useState<number | null>(
     null
   );
-
+  const [mostrarModal, setMostrarModal] = useState(false);
+  const [mensajeModal, setMensajeModal] = useState({
+    titulo: "",
+    descripcion: "",
+  });
   const logout = () => {
     localStorage.removeItem("token");
     router.push("/login");
@@ -332,7 +337,11 @@ export default function EvaluacionesParticipante() {
                   const tituloProyecto = comentarios[0]?.titulo;
 
                   if (!token || !usuarioId || !tituloProyecto) {
-                    alert("Faltan datos para generar tu constancia.");
+                    setMensajeModal({
+                      titulo: "Datos incompletos",
+                      descripcion: "Faltan datos para generar tu constancia.",
+                    });
+                    setMostrarModal(true);
                     return;
                   }
 
@@ -345,7 +354,12 @@ export default function EvaluacionesParticipante() {
                     );
 
                     if (!convocatoriaRes.ok) {
-                      alert("No se encontró la convocatoria correspondiente.");
+                      setMensajeModal({
+                        titulo: "Convocatoria no encontrada",
+                        descripcion:
+                          "No se encontró la convocatoria correspondiente al proyecto.",
+                      });
+                      setMostrarModal(true);
                       return;
                     }
 
@@ -363,7 +377,12 @@ export default function EvaluacionesParticipante() {
                     );
 
                     if (!response.ok) {
-                      alert("No se pudo generar ni descargar tu constancia.");
+                      setMensajeModal({
+                        titulo: "Error de generación",
+                        descripcion:
+                          "No se pudo generar ni descargar tu constancia.",
+                      });
+                      setMostrarModal(true);
                       return;
                     }
 
@@ -376,9 +395,12 @@ export default function EvaluacionesParticipante() {
                     window.URL.revokeObjectURL(url);
                   } catch (error) {
                     console.error("Error:", error);
-                    alert(
-                      "Ocurrió un error al generar o descargar tu constancia."
-                    );
+                    setMensajeModal({
+                      titulo: "Error inesperado",
+                      descripcion:
+                        "Ocurrió un error al generar o descargar tu constancia.",
+                    });
+                    setMostrarModal(true);
                   }
                 }}
                 className="mt-4 inline-flex items-center px-4 py-2 bg-[#0A2E5C] cursor-pointer text-white font-semibold rounded-lg shadow hover:bg-[#09305a] transition"
@@ -475,6 +497,12 @@ export default function EvaluacionesParticipante() {
               );
             })
           )}
+          <ModalInfo
+            mostrar={mostrarModal}
+            titulo={mensajeModal.titulo}
+            descripcion={mensajeModal.descripcion}
+            onClose={() => setMostrarModal(false)}
+          />
         </div>
       </main>
     </div>
