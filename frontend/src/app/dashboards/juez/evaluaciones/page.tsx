@@ -274,8 +274,14 @@ useEffect(() => {
 
         if (!proyectoId || !faseTipoId) continue;
 
-        const res = await fetch(`http://localhost:8080/api/evaluaciones/proyecto/evaluacion-total?proyectoId=${proyectoId}&juezId=${}&faseTipoId=${faseTipoId}`);
+        const res = await fetch(`http://localhost:8080/api/evaluaciones/proyecto/evaluacion-total?proyectoId=${proyectoId}&juezId=${investigadorId}&faseTipoId=${faseTipoId}`);
+
         const calificacion = await res.json();
+        console.log("Solicitando evaluación total con parámetros:", {
+          proyectoId,
+          juezId: investigadorId,
+          faseTipoId,
+        });
 
         if (!nuevasCalificaciones[proyectoId]) {
           nuevasCalificaciones[proyectoId] = {};

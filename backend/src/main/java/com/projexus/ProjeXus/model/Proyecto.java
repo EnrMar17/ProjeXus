@@ -1,10 +1,8 @@
 package com.projexus.ProjeXus.model;
 
 import jakarta.persistence.*;
-import lombok.Data;
 
 @Entity
-@Data
 public class Proyecto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,9 +26,12 @@ public class Proyecto {
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "fase_id")
-    private Fase fase;
+    // @ManyToOne(fetch = FetchType.EAGER)
+    // @JoinColumn(name = "fase_id")
+    // private Fase fase;
+
+    @Column(name = "documentos")
+    private String documentos; // Link al PDF
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "fase_tipo_id")
@@ -53,74 +54,201 @@ public class Proyecto {
     private String comentariosGenerales;
 
     @Column(name = "evaluaciones_realizadas")
-    private Integer evaluacionesRealizadas;
+    private Integer evaluacionesRealizadas = 0;
 
-    // Setters adicionales explícitos (opcional si usas Lombok)
-    public void setCalificacionRegional(Double c) {
-        this.calificacionRegional = c;
+    // ======= GETTERS & SETTERS =======
+
+    public Integer getId() {
+        return id;
     }
 
-    public void setCalificacionEstatal(Double c) {
-        this.calificacionEstatal = c;
+    public void setId(Integer id) {
+        this.id = id;
     }
 
-    public void setCalificacionNacional(Double c) {
-        this.calificacionNacional = c;
-    }
-
-    public void setComentariosGenerales(String comentarios) {
-        this.comentariosGenerales = comentarios;
+    public String getTitulo() {
+        return titulo;
     }
 
     public void setTitulo(String titulo) {
         this.titulo = titulo;
     }
 
+    public String getCategoria() {
+        return categoria;
+    }
+
     public void setCategoria(String categoria) {
         this.categoria = categoria;
+    }
+
+    public String getImpacto() {
+        return impacto;
     }
 
     public void setImpacto(String impacto) {
         this.impacto = impacto;
     }
 
+    public String getResumen() {
+        return resumen;
+    }
+
     public void setResumen(String resumen) {
         this.resumen = resumen;
+    }
+
+    public String getPalabrasClave() {
+        return palabrasClave;
     }
 
     public void setPalabrasClave(String palabrasClave) {
         this.palabrasClave = palabrasClave;
     }
 
+    public String getPresupuesto() {
+        return presupuesto;
+    }
+
     public void setPresupuesto(String presupuesto) {
         this.presupuesto = presupuesto;
     }
 
-    public void setMetodologia(String metodologia) {
-        this.metodologia = metodologia;
+    public String getInstitucion() {
+        return institucion;
     }
 
-    public void setImpacto_social(String impacto_social) {
-        this.impacto_social = impacto_social;
+    public void setInstitucion(String institucion) {
+        this.institucion = institucion;
     }
 
-    public void setCorreo(String correo) {
-        this.correo = correo;
-    }
-
-    public void setEstado(String estado) {
-        this.estado = estado;
+    public String getFechaRegistro() {
+        return fechaRegistro;
     }
 
     public void setFechaRegistro(String fechaRegistro) {
         this.fechaRegistro = fechaRegistro;
     }
 
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
+    public String getCorreo() {
+        return correo;
+    }
+
+    public void setCorreo(String correo) {
+        this.correo = correo;
+    }
+
+    public String getArea_conocimiento() {
+        return area_conocimiento;
+    }
+
+    public void setArea_conocimiento(String area_conocimiento) {
+        this.area_conocimiento = area_conocimiento;
+    }
+
+    public String getMetodologia() {
+        return metodologia;
+    }
+
+    public void setMetodologia(String metodologia) {
+        this.metodologia = metodologia;
+    }
+
+    public String getImpacto_social() {
+        return impacto_social;
+    }
+
+    public void setImpacto_social(String impacto_social) {
+        this.impacto_social = impacto_social;
+    }
+
+    public Equipo getEquipo() {
+        return equipo;
+    }
+
+    public void setEquipo(Equipo equipo) {
+        this.equipo = equipo;
+    }
+
+    /*
+    public Fase getFase() {
+        return fase;
+    }
+
+    public void setFase(Fase fase) {
+        this.fase = fase;
+    }
+    */
+
+    public String getDocumentos() {
+        return documentos;
+    }
+
+    public void setDocumentos(String documentos) {
+        this.documentos = documentos;
+    }
+
+    public FaseTipo getFaseTipo() {
+        return faseTipo;
+    }
+
+    public void setFaseTipo(FaseTipo faseTipo) {
+        this.faseTipo = faseTipo;
+    }
+
+    public Convocatoria getConvocatoria() {
+        return convocatoria;
+    }
+
     public void setConvocatoria(Convocatoria convocatoria) {
         this.convocatoria = convocatoria;
     }
 
-    public void setEvaluacionesRealizadas(Integer size) {
-        this.evaluacionesRealizadas = size;
+    public Double getCalificacionRegional() {
+        return calificacionRegional;
+    }
+
+    public void setCalificacionRegional(Double calificacionRegional) {
+        this.calificacionRegional = calificacionRegional;
+    }
+
+    public Double getCalificacionEstatal() {
+        return calificacionEstatal;
+    }
+
+    public void setCalificacionEstatal(Double calificacionEstatal) {
+        this.calificacionEstatal = calificacionEstatal;
+    }
+
+    public Double getCalificacionNacional() {
+        return calificacionNacional;
+    }
+
+    public void setCalificacionNacional(Double calificacionNacional) {
+        this.calificacionNacional = calificacionNacional;
+    }
+
+    public String getComentariosGenerales() {
+        return comentariosGenerales;
+    }
+
+    public void setComentariosGenerales(String comentariosGenerales) {
+        this.comentariosGenerales = comentariosGenerales;
+    }
+
+    public Integer getEvaluacionesRealizadas() {
+        return evaluacionesRealizadas;
+    }
+
+    public void setEvaluacionesRealizadas(Integer evaluacionesRealizadas) {
+        this.evaluacionesRealizadas = evaluacionesRealizadas;
     }
 }
