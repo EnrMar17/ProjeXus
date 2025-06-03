@@ -103,6 +103,24 @@ export default function EstadisticasPage() {
     equipos: 0,
     masPopular: {},
   });
+  const [evaluacionesCompletadas, setEvaluacionesCompletadas] = useState(0);
+  const [convocatoriasFinalizadas, setConvocatoriasFinalizadas] = useState(0);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    fetch("http://localhost:8080/api/estadisticas/evaluaciones/completadas", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => res.json())
+      .then((data) => setEvaluacionesCompletadas(data));
+
+    fetch("http://localhost:8080/api/estadisticas/convocatorias/finalizadas", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => res.json())
+      .then((data) => setConvocatoriasFinalizadas(data));
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -121,6 +139,7 @@ export default function EstadisticasPage() {
           equiposRes,
           porConvocatoriaRes,
           masPopularRes,
+          evaluacionesRes, // ✅ nuevo
         ] = await Promise.all([
           fetch("http://localhost:8080/api/usuarios/activos"),
           fetch("http://localhost:8080/api/proyectos/count"),
@@ -135,6 +154,7 @@ export default function EstadisticasPage() {
           fetch("http://localhost:8080/api/equipos/count"),
           fetch("http://localhost:8080/api/proyectos/por-convocatoria"),
           fetch("http://localhost:8080/api/proyectos/convocatoria/mas-popular"),
+          fetch("http://localhost:8080/api/evaluaciones/completadas"), // ✅ nuevo
         ]);
 
         const [
@@ -151,6 +171,7 @@ export default function EstadisticasPage() {
           equipos,
           porConvocatoria,
           masPopular,
+          evaluacionesCompletadas, // ✅ nuevo
         ] = await Promise.all([
           usuariosRes.json(),
           proyectosRes.json(),
@@ -165,6 +186,7 @@ export default function EstadisticasPage() {
           equiposRes.json(),
           porConvocatoriaRes.json(),
           masPopularRes.json(),
+          evaluacionesRes.json(), // ✅ nuevo
         ]);
 
         const total = hombres + mujeres + otros;
@@ -197,7 +219,8 @@ export default function EstadisticasPage() {
           convocatoriasFinalizadas,
           participantesEnConvocatorias,
           equipos,
-          masPopular, // ✅ <---
+          masPopular,
+          evaluados: evaluacionesCompletadas, // ✅ nuevo
         }));
 
         setProyectosPorConvocatoria(
@@ -450,10 +473,11 @@ export default function EstadisticasPage() {
               icon={<Gavel />}
             />
             <Card
-              title="Evaluaciones Completadas"
-              value={`${data.evaluados.toFixed(1)}%`}
+              title="Evaluaciones Realizadas"
+              value={data.evaluados}
               icon={<CheckCircle />}
             />
+
             <Card
               title="Conv. Abiertas"
               value={data.convocatoriasAbiertas}

@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import com.projexus.ProjeXus.repository.UsuarioRepository;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
 import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
+import com.projexus.ProjeXus.repository.EvaluacionTotalJuezRepository;
 import com.projexus.ProjeXus.repository.InvestigadorRepository;
 
 import java.util.*;
@@ -18,6 +19,9 @@ public class EstadisticasController {
     private ConvocatoriaRepository convocatoriaRepository;
 
     @Autowired
+    private EvaluacionTotalJuezRepository evaluacionTotalJuezRepository;
+
+    @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
@@ -25,6 +29,12 @@ public class EstadisticasController {
 
     @Autowired
     private InvestigadorRepository investigadorRepository;
+
+    @GetMapping("/evaluaciones/completadas")
+    public ResponseEntity<Long> obtenerEvaluacionesCompletadas() {
+        Long total = evaluacionTotalJuezRepository.contarEvaluacionesCompletadas();
+        return ResponseEntity.ok(total);
+    }
 
     // 1. Usuarios activos (por ejemplo, que hayan iniciado sesión o tengan estado
     // ACTIVO)

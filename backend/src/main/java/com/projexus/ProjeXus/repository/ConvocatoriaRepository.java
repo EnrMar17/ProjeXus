@@ -25,4 +25,7 @@ public interface ConvocatoriaRepository extends JpaRepository<Convocatoria, Long
 
     long countByEstado(String estado);
 
+    @Query("SELECT COUNT(c) FROM Convocatoria c WHERE c.faseTipoId = 7")
+    Long contarConvocatoriasFinalizadas();
+
 }
