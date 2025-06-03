@@ -557,7 +557,7 @@ useEffect(() => {
                       Ver
                     </button>
 
-                    {calificacionesTotales[p.id]?.[p.faseTipo?.id] != null ?(
+                    {calificacionesTotales[p.id]?.[p.faseTipo?.id] > 0 ?(
                       <span className="text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full shadow-sm">
                         Calificación: {calificacionesTotales[p.id][p.faseTipo?.id].toFixed(2)}
                       </span>
