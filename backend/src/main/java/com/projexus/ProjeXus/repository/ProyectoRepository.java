@@ -1,11 +1,14 @@
 package com.projexus.ProjeXus.repository;
 
+import com.projexus.ProjeXus.model.InscripcionProyecto;
 import com.projexus.ProjeXus.model.Proyecto;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import org.springframework.data.domain.Pageable;
 import java.util.List;
+import java.util.Optional;
 
 public interface ProyectoRepository extends JpaRepository<Proyecto, Integer> {
     List<Proyecto> findByCorreo(String correo);
@@ -26,4 +29,19 @@ public interface ProyectoRepository extends JpaRepository<Proyecto, Integer> {
 
     @Query("SELECT p.convocatoria.nombre, COUNT(p) as total FROM Proyecto p GROUP BY p.convocatoria.nombre ORDER BY total DESC LIMIT 1")
     Object[] obtenerConvocatoriaMasPopular();
+
+    // PARA VER LO DE LOS RECONOCIMIENTOS Y LAS FASES
+
+    @Query("SELECT p FROM Proyecto p WHERE p.convocatoria.id = :convocatoriaId ORDER BY p.calificacionRegional DESC")
+    List<Proyecto> findTopByConvocatoriaOrderByCalificacionRegionalDesc(@Param("convocatoriaId") Long convocatoriaId,
+            Pageable pageable);
+
+    @Query("SELECT p FROM Proyecto p WHERE p.convocatoria.id = :convocatoriaId ORDER BY p.calificacionEstatal DESC")
+    List<Proyecto> findTopByConvocatoriaOrderByCalificacionEstatalDesc(@Param("convocatoriaId") Long convocatoriaId,
+            Pageable pageable);
+
+    @Query("SELECT p FROM Proyecto p WHERE p.convocatoria.id = :convocatoriaId ORDER BY p.calificacionNacional DESC")
+    List<Proyecto> findTopByConvocatoriaOrderByCalificacionNacionalDesc(@Param("convocatoriaId") Long convocatoriaId,
+            Pageable pageable);
+
 }
