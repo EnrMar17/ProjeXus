@@ -80,6 +80,8 @@ public class ConvocatoriaService {
         convocatoria.setArea(dto.getArea());
         convocatoria.setPermiteEquipos("equipos".equalsIgnoreCase(dto.getModalidad()));
 
+        convocatoria.setImagenUrl(dto.getImagenUrl());
+
         if (dto.getRubricaId() != null) {
             Rubrica rubrica = rubricaRepository.findById(dto.getRubricaId())
                     .orElseThrow(() -> new RuntimeException("Rúbrica no encontrada"));
@@ -103,10 +105,10 @@ public class ConvocatoriaService {
     public List<Convocatoria> obtenerTodas() {
         return convocatoriaRepository.findAll();
     }
-    public Convocatoria obtenerPorId(Long id) {
-    return convocatoriaRepository.findById(id).orElse(null);
-    }
 
+    public Convocatoria obtenerPorId(Long id) {
+        return convocatoriaRepository.findById(id).orElse(null);
+    }
 
     public boolean eliminarPorId(Long id) {
         if (!convocatoriaRepository.existsById(id)) {
@@ -116,8 +118,7 @@ public class ConvocatoriaService {
         return true;
     }
 
-    public void actualizarConvocatoria(Long id, CrearConvocatoriaDTO dto, MultipartFile archivo)
-            throws IOException {
+    public void actualizarConvocatoria(Long id, CrearConvocatoriaDTO dto, MultipartFile archivo) throws IOException {
         if (dto.getFechaCierreOficial().isBefore(dto.getFechaPublicacion())) {
             throw new IllegalArgumentException("La fecha de cierre oficial debe ser posterior a la publicación.");
         }
@@ -174,10 +175,12 @@ public class ConvocatoriaService {
         convocatoria.setPermiteEquipos("equipos".equalsIgnoreCase(dto.getModalidad()));
         convocatoria.setArea(dto.getArea());
 
+        convocatoria.setImagenUrl(dto.getImagenUrl());
+
         convocatoriaRepository.save(convocatoria);
 
         actividadRecienteService.registrarActividad(
-                "Sistema", // o puedes poner null, o dejarlo como "Sistema"
+                "Sistema",
                 "Se modifico la convocatoria llamada: " + convocatoria.getNombre());
     }
 
