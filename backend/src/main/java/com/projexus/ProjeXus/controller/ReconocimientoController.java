@@ -38,7 +38,7 @@ public class ReconocimientoController {
     private ReconocimientoService reconocimientoService;
 
     @PostMapping("/generar")
-    /*public String generarReconocimientos(@RequestParam Long convocatoriaId) {
+    public String generarReconocimientos(@RequestParam Long convocatoriaId) {
         Convocatoria convocatoria = convocatoriaRepository.findById(convocatoriaId).orElse(null);
         if (convocatoria == null) {
             return "Convocatoria no encontrada";
@@ -66,42 +66,46 @@ public class ReconocimientoController {
                 e.printStackTrace();
                 return "Error al generar PDF para " + usuario.getNombres() + ": " + e.getMessage();
             }
-        }*/
+        }
 
         // Reconocimiento adicional al líder con nombre del equipo
-        /*participantes.stream()
-                .filter(Usuario::isLider)
-                .forEach(lider -> {
-                    if (lider.getEquipo() != null) {
-                        try {
-                            Reconocimiento rEquipo = new Reconocimiento();
-                            rEquipo.setClaveUnica(
-                                    "PROJEXUS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-                            rEquipo.setTipo("EQUIPO");
-                            rEquipo.setFechaGeneracion(LocalDate.now());
-                            rEquipo.setUsuario(lider);
-                            rEquipo.setConvocatoria(convocatoria);
-
-                            String nombreEquipo = lider.getEquipo().getNombre();
-                            String textoExtra = "Equipo: " + nombreEquipo;
-
-                            reconocimientoService.generarReconocimientoPDFConTextoExtra(rEquipo, textoExtra);
-                            reconocimientoRepository.save(rEquipo);
-
-                        } catch (IOException | DocumentException | WriterException e) {
-                            e.printStackTrace();
-                            System.out.println(
-                                    "Error al generar reconocimiento de equipo para " + lider.getNombres() + ": "
-                                            + e.getMessage());
-                        }
-                    } else {
-                        System.out.println("⚠️ El líder " + lider.getNombres()
-                                + " no tiene equipo asignado. Se omite reconocimiento de equipo.");
-                    }
-                });
+        /*
+         * participantes.stream()
+         * .filter(Usuario::isLider)
+         * .forEach(lider -> {
+         * if (lider.getEquipo() != null) {
+         * try {
+         * Reconocimiento rEquipo = new Reconocimiento();
+         * rEquipo.setClaveUnica(
+         * "PROJEXUS-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+         * rEquipo.setTipo("EQUIPO");
+         * rEquipo.setFechaGeneracion(LocalDate.now());
+         * rEquipo.setUsuario(lider);
+         * rEquipo.setConvocatoria(convocatoria);
+         * 
+         * String nombreEquipo = lider.getEquipo().getNombre();
+         * String textoExtra = "Equipo: " + nombreEquipo;
+         * 
+         * reconocimientoService.generarReconocimientoPDFConTextoExtra(rEquipo,
+         * textoExtra);
+         * reconocimientoRepository.save(rEquipo);
+         * 
+         * } catch (IOException | DocumentException | WriterException e) {
+         * e.printStackTrace();
+         * System.out.println(
+         * "Error al generar reconocimiento de equipo para " + lider.getNombres() + ": "
+         * + e.getMessage());
+         * }
+         * } else {
+         * System.out.println("⚠️ El líder " + lider.getNombres()
+         * + " no tiene equipo asignado. Se omite reconocimiento de equipo.");
+         * }
+         * });
+         */
 
         return "Reconocimientos generados exitosamente";
-    }*/
+
+    }
 
     @GetMapping("/verificar/{clave}")
     public ResponseEntity<?> verificarReconocimiento(@PathVariable String clave) {

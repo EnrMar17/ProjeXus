@@ -29,6 +29,7 @@ import {
     Gavel,
     FilePlus,
 } from "lucide-react";
+import { Tag, Calendar, Eye, Mail, Phone, Layers } from "lucide-react";
 
 import ModalInfo from "@/components/ui/ModalInfo";
 
@@ -147,16 +148,218 @@ export default function ConcocatoriasPage() {
     const [faseSeleccionada, setFaseSeleccionada] = useState<number | null>(null);
     const [fasesDisponibles, setFasesDisponibles] = useState<Fase[]>([]);
     const [selectedFaseNombre, setSelectedFaseNombre] = useState<string | null>(null);
-    const [modalInfo, setModalInfo] = useState({
+    const [modalTitulo, setModalTitulo] = useState("¿Deseas avanzar de fase?");
+
+  const [modalInfo, setModalInfo] = useState({
         mostrar: false,
         titulo: "",
         descripcion: "",
     });
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalMensaje, setModalMensaje] = useState<string[]>([]);
+  const [onConfirmAvance, setOnConfirmAvance] = useState(() => () => {});
+  const [countdown, setCountdown] = useState(10);
+  const [bloquearConfirmacion, setBloquearConfirmacion] = useState(false);
+  const [modalExito, setModalExito] = useState<{
+    visible: boolean;
+    texto: string;
+  }>({
+    visible: false,
+    texto: "",
+  });
+  const [modalConfirmacionVisible, setModalConfirmacionVisible] =
+    useState(false);
+  const [resumenFechas, setResumenFechas] = useState({});
+
+  const [modalFechasVisible, setModalFechasVisible] = useState(false);
+  const [fechasNuevaFase, setFechasNuevaFase] = useState({
+    fechaInicioFase: "",
+    fechaCierreFase: "",
+    fechaInicioEvaluacion: "",
+    fechaCierreEvaluacion: "",
+    fechaPublicacionResultados: "",
+    fechaCierreOficial: "",
+  });
 
     type Fase = {
         id: number;
         nombre: string;
     };
+  const getFaseTextoYColor = (faseTipoId) => {
+    switch (faseTipoId) {
+      case 1:
+        return {
+          texto: "Fase Regional",
+          color: "bg-blue-100 text-blue-800 border-blue-400",
+        };
+      case 2:
+        return {
+          texto: "Fase Estatal",
+          color: "bg-yellow-100 text-yellow-800 border-yellow-400",
+        };
+      case 3:
+        return {
+          texto: "Fase Nacional",
+          color: "bg-red-100 text-red-800 border-red-400",
+        };
+      case 7:
+        return {
+          texto: "Concurso Finalizado",
+          color: "bg-green-100 text-gray-800 border-gray-400",
+        };
+      default:
+        return {
+          texto: "Fase desconocida",
+          color: "bg-white text-black border-gray-300",
+        };
+    }
+  };
+
+  // Extraemos color base para adaptar el botón
+  const getBotonColor = (faseId) => {
+    switch (faseId) {
+      case 1: // Azul
+        return "bg-blue-800 hover:bg-blue-900 text-white";
+      case 2: // Amarillo
+        return "bg-yellow-600 hover:bg-yellow-700 text-white";
+      case 3: // Rojo
+        return "bg-red-700 hover:bg-red-800 text-white";
+      default:
+        return "bg-gray-500 hover:bg-gray-600 text-white";
+    }
+  };
+
+  const faseInfo = selectedConvocatoria
+    ? getFaseTextoYColor(selectedConvocatoria.faseTipoId)
+    : { texto: "Sin fase", color: "bg-gray-100 text-gray-700 border-gray-300" };
+
+  const avanzarFase = () => {
+    const f = selectedConvocatoria;
+    const ahora = new Date();
+
+    const fecha = (valor) => (valor ? new Date(valor) : null);
+    const inRange = (inicio, fin) =>
+      inicio && fin && ahora >= fecha(inicio) && ahora <= fecha(fin);
+
+    // ✅ CASO ESPECIAL: Fase Nacional → Finalizado
+    if (f.faseTipoId === 3) {
+      setModalMensaje([
+        "Estás a punto de finalizar la convocatoria.",
+        "Ya no se asignarán más fases ni fechas posteriores.",
+        "¿Deseas finalizar la convocatoria ahora?",
+      ]);
+
+      setBloquearConfirmacion(false);
+
+      setOnConfirmAvance(() => async () => {
+        const fechaDummy = "2099-12-31";
+        const fechasDummy = {
+          fechaInicioFase: fechaDummy,
+          fechaCierreFase: fechaDummy,
+          fechaInicioEvaluacion: fechaDummy,
+          fechaCierreEvaluacion: fechaDummy,
+          fechaPublicacionResultados: fechaDummy,
+          fechaCierreOficial: fechaDummy,
+        };
+
+        try {
+          await fetch(
+            `http://localhost:8080/api/convocatorias/actualizar-fase/${f.id}`,
+            {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                faseTipoId: 7,
+                ...fechasDummy,
+              }),
+            }
+          );
+
+          setModalVisible(false);
+          setModalExito({
+            visible: true,
+            texto: `La convocatoria "${selectedConvocatoria.nombre}" ha sido marcada como Finalizada.`,
+          });
+        } catch (error) {
+          console.error("Error al finalizar la convocatoria", error);
+        }
+      });
+
+      setCountdown(10);
+      setModalVisible(true);
+      return;
+    }
+
+    const mensajes = [];
+
+    // ❌ Bloquear si aún no comienza la evaluación
+    if (
+      fecha(f.fechaInicioEvaluacion) &&
+      ahora < fecha(f.fechaInicioEvaluacion)
+    ) {
+      setModalTitulo("Esta vez no podemos forzarlo");
+      setModalMensaje([
+        "Las evaluaciones no han comenzado aún.",
+        "No se puede avanzar de fase sin proyectos por calificar.",
+        `Las evaluaciones están programadas del ${f.fechaInicioEvaluacion} al ${f.fechaCierreEvaluacion}.`,
+      ]);
+      setBloquearConfirmacion(true);
+      setOnConfirmAvance(() => () => {});
+      return setModalVisible(true);
+    }
+
+    // ⚠️ Indicadores opcionales
+    if (inRange(f.fechaInicioEvaluacion, f.fechaCierreEvaluacion)) {
+      mensajes.push(
+        `El periodo de evaluación de la fase ${
+          getFaseTextoYColor(f.faseTipoId).texto
+        } está activo. Algunos proyectos podrían no tener calificación o comentarios asignados.`
+      );
+    }
+
+    if (inRange(f.fechaAperturaRegistro, f.fechaCierreRegistro)) {
+      mensajes.push(
+        `El periodo de registro sigue activo hasta el ${f.fechaCierreRegistro}. Algunos proyectos podrían no estar registrados.`
+      );
+    }
+
+    // ℹ️ Siempre mostrar:
+    mensajes.push(
+      `El cambio de fase se haría automáticamente al finalizar la fase actual el día ${f.fechaCierreFase}, pero puedes forzarlo ahora.`
+    );
+    mensajes.push(
+      `Los proyectos no evaluados serán descalificados o recibirán calificación 0 según lo establecido.`
+    );
+
+    setModalMensaje(mensajes);
+
+    setOnConfirmAvance(() => async () => {
+      const nuevaFase = f.faseTipoId + 1;
+      if (nuevaFase > 4) {
+        setModalVisible(false);
+        return;
+      }
+
+      const fechas = obtenerFechasBase();
+
+      setModalVisible(false);
+      setFechasNuevaFase(fechas);
+      setModalFechasVisible(true);
+    });
+
+    setBloquearConfirmacion(false);
+    setCountdown(10);
+    setModalVisible(true);
+  };
+
+  useEffect(() => {
+    let timer: any;
+    if (modalVisible && countdown > 0) {
+      timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+    }
+    return () => clearTimeout(timer);
+  }, [modalVisible, countdown]);
+
     useEffect(() => {
         if (selectedConvocatoria) {
             console.log("Convocatoria seleccionada:", selectedConvocatoria);
@@ -296,6 +499,71 @@ export default function ConcocatoriasPage() {
         };
         setNuevaRubrica({...nuevaRubrica, criterios: nuevosCriterios});
     };
+  const refrescarConvocatoria = async () => {
+    const res = await fetch(
+      `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}`
+    );
+    const actualizada = await res.json();
+    setSelectedConvocatoria(actualizada);
+  };
+
+  const guardarFechas = async () => {
+    const nuevaFase = selectedConvocatoria.faseTipoId + 1;
+    refrescarConvocatoria;
+    console.log("🔵 Enviando fechas + nuevaFase desde modal fechas:", {
+      faseTipoId: nuevaFase,
+      ...fechasNuevaFase,
+    });
+
+    try {
+      await fetch(
+        `http://localhost:8080/api/convocatorias/actualizar-fase/${selectedConvocatoria.id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+
+          body: JSON.stringify({
+            faseTipoId: nuevaFase,
+            ...fechasNuevaFase,
+          }),
+        }
+      );
+
+      setModalFechasVisible(false);
+      setModalExito({
+        visible: true,
+        texto: `La convocatoria "${
+          selectedConvocatoria.nombre
+        }" ahora se encuentra en ${
+          getFaseTextoYColor(nuevaFase).texto
+        }. Las fechas fueron actualizadas correctamente.`,
+      });
+      refrescarConvocatoria?.();
+
+      // Puedes recargar los datos o mostrar un toast visual
+    } catch (error) {
+      console.error("Error al guardar fechas:", error);
+    }
+  };
+
+  const obtenerFechasBase = () => {
+    const hoy = new Date();
+    const formato = (d) => d.toISOString().split("T")[0];
+    const sumar = (dias) => {
+      const nuevo = new Date(hoy);
+      nuevo.setDate(hoy.getDate() + dias);
+      return nuevo;
+    };
+
+    return {
+      fechaInicioFase: formato(hoy),
+      fechaCierreFase: formato(sumar(20)),
+      fechaInicioEvaluacion: formato(hoy),
+      fechaCierreEvaluacion: formato(sumar(10)),
+      fechaPublicacionResultados: formato(sumar(22)),
+      fechaCierreOficial: formato(sumar(25)),
+    };
+  };
 
     const validarFechas = () => {
         if (fechaPublicacion && fechaCierreOficial && fechaCierreOficial < fechaPublicacion) {
@@ -1032,289 +1300,599 @@ export default function ConcocatoriasPage() {
                         </div>
                     )}
 
-                    {/* Perfil lateral */}
-                    {selectedConvocatoria && (
-                        <div className="w-[40%] max-h-[calc(100vh-100px)] overflow-y-auto">
-                            <h3 className="text-xl font-semibold text-[#0A2E5C] mb-4">Detalles de la Convocatoria</h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-gray-700">
-                                {selectedConvocatoria.imagenUrl && (
-                                    <div className="col-span-2 flex flex-col items-center mb-4">
-                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Banner</h4>
-                                        <img
-                                            src={selectedConvocatoria.imagenUrl}
-                                            alt="Banner de la convocatoria"
-                                            className="rounded border max-h-52 object-contain"
-                                            style={{background: "#f8fafc"}}
-                                        />
-                                    </div>
-                                )}
-                                <div>
-                                    <strong>Nombre:</strong> {selectedConvocatoria.nombre}
-                                </div>
-                                <div>
-                                    <strong>ID:</strong> {selectedConvocatoria.id}
-                                </div>
-                                <div>
-                                    <strong>Emisor:</strong> {selectedConvocatoria.emisor}
-                                </div>
-                                {selectedConvocatoria.area && (
-                                    <div>
-                                        <strong>Área:</strong> {selectedConvocatoria.area?.trim() || "Sin categoría"}
-                                    </div>
-                                )}
-                                <div>
-                                    <strong>Fechas:</strong> {selectedConvocatoria.fechaPublicacion} –{" "}
-                                    {selectedConvocatoria.fechaCierreOficial}
-                                </div>
-                                {selectedConvocatoria && (
-                                    <div>
-                                        <strong>Fase:</strong>{" "}
-                                        {selectedConvocatoria?.faseNombre || "Sin fase registrada"}
-                                    </div>
-                                )}
-                                {selectedConvocatoria.anioEdicion && (
-                                    <div>
-                                        <strong>Año de edición:</strong> {selectedConvocatoria.anioEdicion}
-                                    </div>
-                                )}
-                                <div>
-                                    <strong>Estado:</strong> {calcularEstadoConvocatoria(selectedConvocatoria)}
-                                </div>
-                                <div className="col-span-2 mt-2">
-                                    <strong>Total inscritos:</strong>{" "}
-                                    {inscritosPorConvocatoria[selectedConvocatoria.id] ?? "Cargando..."}
-                                </div>
+          {/* Perfil lateral */}
+          {selectedConvocatoria && (
+            <div className="w-[40%] max-h-[calc(100vh-100px)] overflow-y-auto">
+              <h3 className="text-2xl font-bold text-[#0A2E5C] mb-4">
+                Detalles de la Convocatoria
+              </h3>
 
-                                {mostrarUsuarios && usuariosInscritos.length > 0 && (
-                                    <div className="col-span-2 mt-2">
-                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Usuarios Inscritos</h4>
-                                        <ul className="text-sm list-disc list-inside text-gray-700 space-y-1 max-h-60 overflow-y-auto">
-                                            {usuariosInscritos.map((u, index) => (
-                                                <li key={index}>
-                                                    {u.nombres} {u.apellidoPaterno} {u.apellidoMaterno} – {u.correo}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )}
-                                {selectedConvocatoria.institucionOrganizadora && (
-                                    <div>
-                                        <strong>Institución organizadora:</strong>{" "}
-                                        {selectedConvocatoria.institucionOrganizadora}
-                                    </div>
-                                )}
-                                {selectedConvocatoria.modalidad && (
-                                    <div>
-                                        <strong>Modalidad:</strong>{" "}
-                                        {selectedConvocatoria.modalidad === "individual"
-                                            ? "Individual (sin equipos)"
-                                            : "Por equipos"}
-                                    </div>
-                                )}
-                                <div className="col-span-2">
-                                    <strong>Rúbrica asociada:</strong>{" "}
-                                    {selectedConvocatoria.rubrica
-                                        ? selectedConvocatoria.rubrica.nombre
-                                        : "Sin rúbrica o no cargada"}
-                                </div>
-                                {selectedConvocatoria.modalidad === "equipos" &&
-                                    selectedConvocatoria.maximoIntegrantes !== undefined && (
-                                        <div>
-                                            <strong>Máximo de integrantes:</strong>{" "}
-                                            {selectedConvocatoria.maximoIntegrantes}
-                                        </div>
-                                    )}
-                                {selectedConvocatoria.maximoJueces !== undefined && (
-                                    <div>
-                                        <strong>Máximo de jueces:</strong> {selectedConvocatoria.maximoJueces}
-                                    </div>
-                                )}
-                                {selectedConvocatoria.modalidad === "equipos" &&
-                                    selectedConvocatoria.aclaracionesModalidad && (
-                                        <div className="col-span-2">
-                                            <strong>Aclaraciones sobre la modalidad:</strong>{" "}
-                                            {selectedConvocatoria.aclaracionesModalidad}
-                                        </div>
-                                    )}
+              {/* INFORMACIÓN GENERAL */}
+              {/* FASE ACTUAL CON DISEÑO DESTACADO */}
+              <div
+                className={`border-l-4 ${faseInfo.color} p-4 rounded-xl shadow-sm mb-6`}
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-sm font-semibold">Fase actual</span>
+                    <h2 className="text-lg font-bold">{faseInfo.texto}</h2>
+                  </div>
+                  {selectedConvocatoria.faseTipoId !== 7 && (
+                    <button
+                      onClick={avanzarFase}
+                      className={`px-5 py-2 text-sm rounded-lg shadow font-medium transition cursor-pointer ${getBotonColor(
+                        selectedConvocatoria.faseTipoId
+                      )}`}
+                    >
+                      Forzar avance de fase
+                    </button>
+                  )}
+                </div>
+              </div>
 
-                                {selectedConvocatoria.descripcion && (
-                                    <div className="col-span-2">
-                                        <strong>Descripción:</strong> {selectedConvocatoria.descripcion}
-                                    </div>
-                                )}
-                                {(selectedConvocatoria.correoContacto || selectedConvocatoria.telefonoContacto) && (
-                                    <div className="col-span-2 mt-4">
-                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Contacto</h4>
-                                        {selectedConvocatoria.correoContacto && (
-                                            <p>
-                                                <strong>Correo:</strong> {selectedConvocatoria.correoContacto}
-                                            </p>
-                                        )}
-                                        {selectedConvocatoria.telefonoContacto && (
-                                            <p>
-                                                <strong>Teléfono:</strong> {selectedConvocatoria.telefonoContacto}
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
+              {/* INFORMACIÓN GENERAL CON ICONOS */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-gray-700">
+                <div className="flex items-start gap-2">
+                  <Tag className="w-4 h-4 mt-[2px]" />
+                  <div>
+                    <strong>Nombre:</strong> {selectedConvocatoria.nombre}
+                  </div>
+                </div>
 
-                                {(selectedConvocatoria.fechaPublicacion ||
-                                    selectedConvocatoria.fechaAperturaRegistro ||
-                                    selectedConvocatoria.fechaCierreRegistro ||
-                                    selectedConvocatoria.fechaInicioFase ||
-                                    selectedConvocatoria.fechaCierreFase ||
-                                    selectedConvocatoria.fechaInicioEvaluacion ||
-                                    selectedConvocatoria.fechaCierreEvaluacion ||
-                                    selectedConvocatoria.fechaPublicacionResultados ||
-                                    selectedConvocatoria.fechaCierreOficial) && (
-                                    <div className="col-span-2 mt-4">
-                                        <h4 className="font-semibold text-[#0A2E5C] mb-2">Fechas Adicionales</h4>
-                                        <ul className="text-sm space-y-1 text-gray-700">
-                                            {selectedConvocatoria.fechaPublicacion && (
-                                                <li>
-                                                    <strong>Publicación:</strong>{" "}
-                                                    {selectedConvocatoria.fechaPublicacion}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaAperturaRegistro && (
-                                                <li>
-                                                    <strong>Apertura del Registro:</strong>{" "}
-                                                    {selectedConvocatoria.fechaAperturaRegistro}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaCierreRegistro && (
-                                                <li>
-                                                    <strong>Cierre del Registro:</strong>{" "}
-                                                    {selectedConvocatoria.fechaCierreRegistro}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaInicioFase && (
-                                                <li>
-                                                    <strong>Inicio de Fase:</strong>{" "}
-                                                    {selectedConvocatoria.fechaInicioFase}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaCierreFase && (
-                                                <li>
-                                                    <strong>Cierre de Fase:</strong>{" "}
-                                                    {selectedConvocatoria.fechaCierreFase}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaInicioEvaluacion && (
-                                                <li>
-                                                    <strong>Inicio de Evaluación:</strong>{" "}
-                                                    {selectedConvocatoria.fechaInicioEvaluacion}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaCierreEvaluacion && (
-                                                <li>
-                                                    <strong>Cierre de Evaluación:</strong>{" "}
-                                                    {selectedConvocatoria.fechaCierreEvaluacion}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaPublicacionResultados && (
-                                                <li>
-                                                    <strong>Publicación de Resultados:</strong>{" "}
-                                                    {selectedConvocatoria.fechaPublicacionResultados}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.fechaCierreOficial && (
-                                                <li>
-                                                    <strong>Cierre Oficial:</strong>{" "}
-                                                    {selectedConvocatoria.fechaCierreOficial}
-                                                </li>
-                                            )}
-                                            {selectedConvocatoria.archivoPdfUrl && (
-                                                <div className="col-span-2 mt-4">
-                                                    <h4 className="font-semibold text-[#0A2E5C] mb-2">Archivo PDF</h4>
-                                                    <iframe
-                                                        src={selectedConvocatoria.archivoPdfUrl}
-                                                        title="PDF de convocatoria"
-                                                        width="100%"
-                                                        height="400px"
-                                                        className="border rounded"
-                                                    />
-                                                    <a
-                                                        href={selectedConvocatoria.archivoPdfUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-blue-500 underline mt-2 block"
-                                                    >
-                                                        Descargar PDF
-                                                    </a>
-                                                </div>
-                                            )}
-                                        </ul>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+                <div className="flex items-start gap-2">
+                  <Tag className="w-4 h-4 mt-[2px]" />
+                  <div>
+                    <strong>ID:</strong> {selectedConvocatoria.id}
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2">
+                  <User className="w-4 h-4 mt-[2px]" />
+                  <div>
+                    <strong>Emisor:</strong> {selectedConvocatoria.emisor}
+                  </div>
+                </div>
+
+                {selectedConvocatoria.area && (
+                  <div className="flex items-start gap-2">
+                    <Layers className="w-4 h-4 mt-[2px]" />
+                    <div>
+                      <strong>Área:</strong>{" "}
+                      {selectedConvocatoria.area.trim() || "Sin categoría"}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-start gap-2">
+                  <Calendar className="w-4 h-4 mt-[2px]" />
+                  <div>
+                    <strong>Fechas:</strong>{" "}
+                    {selectedConvocatoria.fechaPublicacion} –{" "}
+                    {selectedConvocatoria.fechaCierreOficial}
+                  </div>
+                </div>
+
+                {selectedConvocatoria.anioEdicion && (
+                  <div className="flex items-start gap-2">
+                    <Calendar className="w-4 h-4 mt-[2px]" />
+                    <div>
+                      <strong>Año de edición:</strong>{" "}
+                      {selectedConvocatoria.anioEdicion}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-start gap-2">
+                  <Eye className="w-4 h-4 mt-[2px]" />
+                  <div>
+                    <strong>Estado:</strong>{" "}
+                    {calcularEstadoConvocatoria(selectedConvocatoria)}
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2 col-span-2">
+                  <Users className="w-4 h-4 mt-[2px]" />
+                  <div>
+                    <strong>Total inscritos:</strong>{" "}
+                    {inscritosPorConvocatoria[selectedConvocatoria.id] ??
+                      "Cargando..."}
+                  </div>
+                </div>
+
+                {selectedConvocatoria.institucionOrganizadora && (
+                  <div className="flex items-start gap-2 col-span-2">
+                    <FileText className="w-4 h-4 mt-[2px]" />
+                    <div>
+                      <strong>Institución organizadora:</strong>{" "}
+                      {selectedConvocatoria.institucionOrganizadora}
+                    </div>
+                  </div>
+                )}
+
+                {selectedConvocatoria.modalidad && (
+                  <div className="flex items-start gap-2">
+                    <Users className="w-4 h-4 mt-[2px]" />
+                    <div>
+                      <strong>Modalidad:</strong>{" "}
+                      {selectedConvocatoria.modalidad === "individual"
+                        ? "Individual"
+                        : "Por equipos"}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-start gap-2 col-span-2">
+                  <FileText className="w-4 h-4 mt-[2px]" />
+                  <div>
+                    <strong>Rúbrica de evaluación asociada:</strong>{" "}
+                    {selectedConvocatoria.rubrica?.nombre ||
+                      "Sin rúbrica o no cargada"}
+                  </div>
+                </div>
+
+                {selectedConvocatoria.maximoIntegrantes !== undefined && (
+                  <div className="flex items-start gap-2">
+                    <Users className="w-4 h-4 mt-[2px]" />
+                    <div>
+                      <strong>Máximo de integrantes:</strong>{" "}
+                      {selectedConvocatoria.maximoIntegrantes}
+                    </div>
+                  </div>
+                )}
+
+                {selectedConvocatoria.maximoJueces !== undefined && (
+                  <div className="flex items-start gap-2">
+                    <Users className="w-4 h-4 mt-[2px]" />
+                    <div>
+                      <strong>Jueces requeridos:</strong>{" "}
+                      {selectedConvocatoria.maximoJueces}
+                    </div>
+                  </div>
+                )}
+
+                {selectedConvocatoria.aclaracionesModalidad && (
+                  <div className="flex items-start gap-2 col-span-2">
+                    <FileText className="w-4 h-4 mt-[2px]" />
+                    <div>
+                      <strong>Aclaraciones sobre la modalidad:</strong>{" "}
+                      {selectedConvocatoria.aclaracionesModalidad}
+                    </div>
+                  </div>
+                )}
+
+                {selectedConvocatoria.descripcion && (
+                  <div className="flex items-start gap-2 col-span-2">
+                    <FileText className="w-4 h-4 mt-[2px]" />
+                    <div>
+                      <strong>Descripción:</strong>{" "}
+                      {selectedConvocatoria.descripcion}
+                    </div>
+                  </div>
+                )}
+
+                {(selectedConvocatoria.correoContacto ||
+                  selectedConvocatoria.telefonoContacto) && (
+                  <div className="col-span-2 mt-4">
+                    <h4 className="font-semibold text-[#0A2E5C] mb-2">
+                      📞 Contacto
+                    </h4>
+                    {selectedConvocatoria.correoContacto && (
+                      <p className="flex items-center gap-2">
+                        <Mail className="w-4 h-4" />
+                        <strong>Correo:</strong>{" "}
+                        {selectedConvocatoria.correoContacto}
+                      </p>
                     )}
-                    <ModalInfo
-                        mostrar={modalInfo.mostrar}
-                        titulo={modalInfo.titulo}
-                        descripcion={modalInfo.descripcion}
-                        onClose={() => setModalInfo({...modalInfo, mostrar: false})}
-                    />
-                    {mostrarModalAgregar && (
-                        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-                            <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-3xl border border-gray-200 overflow-y-auto max-h-[90vh]">
-                                <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">
-                                    {modoEdicion ? "Modificar Convocatoria" : "Agregar Convocatoria"}
-                                </h3>
-                                <div className="grid grid-cols-2 gap-4 text-sm">
-                                    <input
-                                        type="text"
-                                        placeholder="Nombre"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.nombre || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                nombre: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Emisor"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.emisor || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                emisor: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <select
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.modalidad || ""}
-                                        onChange={(e) => {
-                                            const nuevaModalidad = e.target.value;
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                modalidad: nuevaModalidad,
-                                            });
-                                            setModalidadSeleccionada(nuevaModalidad.toLowerCase());
-                                        }}
-                                    >
-                                        <option value="">Selecciona una modalidad</option>
-                                        <option value="individual">Individual</option>
-                                        <option value="equipos">Equipos</option>
-                                    </select>
-                                    <select
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={faseSeleccionada || ""}
-                                        onChange={(e) => setFaseSeleccionada(Number(e.target.value))}
-                                    >
-                                        <option value="">Selecciona una fase del evento</option>
-                                        {fasesDisponibles.map((fase) => (
-                                            <option key={fase.id} value={fase.id}>
-                                                {fase.nombre}
-                                            </option>
-                                        ))}
-                                    </select>
+                    {selectedConvocatoria.telefonoContacto && (
+                      <p className="flex items-center gap-2">
+                        <Phone className="w-4 h-4" />
+                        <strong>Teléfono:</strong>{" "}
+                        {selectedConvocatoria.telefonoContacto}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* FECHAS ADICIONALES */}
+              {(selectedConvocatoria.fechaPublicacion ||
+                selectedConvocatoria.fechaAperturaRegistro ||
+                selectedConvocatoria.fechaCierreRegistro ||
+                selectedConvocatoria.fechaInicioFase ||
+                selectedConvocatoria.fechaCierreFase ||
+                selectedConvocatoria.fechaInicioEvaluacion ||
+                selectedConvocatoria.fechaCierreEvaluacion ||
+                selectedConvocatoria.fechaPublicacionResultados ||
+                selectedConvocatoria.fechaCierreOficial) && (
+                <div className="col-span-2 mt-6">
+                  <div className="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <h4 className="text-xl font-bold text-[#0A2E5C] mb-4">
+                      📅 Fechas de la convocatoria
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-6 text-sm text-gray-700">
+                      {selectedConvocatoria.fechaPublicacion && (
+                        <div className="flex items-start gap-2">
+                          <span>📢</span>
+                          <div>
+                            <strong>Publicación:</strong>{" "}
+                            {selectedConvocatoria.fechaPublicacion}
+                          </div>
+                        </div>
+                      )}
+                      {selectedConvocatoria.fechaAperturaRegistro && (
+                        <div className="flex items-start gap-2">
+                          <span>📝</span>
+                          <div>
+                            <strong>Apertura del Registro:</strong>{" "}
+                            {selectedConvocatoria.fechaAperturaRegistro}
+                          </div>
+                        </div>
+                      )}
+                      {selectedConvocatoria.fechaCierreRegistro && (
+                        <div className="flex items-start gap-2">
+                          <span>🛑</span>
+                          <div>
+                            <strong>Cierre del Registro:</strong>{" "}
+                            {selectedConvocatoria.fechaCierreRegistro}
+                          </div>
+                        </div>
+                      )}
+                      {selectedConvocatoria.fechaInicioFase && (
+                        <div className="flex items-start gap-2">
+                          <span>🚀</span>
+                          <div>
+                            <strong>Inicio de Fase:</strong>{" "}
+                            {selectedConvocatoria.fechaInicioFase}
+                          </div>
+                        </div>
+                      )}
+                      {selectedConvocatoria.fechaCierreFase && (
+                        <div className="flex items-start gap-2">
+                          <span>🏁</span>
+                          <div>
+                            <strong>Cierre de Fase:</strong>{" "}
+                            {selectedConvocatoria.fechaCierreFase}
+                          </div>
+                        </div>
+                      )}
+                      {selectedConvocatoria.fechaInicioEvaluacion && (
+                        <div className="flex items-start gap-2">
+                          <span>🔍</span>
+                          <div>
+                            <strong>Inicio de Evaluación:</strong>{" "}
+                            {selectedConvocatoria.fechaInicioEvaluacion}
+                          </div>
+                        </div>
+                      )}
+                      {selectedConvocatoria.fechaCierreEvaluacion && (
+                        <div className="flex items-start gap-2">
+                          <span>✅</span>
+                          <div>
+                            <strong>Cierre de Evaluación:</strong>{" "}
+                            {selectedConvocatoria.fechaCierreEvaluacion}
+                          </div>
+                        </div>
+                      )}
+                      {selectedConvocatoria.fechaPublicacionResultados && (
+                        <div className="flex items-start gap-2">
+                          <span>📄</span>
+                          <div>
+                            <strong>Publicación de Resultados:</strong>{" "}
+                            {selectedConvocatoria.fechaPublicacionResultados}
+                          </div>
+                        </div>
+                      )}
+                      {selectedConvocatoria.fechaCierreOficial && (
+                        <div className="flex items-start gap-2">
+                          <span>📘</span>
+                          <div>
+                            <strong>Cierre Oficial:</strong>{" "}
+                            {selectedConvocatoria.fechaCierreOficial}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* PDF */}
+                    {selectedConvocatoria.archivoPdfUrl && (
+                      <div className="mt-8 border-t pt-6">
+                        <h4 className="font-semibold text-[#0A2E5C] mb-2">
+                          📎 Archivo PDF
+                        </h4>
+                        <iframe
+                          src={selectedConvocatoria.archivoPdfUrl}
+                          title="PDF de convocatoria"
+                          width="100%"
+                          height="400px"
+                          className="border rounded"
+                        />
+                        <a
+                          href={selectedConvocatoria.archivoPdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 underline mt-2 inline-block"
+                        >
+                          Descargar PDF
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          {modalConfirmacionVisible && (
+            <div className="fixed inset-0 bg-[#0A2E5C]/10 backdrop-blur-sm z-50 flex items-center justify-center px-4">
+              <div className="bg-white max-w-xl w-full p-8 rounded-3xl shadow-xl border-l-8 border-[#0A2E5C] text-center">
+                <img
+                  src="/success.svg"
+                  alt="Confirmado"
+                  className="w-12 h-12 mx-auto mb-4"
+                />
+                <h2 className="text-xl font-bold text-[#0A2E5C] mb-2">
+                  La{" "}
+                  {
+                    getFaseTextoYColor(selectedConvocatoria.faseTipoId + 1)
+                      .texto
+                  }{" "}
+                  de la convocatoria "
+                  <strong>{selectedConvocatoria.nombre}</strong>" ha sido
+                  establecida.
+                </h2>
+
+                <div className="mt-4 text-sm text-gray-700 text-left grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+                  <div>
+                    <strong>Inicio de Fase:</strong>{" "}
+                    {resumenFechas.fechaInicioFase}
+                  </div>
+                  <div>
+                    <strong>Cierre de Fase:</strong>{" "}
+                    {resumenFechas.fechaCierreFase}
+                  </div>
+                  <div>
+                    <strong>Inicio de Evaluación:</strong>{" "}
+                    {resumenFechas.fechaInicioEvaluacion}
+                  </div>
+                  <div>
+                    <strong>Cierre de Evaluación:</strong>{" "}
+                    {resumenFechas.fechaCierreEvaluacion}
+                  </div>
+                  <div>
+                    <strong>Publicación de Resultados:</strong>{" "}
+                    {resumenFechas.fechaPublicacionResultados}
+                  </div>
+                  <div>
+                    <strong>Cierre Oficial:</strong>{" "}
+                    {resumenFechas.fechaCierreOficial}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setModalConfirmacionVisible(false)}
+                  className="mt-6 bg-[#0A2E5C] hover:bg-[#083052] text-white px-6 py-2 rounded-lg shadow"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          )}
+
+          {modalVisible && (
+            <div className="fixed inset-0 bg-[#0A2E5C]/10 backdrop-blur-sm z-50 flex items-center justify-center px-4">
+              <div className="bg-white max-w-2xl w-full p-10 rounded-3xl shadow-xl border-l-8 border-[#0A2E5C] relative">
+                <div className="flex flex-col items-center text-center">
+                  <img
+                    src="/icono-avance.svg"
+                    alt="Avance de fase"
+                    className="w-20 h-20 mb-6"
+                  />
+
+                  <h2 className="text-2xl font-bold text-[#0A2E5C] mb-4">
+                    {modalTitulo}
+                  </h2>
+
+                  <div className="space-y-4 text-base text-gray-700 mb-8 w-full text-left">
+                    {modalMensaje.map((msg, idx) => (
+                      <div key={idx} className="flex items-start gap-3">
+                        <div className="w-5 h-5 mt-[3px] text-[#0A2E5C]">
+                          <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 2a8 8 0 100 16 8 8 0 000-16zm.75 12h-1.5v-1.5h1.5V14zm0-3h-1.5V6h1.5v5z" />
+                          </svg>
+                        </div>
+                        <p>{msg}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-end gap-4 w-full mt-2">
+                    <button
+                      onClick={() => {
+                        setModalVisible(false);
+                        setCountdown(10);
+                      }}
+                      className="cursor-pointer px-5 py-2 text-sm text-gray-600 hover:underline"
+                    >
+                      Regresar
+                    </button>
+
+                    {!bloquearConfirmacion && (
+                      <button
+                        onClick={() => countdown === 0 && onConfirmAvance()}
+                        disabled={countdown > 0}
+                        className={`px-6 py-2 text-sm rounded-xl font-semibold transition shadow-md ${
+                          countdown > 0
+                            ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                            : "bg-[#0A2E5C] hover:bg-[#083052] text-white cursor-pointer"
+                        }`}
+                      >
+                        {countdown > 0
+                          ? `Confirmar en ${countdown}s`
+                          : "Confirmar avance"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {modalExito.visible && (
+            <div className="fixed inset-0 bg-[#0A2E5C]/10 backdrop-blur-sm z-50 flex items-center justify-center px-4">
+              <div className="bg-white max-w-xl w-full p-10 rounded-3xl shadow-xl border-l-8 border-[#0A2E5C] text-center">
+                <img
+                  src="/success.svg"
+                  alt="Confirmado"
+                  className="w-24 h-24 mx-auto mb-6"
+                />
+                <h2 className="text-2xl font-bold text-[#0A2E5C] mb-4">
+                  Fase actualizada con éxito
+                </h2>
+                <p className="text-gray-700 text-base mb-8 max-w-lg mx-auto">
+                  {modalExito.texto}
+                </p>
+                <button
+                  onClick={() => {
+                    setModalExito({ visible: false, texto: "" });
+
+                    // ✅ Solo mostrar el modal de fechas si NO es fase final (4)
+                    if ((selectedConvocatoria.faseTipoId ?? 0) < 3) {
+                      setModalFechasVisible(true);
+                    }
+                  }}
+                  className="bg-[#0A2E5C] hover:bg-[#083052] text-white px-6 py-2 text-sm rounded-lg shadow-md transition cursor-pointer"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          )}
+          {modalFechasVisible && (
+            <div className="fixed inset-0 bg-[#0A2E5C]/10 backdrop-blur-sm z-50 flex items-center justify-center px-4">
+              <div className="bg-white max-w-2xl w-full p-10 rounded-3xl shadow-xl border-l-8 border-[#0A2E5C]">
+                <h2 className="text-2xl font-bold text-[#0A2E5C] mb-1 text-center">
+                  Actualiza las fechas de la nueva fase
+                </h2>
+                <p className="text-center text-gray-500 mb-8">
+                  {selectedConvocatoria.nombre} - Nuevas fechas para{" "}
+                  {
+                    getFaseTextoYColor(selectedConvocatoria.faseTipoId + 1)
+                      .texto
+                  }
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-700 mb-6">
+                  {[
+                    ["fechaInicioFase", "Inicio de Fase"],
+                    ["fechaCierreFase", "Cierre de Fase"],
+                    ["fechaInicioEvaluacion", "Inicio de Evaluación"],
+                    ["fechaCierreEvaluacion", "Cierre de Evaluación"],
+                    ["fechaPublicacionResultados", "Publicación de Resultados"],
+                    ["fechaCierreOficial", "Cierre Oficial"],
+                  ].map(([campo, label]) => (
+                    <div key={campo}>
+                      <label className="font-medium">{label}</label>
+                      <input
+                        type="date"
+                        value={fechasNuevaFase[campo]}
+                        onChange={(e) =>
+                          setFechasNuevaFase((prev) => ({
+                            ...prev,
+                            [campo]: e.target.value,
+                          }))
+                        }
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex justify-end gap-4">
+                  <button
+                    onClick={() => setModalFechasVisible(false)}
+                    className="px-4 py-2 text-sm text-gray-600 hover:underline"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={guardarFechas}
+                    className="bg-[#0A2E5C] hover:bg-[#083052] text-white px-6 py-2 text-sm rounded-lg shadow transition"
+                  >
+                    Guardar fechas
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <ModalInfo
+            mostrar={modalInfo.mostrar}
+            titulo={modalInfo.titulo}
+            descripcion={modalInfo.descripcion}
+            onClose={() => setModalInfo({ ...modalInfo, mostrar: false })}
+          />
+          {mostrarModalAgregar && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+              <div className="bg-white rounded-lg shadow-2xl p-6 w-full max-w-3xl border border-gray-200 overflow-y-auto max-h-[90vh]">
+                <h3 className="text-lg font-semibold text-[#0A2E5C] mb-4">
+                  {modoEdicion
+                    ? "Modificar Convocatoria"
+                    : "Agregar Convocatoria"}
+                </h3>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <input
+                    type="text"
+                    placeholder="Nombre"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.nombre || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        nombre: e.target.value,
+                      })
+                    }
+                  />
+                  <input
+                    type="text"
+                    placeholder="Emisor"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.emisor || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        emisor: e.target.value,
+                      })
+                    }
+                  />
+                  <select
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.modalidad || ""}
+                    onChange={(e) => {
+                      const nuevaModalidad = e.target.value;
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        modalidad: nuevaModalidad,
+                      });
+                      setModalidadSeleccionada(nuevaModalidad.toLowerCase());
+                    }}
+                  >
+                    <option value="">Selecciona una modalidad</option>
+                    <option value="individual">Individual</option>
+                    <option value="equipos">Equipos</option>
+                  </select>
+                  <select
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={faseSeleccionada || ""}
+                    onChange={(e) =>
+                      setFaseSeleccionada(Number(e.target.value))
+                    }
+                  >
+                    <option value="">Selecciona una fase del evento</option>
+                    {fasesDisponibles.map((fase) => (
+                      <option key={fase.id} value={fase.id}>
+                        {fase.nombre}
+                      </option>
+                    ))}
+                  </select>
 
                                     <select
                                         className="w-full border px-3 py-2 rounded col-span-2"
@@ -1339,134 +1917,136 @@ export default function ConcocatoriasPage() {
                                         <option value="Física Médica">Física Médica</option>
                                     </select>
 
-                                    <select
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.rubricaId || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                rubricaId: parseInt(e.target.value),
-                                            })
-                                        }
-                                    >
-                                        <option value="">Selecciona una rúbrica</option>
-                                        {rubricas.map((rubrica) => (
-                                            <option key={rubrica.id} value={rubrica.id}>
-                                                {rubrica.nombre}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <input
-                                        type="text"
-                                        placeholder="Estado"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.estado || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                estado: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <input
-                                        type="number"
-                                        placeholder="Año de edición"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.anioEdicion || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                anioEdicion: parseInt(e.target.value),
-                                            })
-                                        }
-                                    />
-                                    <textarea
-                                        placeholder="Descripción"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.descripcion || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                descripcion: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <input
-                                        type="email"
-                                        placeholder="Correo de contacto"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.correoContacto || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                correoContacto: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <input
-                                        type="text"
-                                        placeholder="Teléfono de contacto"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.telefonoContacto || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                telefonoContacto: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <input
-                                        type="number"
-                                        placeholder="Máximo de integrantes"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.maximoIntegrantes || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                maximoIntegrantes: parseInt(e.target.value),
-                                            })
-                                        }
-                                        disabled={modalidadSeleccionada !== "equipos"}
-                                    />
-                                    <input
-                                        type="number"
-                                        min={3}
-                                        max={5}
-                                        placeholder="Máximo de jueces (3-5)"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.maximoJueces || ""}
-                                        onChange={(e) => {
-                                            const valor = parseInt(e.target.value);
-                                            if (valor >= 3 && valor <= 5) {
-                                                setMensajeError(""); // limpia el error si está dentro del rango
-                                                setNuevaConvocatoria({
-                                                    ...nuevaConvocatoria,
-                                                    maximoJueces: valor,
-                                                });
-                                            } else {
-                                                setMensajeError("❌ El máximo de jueces debe ser entre 3 y 5.");
-                                                setNuevaConvocatoria({
-                                                    ...nuevaConvocatoria,
-                                                    maximoJueces: undefined,
-                                                });
-                                            }
-                                        }}
-                                    />
-                                    <textarea
-                                        placeholder="Aclaraciones sobre la modalidad"
-                                        className="w-full border px-3 py-2 rounded col-span-2"
-                                        value={nuevaConvocatoria.aclaracionesModalidad || ""}
-                                        onChange={(e) =>
-                                            setNuevaConvocatoria({
-                                                ...nuevaConvocatoria,
-                                                aclaracionesModalidad: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </div>
-                                <h4 className="text-sm font-semibold text-[#0A2E5C] col-span-2 mt-4">
-                                    Fechas Adicionales
-                                </h4>
+                  <select
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.rubricaId || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        rubricaId: parseInt(e.target.value),
+                      })
+                    }
+                  >
+                    <option value="">Selecciona una rúbrica</option>
+                    {rubricas.map((rubrica) => (
+                      <option key={rubrica.id} value={rubrica.id}>
+                        {rubrica.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Estado"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.estado || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        estado: e.target.value,
+                      })
+                    }
+                  />
+                  <input
+                    type="number"
+                    placeholder="Año de edición"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.anioEdicion || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        anioEdicion: parseInt(e.target.value),
+                      })
+                    }
+                  />
+                  <textarea
+                    placeholder="Descripción"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.descripcion || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        descripcion: e.target.value,
+                      })
+                    }
+                  />
+                  <input
+                    type="email"
+                    placeholder="Correo de contacto"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.correoContacto || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        correoContacto: e.target.value,
+                      })
+                    }
+                  />
+                  <input
+                    type="text"
+                    placeholder="Teléfono de contacto"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.telefonoContacto || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        telefonoContacto: e.target.value,
+                      })
+                    }
+                  />
+                  <input
+                    type="number"
+                    placeholder="Máximo de integrantes"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.maximoIntegrantes || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        maximoIntegrantes: parseInt(e.target.value),
+                      })
+                    }
+                    disabled={modalidadSeleccionada !== "equipos"}
+                  />
+                  <input
+                    type="number"
+                    min={3}
+                    max={5}
+                    placeholder="Jueces Requeridos (3-5)"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.maximoJueces || ""}
+                    onChange={(e) => {
+                      const valor = parseInt(e.target.value);
+                      if (valor >= 3 && valor <= 5) {
+                        setMensajeError(""); // limpia el error si está dentro del rango
+                        setNuevaConvocatoria({
+                          ...nuevaConvocatoria,
+                          maximoJueces: valor,
+                        });
+                      } else {
+                        setMensajeError(
+                          "El máximo de jueces debe ser entre 3 y 5."
+                        );
+                        setNuevaConvocatoria({
+                          ...nuevaConvocatoria,
+                          maximoJueces: undefined,
+                        });
+                      }
+                    }}
+                  />
+                  <textarea
+                    placeholder="Aclaraciones sobre la modalidad"
+                    className="w-full border px-3 py-2 rounded col-span-2"
+                    value={nuevaConvocatoria.aclaracionesModalidad || ""}
+                    onChange={(e) =>
+                      setNuevaConvocatoria({
+                        ...nuevaConvocatoria,
+                        aclaracionesModalidad: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <h4 className="text-sm font-semibold text-[#0A2E5C] col-span-2 mt-4">
+                  Fechas Adicionales
+                </h4>
 
                                 <div className="grid grid-cols-2 gap-4 col-span-2 mt-2">
                                     <div>
