@@ -2,6 +2,7 @@ package com.projexus.ProjeXus.controller;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
 import com.projexus.ProjeXus.dto.ProyectoDTO;
+import com.projexus.ProjeXus.dto.ProyectoDetalleDTO;
 import com.projexus.ProjeXus.dto.ProyectoSimpleDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
 import com.projexus.ProjeXus.model.Convocatoria;
@@ -198,6 +199,12 @@ public class ProyectoController {
         return proyectos.stream()
                 .map(ProyectoSimpleDTO::new)
                 .collect(Collectors.toList());
+    }
+
+    @GetMapping("/{id}/detalle")
+    public ResponseEntity<ProyectoDetalleDTO> obtenerDetalleProyecto(@PathVariable Integer id) {
+        ProyectoDetalleDTO dto = proyectoService.obtenerDetallePorId(id);
+        return ResponseEntity.ok(dto);
     }
 
 }

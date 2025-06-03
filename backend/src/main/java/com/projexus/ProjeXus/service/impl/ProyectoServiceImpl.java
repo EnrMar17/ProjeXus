@@ -3,6 +3,7 @@ package com.projexus.ProjeXus.service.impl;
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
 import com.projexus.ProjeXus.dto.IntegranteDTO;
 import com.projexus.ProjeXus.dto.ProyectoDTO;
+import com.projexus.ProjeXus.dto.ProyectoDetalleDTO;
 import com.projexus.ProjeXus.model.CambioProyecto;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.EquipoIntegrante;
@@ -291,6 +292,13 @@ public class ProyectoServiceImpl implements ProyectoService {
                     return dto;
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public ProyectoDetalleDTO obtenerDetallePorId(Integer id) {
+        Proyecto proyecto = proyectoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
+        return new ProyectoDetalleDTO(proyecto);
     }
 
 }

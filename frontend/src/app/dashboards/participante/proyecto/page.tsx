@@ -74,6 +74,33 @@ interface ProyectoUsuarioDTO {
     convocatoriaNombre?: string;
 }
 
+interface ProyectoDetalleDTO {
+    id: number;
+    titulo: string;
+    categoria: string;
+    impacto: string;
+    resumen: string;
+    palabrasClave: string;
+    presupuesto: string;
+    institucion: string;
+    fechaRegistro: string;
+    estado: string;
+    correo: string;
+    areaConocimiento: string;
+    metodologia: string;
+    impactoSocial: string;
+    documentos: string; // URL PDF
+    // Puedes traer solo los campos de Convocatoria que te interesan:
+    convocatoria: {
+        id: number;
+        nombre: string;
+        modalidad: string;
+        estado: string;
+        // ...agrega lo que necesitas mostrar
+    };
+    // Si necesitas mostrar datos del equipo, agrégalo igual
+}
+
 interface Convocatoria {
     id: number;
     nombre: string;
@@ -116,7 +143,6 @@ export default function ProyectoParticipante() {
     const [mostrarFormularioEliminar, setMostrarFormularioEliminar] = useState(false);
     const [proyectoAEliminar, setProyectoAEliminar] = useState<string>("");
     const profileRef = useRef<HTMLDivElement>(null);
-    const [proyectoExpandidoId, setProyectoExpandidoId] = useState<number | null>(null);
     const [mostrarPrevisualizacion, setMostrarPrevisualizacion] = useState(false);
     const [editandoProyectoId, setEditandoProyectoId] = useState<number | null>(null);
     const [modalInfo, setModalInfo] = useState({
@@ -149,6 +175,66 @@ export default function ProyectoParticipante() {
     const [descripcionModal, setDescripcionModal] = useState("");
     const [archivoPDF, setArchivoPDF] = useState<File | null>(null);
     const [pdfURL, setPdfURL] = useState<string | null>(null);
+    const [proyectoDetalle, setProyectoDetalle] = useState<ProyectoDetalleDTO | null>(null);
+    const [mostrarDetalle, setMostrarDetalle] = useState(false);
+    const [proyectoExpandidoId, setProyectoExpandidoId] = useState<number | null>(null);
+    const [detalleExpandido, setDetalleExpandido] = useState<ProyectoDetalleDTO | null>(null);
+    const [cargandoDetalle, setCargandoDetalle] = useState(false);
+
+    const handleExpandirTarjeta = async (id: number) => {
+        if (proyectoExpandidoId === id) {
+            // Si ya está expandida, cierra
+            setProyectoExpandidoId(null);
+            setDetalleExpandido(null);
+            return;
+        }
+        setCargandoDetalle(true);
+        setProyectoExpandidoId(id);
+        try {
+            const response = await fetch(`http://localhost:8080/api/proyectos/${id}/detalle`);
+            if (!response.ok) throw new Error("Error al obtener detalle");
+            const data = await response.json();
+            setDetalleExpandido(data);
+        } catch {
+            alert("No se pudo obtener el detalle del proyecto");
+            setDetalleExpandido(null);
+            setProyectoExpandidoId(null);
+        } finally {
+            setCargandoDetalle(false);
+        }
+    };
+
+    const handleEditarProyecto = async (proyectoId: number) => {
+        try {
+            const response = await fetch(`http://localhost:8080/api/proyectos/${proyectoId}/detalle`);
+            if (!response.ok) throw new Error("Error al obtener detalle");
+            const detalle = await response.json();
+
+            // Llenar todos los campos del formulario
+            setNuevoProyecto({
+                id: detalle.id,
+                titulo: detalle.titulo,
+                categoria: detalle.categoria,
+                impacto: detalle.impacto,
+                area_conocimiento: detalle.areaConocimiento,
+                palabrasClave: detalle.palabrasClave,
+                presupuesto: detalle.presupuesto,
+                resumen: detalle.resumen,
+                metodologia: detalle.metodologia,
+                institucion: detalle.institucion,
+                fechaRegistro: detalle.fechaRegistro,
+                estado: detalle.estado,
+                convocatoria:
+                    convocatoriasInscrito.find((c) => c.id === detalle.convocatoria.id) || detalle.convocatoria,
+                documentos: detalle.documentos, // url del PDF
+            });
+            setPdfURL(detalle.documentos || null); // vista previa del PDF ya cargado
+            setFormularioVisible(true);
+            setEditandoProyectoId(proyectoId);
+        } catch (err) {
+            alert("Error cargando el proyecto para editar.");
+        }
+    };
 
     const obtenerHistorial = async (idProyecto) => {
         try {
@@ -228,15 +314,15 @@ export default function ProyectoParticipante() {
         );
     }*/
 
-    function SelectIcon({icon, value, onChange, options, placeholder, readOnly = false}) {
+    function SelectIcon({icon, value, onChange, options, placeholder, readOnly = false, disabled = false}) {
         return (
             <div className="relative">
                 <div className="absolute left-3 top-3.5 text-gray-400">{icon}</div>
                 <select
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#4FA2D4]"
                     value={value || ""}
-                    onChange={(e) => !readOnly && onChange?.(e.target.value)}
-                    disabled={readOnly} // ✅ AQUÍ EL CAMBIO: usa disabled para los <select>
+                    onChange={(e) => !readOnly && !disabled && onChange?.(e.target.value)}
+                    disabled={readOnly || disabled} // <----- AQUÍ debe ir tu disabled
                 >
                     <option value="">{placeholder}</option>
                     {options.map((opt) => (
@@ -659,7 +745,6 @@ export default function ProyectoParticipante() {
             presupuesto,
             resumen,
             metodologia,
-            impacto_social,
             institucion,
             convocatoria,
         } = nuevoProyecto;
@@ -673,7 +758,6 @@ export default function ProyectoParticipante() {
             presupuesto?.trim() &&
             resumen?.trim() &&
             metodologia?.trim() &&
-            impacto_social?.trim() &&
             institucion?.trim() &&
             convocatoria?.id // ✅ esto valida que exista una convocatoria válida
         );
@@ -813,6 +897,9 @@ export default function ProyectoParticipante() {
                                     setFormularioVisible(true);
                                     setBloquearConvocatoria(false);
 
+                                    setArchivoPDF(null);
+                                    setPdfURL(null);
+
                                     // Solo reinicia si no estás editando
                                     if (!editandoProyectoId) {
                                         setNuevoProyecto((prev) => ({
@@ -875,12 +962,6 @@ export default function ProyectoParticipante() {
                                 value={nuevoProyecto.categoria || ""}
                                 onChange={(v) => setNuevoProyecto((prev) => ({...prev, categoria: v}))}
                             />
-                            <InputIcon
-                                icon={<Target />}
-                                placeholder="Impacto"
-                                value={nuevoProyecto.impacto || ""}
-                                onChange={(v) => setNuevoProyecto((prev) => ({...prev, impacto: v}))}
-                            />
                             <SelectIcon
                                 icon={<Layers />}
                                 value={nuevoProyecto.area_conocimiento || ""}
@@ -909,10 +990,7 @@ export default function ProyectoParticipante() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <SelectIcon
                                 icon={<ClipboardList />}
-                                value={
-                                    convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria?.nombre)
-                                        ?.id || ""
-                                }
+                                value={nuevoProyecto.convocatoria?.id || ""}
                                 onChange={(v) => {
                                     const selected = convocatoriasInscrito.find((c) => c.id === parseInt(v));
                                     setNuevoProyecto((prev) => ({
@@ -925,7 +1003,7 @@ export default function ProyectoParticipante() {
                                     label: c.nombre,
                                 }))}
                                 placeholder="Selecciona una convocatoria"
-                                disabled={bloquearConvocatoria}
+                                disabled={!!editandoProyectoId} // ¡Así siempre estará bloqueado solo en edición!
                             />
 
                             <InputIcon
@@ -967,8 +1045,8 @@ export default function ProyectoParticipante() {
                             <TextareaIcon
                                 icon={<ListChecks />}
                                 placeholder="Impacto social"
-                                value={nuevoProyecto.impacto_social || ""}
-                                onChange={(v) => setNuevoProyecto((prev) => ({...prev, impacto_social: v}))}
+                                value={nuevoProyecto.impacto || ""}
+                                onChange={(v) => setNuevoProyecto((prev) => ({...prev, impacto: v}))}
                             />
                         </div>
 
@@ -976,67 +1054,77 @@ export default function ProyectoParticipante() {
                             <label className="font-semibold text-[#4FA2D4] block mb-2">
                                 📄 Archivo PDF del Proyecto <span className="text-red-500">*</span>
                             </label>
+
+                            {/* Si hay PDF actual, se muestra vista previa y botón de descarga */}
+                            {pdfURL && (
+                                <>
+                                    <span className="font-bold block mb-2">PDF actual:</span>
+                                    <iframe
+                                        src={pdfURL}
+                                        className="w-full h-56 rounded border shadow"
+                                        title="PDF cargado"
+                                    />
+                                    <a
+                                        href={pdfURL}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 underline block mt-2"
+                                    >
+                                        Descargar PDF actual
+                                    </a>
+                                </>
+                            )}
+                            {/* Input para subir nuevo archivo */}
                             <input
                                 type="file"
                                 accept="application/pdf"
                                 onChange={(e) => {
                                     const file = e.target.files?.[0] || null;
                                     setArchivoPDF(file);
-                                    setPdfURL(null);
+                                    setPdfURL(file ? URL.createObjectURL(file) : pdfURL); // Para mostrar vista previa si suben uno nuevo
                                 }}
                                 className="block w-full text-gray-700 bg-white border border-gray-300 rounded-lg cursor-pointer focus:outline-none"
                             />
-                            {/* Previsualización */}
+                            {/* Mensaje si hay archivo nuevo */}
                             {archivoPDF && (
-                                <div className="mt-4">
+                                <div className="mt-2">
                                     <span className="text-green-600 font-medium">
-                                        Archivo seleccionado: {archivoPDF.name}
+                                        Nuevo archivo seleccionado: {archivoPDF.name}
                                     </span>
-                                    <div className="mt-3">
-                                        <iframe
-                                            src={URL.createObjectURL(archivoPDF)}
-                                            className="w-full h-64 rounded shadow"
-                                        />
-                                    </div>
                                 </div>
                             )}
                         </div>
 
                         {/* Botones */}
                         <div className="mt-10 flex flex-wrap justify-end gap-4">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (validarCampos()) {
-                                        setMostrarPrevisualizacion(true);
-                                    } else {
-                                        setTituloModal("Campos incompletos");
-                                        setDescripcionModal(
-                                            "Por favor, completa todos los campos obligatorios antes de continuar."
-                                        );
-                                        setMostrarModal(true);
-                                    }
-                                }}
-                                className="bg-yellow-500 text-white px-5 py-2.5 rounded hover:bg-yellow-600 cursor-pointer transition"
-                            >
-                                Previsualizar y Continuar
-                            </button>
+                            {!editandoProyectoId && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (validarCampos()) {
+                                            setMostrarPrevisualizacion(true);
+                                        } else {
+                                            setTituloModal("Campos incompletos");
+                                            setDescripcionModal(
+                                                "Por favor, completa todos los campos obligatorios antes de continuar."
+                                            );
+                                            setMostrarModal(true);
+                                        }
+                                    }}
+                                    className="bg-yellow-500 text-white px-5 py-2.5 rounded hover:bg-yellow-600 cursor-pointer transition"
+                                >
+                                    Previsualizar y Continuar
+                                </button>
+                            )}
 
-                            <button
-                                onClick={handleGuardarComoBorrador}
-                                className="bg-[#5A6270] text-white px-6 py-2.5 rounded-md shadow hover:bg-[#4a4f58] transition duration-200 cursor-pointer"
-                            >
-                                Guardar como borrador
-                            </button>
-
-                            {editandoProyectoId ? (
+                            {editandoProyectoId && (
                                 <button
                                     onClick={handleActualizarProyecto}
                                     className="bg-[#275DAD] text-white px-6 py-2.5 rounded-md shadow hover:bg-[#1e4a91] transition duration-200 cursor-pointer"
                                 >
                                     Actualizar proyecto
                                 </button>
-                            ) : null}
+                            )}
 
                             <button
                                 onClick={() => {
@@ -1067,10 +1155,6 @@ export default function ProyectoParticipante() {
                                 <p>
                                     <span className="font-semibold text-[#175A8B]">Categoría:</span>{" "}
                                     {nuevoProyecto.categoria}
-                                </p>
-                                <p>
-                                    <span className="font-semibold text-[#175A8B]">Impacto:</span>{" "}
-                                    {nuevoProyecto.impacto}
                                 </p>
                                 <p>
                                     <span className="font-semibold text-[#175A8B]">Área de conocimiento:</span>{" "}
@@ -1112,7 +1196,7 @@ export default function ProyectoParticipante() {
                                 </div>
                                 <div>
                                     <h4 className="text-[#175A8B] font-semibold">Impacto social:</h4>
-                                    <p className="whitespace-pre-wrap">{nuevoProyecto.impacto_social}</p>
+                                    <p className="whitespace-pre-wrap">{nuevoProyecto.impacto}</p>
                                 </div>
                             </div>
 
@@ -1170,85 +1254,130 @@ export default function ProyectoParticipante() {
                         {/* Tarjetas de proyectos */}
                         <div className="grid grid-cols-1 gap-6 mt-12">
                             {proyectosUsuario.map((p) => (
-                                <div key={p.id} className="bg-white rounded-xl shadow-md p-6 border border-gray-200">
-                                    <div className="grid grid-cols-2 gap-6 text-sm">
-                                        <div>
-                                            <h2 className="text-2xl font-bold text-[#0A2E5C] mb-4">{p.titulo}</h2>
-                                            <h3 className="font-semibold">Resumen del Proyecto</h3>
-                                            <p className="text-gray-700 mt-1">{p.resumen}</p>
-
-                                            <h4 className="font-semibold mt-4">Palabras Clave</h4>
-                                            <p className="text-gray-700 mt-1">{p.palabrasClave}</p>
-
-                                            {/* Si tu backend no regresa fase o estado, puedes omitir estas dos */}
-                                            {/* <h4 className="font-semibold mt-4">Fase Actual</h4>
-                            <p>
-                                <strong>Fase:</strong> {p.faseNombre || "Sin fase registrada"}
-                            </p> */}
-                                            <h4 className="font-semibold mt-4">Estado del Proyecto</h4>
-                                            <p
-                                                className={`font-medium ${
-                                                    p.estado === "Borrador"
-                                                        ? "text-yellow-500"
-                                                        : p.estado === "Cerrado"
-                                                        ? "text-red-500"
-                                                        : "text-green-600"
+                                <div
+                                    key={p.id}
+                                    className={`bg-white rounded-2xl shadow-lg p-8 border border-gray-200 flex flex-col md:flex-row gap-10 transition-all duration-300 ${
+                                        proyectoExpandidoId === p.id ? "ring-2 ring-[#4FA2D4]" : ""
+                                    }`}
+                                >
+                                    <div className="flex-1 space-y-3">
+                                        <h2 className="text-3xl font-bold text-[#0A2E5C] mb-4">{p.titulo}</h2>
+                                        <div className="mb-3">
+                                            <span className="font-bold">Resumen del Proyecto</span>
+                                            <p className="text-gray-800 mt-1">{p.resumen}</p>
+                                        </div>
+                                        <div className="mt-4 flex flex-wrap gap-3">
+                                            <button
+                                                onClick={() => handleExpandirTarjeta(p.id)}
+                                                className={`px-6 py-2 rounded-md shadow transition ${
+                                                    proyectoExpandidoId === p.id
+                                                        ? "bg-gray-300 text-gray-800"
+                                                        : "bg-[#4FA2D4] text-white hover:bg-[#3370d4]"
                                                 }`}
                                             >
-                                                {p.estado} ●
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <p>
-                                                <strong>Categoría:</strong> {p.categoria}
-                                            </p>
-                                            <p>
-                                                <strong>Institución:</strong> {p.institucion}
-                                            </p>
-                                            <p>
-                                                <strong>Fecha registro:</strong> {p.fechaRegistro}
-                                            </p>
-                                            <p>
-                                                <strong>Presupuesto:</strong> {p.presupuesto}
-                                            </p>
-                                            <p>
-                                                <strong>Impacto:</strong> {p.impacto}
-                                            </p>
-                                            <p>
-                                                <strong>Convocatoria:</strong> {p.convocatoriaNombre}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    {["Borrador", "Abierta", "En revisión"].includes(p.estado) && (
-                                        <div className="mt-4 flex flex-wrap items-center gap-4">
+                                                {proyectoExpandidoId === p.id ? "Ocultar detalles" : "Ver detalles"}
+                                            </button>
+                                            {/* Puedes dejar el botón de editar aquí si lo necesitas */}
                                             <button
-                                                onClick={() => {
-                                                    setFormularioVisible(true);
-                                                    setNuevoProyecto({
-                                                        ...p,
-                                                        convocatoria: convocatorias.find(
-                                                            (c) => c.nombre === p.convocatoria?.nombre
-                                                        ),
-                                                    });
-                                                    setEditandoProyectoId(p.id);
-                                                }}
-                                                className="bg-indigo-500 text-white px-4 py-2 rounded hover:bg-indigo-600"
+                                                onClick={() => handleEditarProyecto(p.id)}
+                                                className="bg-indigo-500 text-white px-6 py-2 rounded-md hover:bg-indigo-600 shadow transition"
                                             >
                                                 Editar
                                             </button>
-
-                                            <button
-                                                onClick={() => {
-                                                    setProyectoSeleccionado(p);
-                                                    obtenerHistorial(p.id);
-                                                }}
-                                                className="text-sm text-blue-600 hover:underline"
-                                            >
-                                                Ver historial
-                                            </button>
                                         </div>
-                                    )}
+
+                                        {/* Detalle expandido */}
+                                        {proyectoExpandidoId === p.id &&
+                                            (cargandoDetalle ? (
+                                                <div className="py-10 text-center text-[#4FA2D4] font-bold">
+                                                    Cargando detalles...
+                                                </div>
+                                            ) : (
+                                                detalleExpandido && (
+                                                    <div className="pt-8 border-t border-gray-200 mt-6 grid grid-cols-1 md:grid-cols-2 gap-8 text-[15px]">
+                                                        <div>
+                                                            <div>
+                                                                <span className="font-bold">Categoría:</span>{" "}
+                                                                {detalleExpandido.categoria}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Impacto Social:</span>{" "}
+                                                                {detalleExpandido.impacto}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Área de conocimiento:</span>{" "}
+                                                                {detalleExpandido.areaConocimiento}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Palabras clave:</span>{" "}
+                                                                {detalleExpandido.palabrasClave}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Presupuesto:</span>{" "}
+                                                                {detalleExpandido.presupuesto}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Institución:</span>{" "}
+                                                                {detalleExpandido.institucion}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Fecha registro:</span>{" "}
+                                                                {detalleExpandido.fechaRegistro}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Estado:</span>{" "}
+                                                                {detalleExpandido.estado}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Convocatoria:</span>{" "}
+                                                                {detalleExpandido.convocatoria?.nombre}
+                                                            </div>
+                                                            <div>
+                                                                <span className="font-bold">Modalidad:</span>{" "}
+                                                                {detalleExpandido.convocatoria?.modalidad === "equipos"
+                                                                    ? "Equipos"
+                                                                    : "Individual"}
+                                                            </div>
+                                                        </div>
+                                                        <div>
+                                                            <div className="mb-2">
+                                                                <span className="font-bold">Resumen:</span>
+                                                                <p className="whitespace-pre-wrap">
+                                                                    {detalleExpandido.resumen}
+                                                                </p>
+                                                            </div>
+                                                            <div className="mb-2">
+                                                                <span className="font-bold">Metodología:</span>
+                                                                <p className="whitespace-pre-wrap">
+                                                                    {detalleExpandido.metodologia}
+                                                                </p>
+                                                            </div>
+                                                            {/* PDF */}
+                                                            {detalleExpandido.documentos && (
+                                                                <div className="mt-6">
+                                                                    <span className="font-bold block mb-2">
+                                                                        Documento PDF:
+                                                                    </span>
+                                                                    <iframe
+                                                                        src={detalleExpandido.documentos}
+                                                                        className="w-full h-56 rounded border shadow"
+                                                                        title={`PDF del proyecto ${detalleExpandido.titulo}`}
+                                                                    />
+                                                                    <a
+                                                                        href={detalleExpandido.documentos}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="text-blue-600 underline block mt-2"
+                                                                    >
+                                                                        Descargar PDF
+                                                                    </a>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                )
+                                            ))}
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -1388,6 +1517,89 @@ export default function ProyectoParticipante() {
                     </div>
                 )}
             </main>
+
+            {mostrarDetalle && proyectoDetalle && (
+                <div className="fixed inset-0 z-50 bg-black bg-opacity-40 flex items-center justify-center">
+                    <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-3xl max-h-[90vh] overflow-y-auto border border-[#D6ECF5]">
+                        <h2 className="text-3xl font-bold text-[#1C3F6A] mb-6 text-center">{proyectoDetalle.titulo}</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6 text-gray-700 text-[15px]">
+                            <div>
+                                <div>
+                                    <span className="font-bold">Categoría:</span> {proyectoDetalle.categoria}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Impacto:</span> {proyectoDetalle.impacto}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Área de conocimiento:</span>{" "}
+                                    {proyectoDetalle.areaConocimiento}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Palabras clave:</span> {proyectoDetalle.palabrasClave}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Presupuesto:</span> {proyectoDetalle.presupuesto}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Institución:</span> {proyectoDetalle.institucion}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Fecha registro:</span> {proyectoDetalle.fechaRegistro}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Estado:</span> {proyectoDetalle.estado}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Convocatoria:</span>{" "}
+                                    {proyectoDetalle.convocatoria?.nombre}
+                                </div>
+                                <div>
+                                    <span className="font-bold">Modalidad:</span>{" "}
+                                    {proyectoDetalle.convocatoria?.modalidad === "equipos" ? "Equipos" : "Individual"}
+                                </div>
+                            </div>
+                            <div>
+                                <div className="mb-2">
+                                    <span className="font-bold">Resumen:</span>
+                                    <p className="whitespace-pre-wrap">{proyectoDetalle.resumen}</p>
+                                </div>
+                                <div className="mb-2">
+                                    <span className="font-bold">Metodología:</span>
+                                    <p className="whitespace-pre-wrap">{proyectoDetalle.metodologia}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {/* PDF */}
+                        {proyectoDetalle.documentos && (
+                            <div className="mt-8">
+                                <span className="font-bold block mb-2">Documento PDF:</span>
+                                <iframe
+                                    src={proyectoDetalle.documentos}
+                                    className="w-full h-72 rounded border shadow"
+                                    title={`PDF del proyecto ${proyectoDetalle.titulo}`}
+                                />
+                                <a
+                                    href={proyectoDetalle.documentos}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-blue-600 underline block mt-2"
+                                >
+                                    Descargar PDF
+                                </a>
+                            </div>
+                        )}
+
+                        <div className="flex justify-end mt-6">
+                            <button
+                                className="bg-gray-200 text-gray-800 px-6 py-2 rounded hover:bg-gray-300"
+                                onClick={() => setMostrarDetalle(false)}
+                            >
+                                Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
