@@ -26,18 +26,16 @@ public class Proyecto {
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
 
-    /*
-     * @ManyToOne(fetch = FetchType.EAGER)
-     * 
-     * @JoinColumn(name = "fase_id")
-     * private Fase fase;
-     */
+    // @ManyToOne(fetch = FetchType.EAGER)
+    // @JoinColumn(name = "fase_id")
+    // private Fase fase;
 
     @Column(name = "documentos")
     private String documentos; // Link al PDF
 
-    @Column(name = "fase_tipo_id")
-    private Long faseTipoId;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "fase_tipo_id")
+    private FaseTipo faseTipo;
 
     @ManyToOne
     @JoinColumn(name = "convocatoria_id")
@@ -198,14 +196,13 @@ public class Proyecto {
         this.documentos = documentos;
     }
 
-    public Long getFaseTipoId() {
-        return faseTipoId;
+    public FaseTipo getFaseTipo() {
+        return faseTipo;
     }
 
-    public void setFaseTipoId(Long faseTipoId) {
-        this.faseTipoId = faseTipoId;
+    public void setFaseTipo(FaseTipo faseTipo) {
+        this.faseTipo = faseTipo;
     }
-
 
     public Convocatoria getConvocatoria() {
         return convocatoria;

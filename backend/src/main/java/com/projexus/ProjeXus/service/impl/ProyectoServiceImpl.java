@@ -7,6 +7,7 @@ import com.projexus.ProjeXus.model.CambioProyecto;
 import com.projexus.ProjeXus.model.Convocatoria;
 import com.projexus.ProjeXus.model.EquipoIntegrante;
 import com.projexus.ProjeXus.model.Fase;
+import com.projexus.ProjeXus.model.FaseTipo;
 import com.projexus.ProjeXus.model.InscripcionProyecto;
 import com.projexus.ProjeXus.model.Proyecto;
 import com.projexus.ProjeXus.model.Usuario;
@@ -14,6 +15,7 @@ import com.projexus.ProjeXus.repository.CambioProyectoRepository;
 import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
 import com.projexus.ProjeXus.repository.EquipoIntegranteRepository;
 import com.projexus.ProjeXus.repository.FaseRepository;
+import com.projexus.ProjeXus.repository.FaseTipoRepository;
 import com.projexus.ProjeXus.repository.ProyectoRepository;
 import com.projexus.ProjeXus.service.ActividadRecienteService;
 import com.projexus.ProjeXus.service.EquipoService;
@@ -50,6 +52,9 @@ public class ProyectoServiceImpl implements ProyectoService {
     @Autowired
     private EquipoIntegranteRepository equipoIntegranteRepository;
 
+    @Autowired
+    private FaseTipoRepository faseTipoRepository;
+
     public ProyectoServiceImpl(
             ProyectoRepository proyectoRepository,
             CambioProyectoRepository cambioRepo,
@@ -68,21 +73,12 @@ public class ProyectoServiceImpl implements ProyectoService {
         Convocatoria convocatoria = convocatoriaRepository.findById(dto.getConvocatoriaId())
                 .orElseThrow(() -> new RuntimeException("Convocatoria no encontrada"));
 
-        // Si tu DTO manda faseId, busca la Fase, si no, puedes mantener la lógica
-        // anterior
-        /*
-         * Fase fase = null;
-         * if (dto.getFaseId() != null) {
-         * fase = faseRepository.findById(dto.getFaseId())
-         * .orElseThrow(() -> new
-         * RuntimeException("No hay fase registrada para esta convocatoria"));
-         * } else {
-         * // Por si quieres seguir trayendo la fase desde la convocatoria como antes
-         * fase = faseRepository.findByConvocatoriaId(convocatoria.getId())
-         * .orElseThrow(() -> new
-         * RuntimeException("No hay fase registrada para esta convocatoria"));
-         * }
-         */
+        // Buscar FaseTipo como entidad si viene el id:
+        FaseTipo faseTipo = null;
+        if (dto.getFaseTipoId() != null) {
+            faseTipo = faseTipoRepository.findById(dto.getFaseTipoId())
+                    .orElseThrow(() -> new RuntimeException("FaseTipo no encontrada"));
+        }
 
         Proyecto proyecto = new Proyecto();
         proyecto.setTitulo(dto.getTitulo());
@@ -96,23 +92,19 @@ public class ProyectoServiceImpl implements ProyectoService {
         proyecto.setInstitucion(dto.getInstitucion());
         proyecto.setArea_conocimiento(dto.getArea_conocimiento());
         proyecto.setFechaRegistro(dto.getFechaRegistro());
-
         proyecto.setCorreo(dto.getCorreo() != null ? dto.getCorreo() : "");
         proyecto.setDocumentos(dto.getDocumentoPdfUrl());
         proyecto.setEstado(dto.getEstado());
         proyecto.setEvaluacionesRealizadas(
                 dto.getEvaluacionesRealizadas() != null ? dto.getEvaluacionesRealizadas() : 0);
-
         proyecto.setConvocatoria(convocatoria);
-
-        proyecto.setFaseTipoId(dto.getFaseTipoId());
+        proyecto.setFaseTipo(faseTipo); // <--- Aquí ahora es la entidad, no el id
 
         actividadRecienteService.registrarActividad(
                 "Sistema",
                 "Se creó un nuevo proyecto titulado: " + proyecto.getTitulo());
 
         return proyectoRepository.save(proyecto);
-
     }
 
     @Override
