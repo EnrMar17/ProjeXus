@@ -64,8 +64,8 @@ export default function JuezDashboard() {
   const obtenerEstatusValidacion = async (usuarioId: number) => {
     try {
       const res = await fetch(
-          `http://localhost:8080/api/investigador/${usuarioId}`
-        );
+        `http://localhost:8080/api/investigador/${usuarioId}`
+      );
       if (res.ok) {
         const investigador = await res.json();
         setUser((prev) => ({
@@ -133,17 +133,17 @@ export default function JuezDashboard() {
           .then((res) => res.json())
           .then((completo) => {
             if (!completo) {
-            setMostrarFormulario(true);
-          } else {
-            // ✅ Llamamos a la función separada
-            obtenerEstatusValidacion(decoded.id);
-          }
+              setMostrarFormulario(true);
+            } else {
+              // ✅ Llamamos a la función separada
+              obtenerEstatusValidacion(decoded.id);
+            }
 
           })
           .catch((err) =>
             console.error("Error al verificar investigador:", err)
           );
-      } 
+      }
       catch (err) {
         console.error("Token inválido", err);
         logout();
@@ -211,23 +211,23 @@ export default function JuezDashboard() {
   }, []);
 
   if (!mostrarFormulario && user?.estatusValidacion === false) {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-yellow-50 text-yellow-800 font-medium text-center p-10">
-      <div className="max-w-md bg-white border border-yellow-200 shadow-lg rounded-lg p-6">
-        <h2 className="text-xl font-bold mb-2">Validación pendiente</h2>
-        <p>
-          Has completado tu registro correctamente. Ahora debes esperar a que el comité valide tu información.
-        </p>
-        <button
-          className="mt-6 px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600"
-          onClick={logout}
-        >
-          Cerrar sesión
-        </button>
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-yellow-50 text-yellow-800 font-medium text-center p-10">
+        <div className="max-w-md bg-white border border-yellow-200 shadow-lg rounded-lg p-6">
+          <h2 className="text-xl font-bold mb-2">Validación pendiente</h2>
+          <p>
+            Has completado tu registro correctamente. Ahora debes esperar a que el comité valide tu información.
+          </p>
+          <button
+            className="mt-6 px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600"
+            onClick={logout}
+          >
+            Cerrar sesión
+          </button>
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
 
   return (
@@ -240,11 +240,10 @@ export default function JuezDashboard() {
         <nav className="flex flex-col space-y-2">
           <button
             onClick={() => handleNavigate("Inicio", "/dashboards/juez")}
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer${
-              activeTab === "Inicio"
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Inicio"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
-            }`}
+              }`}
           >
             <Home size={18} /> Inicio
           </button>
@@ -252,11 +251,10 @@ export default function JuezDashboard() {
             onClick={() =>
               handleNavigate("Convocatorias", "/dashboards/juez/convocatorias")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Convocatorias"
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Convocatorias"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
-            }`}
+              }`}
           >
             <FilePlus size={18} /> Convocatorias
           </button>
@@ -264,11 +262,10 @@ export default function JuezDashboard() {
             onClick={() =>
               handleNavigate("Evaluaciones", "/dashboards/juez/evaluaciones")
             }
-            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${
-              activeTab === "Evaluaciones"
+            className={`flex items-center gap-2 px-4 py-2 rounded cursor-pointer ${activeTab === "Evaluaciones"
                 ? "bg-[#4FA2D4] text-white"
                 : "hover:bg-[#1C3F6A]"
-            }`}
+              }`}
           >
             <ClipboardList size={18} /> Evaluaciones
           </button>
@@ -454,7 +451,7 @@ export default function JuezDashboard() {
           </div>
         </div>
       )}
-      
+
 
       {/* Contenido principal */}
       <div className="flex-1 p-8">
