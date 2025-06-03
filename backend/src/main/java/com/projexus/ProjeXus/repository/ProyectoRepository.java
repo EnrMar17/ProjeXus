@@ -26,4 +26,6 @@ public interface ProyectoRepository extends JpaRepository<Proyecto, Integer> {
 
     @Query("SELECT p.convocatoria.nombre, COUNT(p) as total FROM Proyecto p GROUP BY p.convocatoria.nombre ORDER BY total DESC LIMIT 1")
     Object[] obtenerConvocatoriaMasPopular();
+
+    public Object findById(Long proyectoId);
 }

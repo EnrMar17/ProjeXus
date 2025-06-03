@@ -1,39 +1,19 @@
 package com.projexus.ProjeXus.service.impl;
 
 import com.projexus.ProjeXus.dto.CrearProyectoDTO;
-import com.projexus.ProjeXus.dto.IntegranteDTO;
 import com.projexus.ProjeXus.dto.ProyectoDTO;
-import com.projexus.ProjeXus.model.CambioProyecto;
-import com.projexus.ProjeXus.model.Convocatoria;
-import com.projexus.ProjeXus.model.EquipoIntegrante;
-import com.projexus.ProjeXus.model.Fase;
-import com.projexus.ProjeXus.model.InscripcionProyecto;
-import com.projexus.ProjeXus.model.Proyecto;
-import com.projexus.ProjeXus.model.Usuario;
-import com.projexus.ProjeXus.repository.CambioProyectoRepository;
-import com.projexus.ProjeXus.repository.ConvocatoriaRepository;
-import com.projexus.ProjeXus.repository.EquipoIntegranteRepository;
-import com.projexus.ProjeXus.repository.FaseRepository;
-import com.projexus.ProjeXus.repository.ProyectoRepository;
+import com.projexus.ProjeXus.dto.FaseTipoDTO;
+import com.projexus.ProjeXus.model.*;
+import com.projexus.ProjeXus.repository.*;
 import com.projexus.ProjeXus.service.ActividadRecienteService;
-import com.projexus.ProjeXus.service.EquipoService;
 import com.projexus.ProjeXus.service.ProyectoService;
-import com.projexus.ProjeXus.dto.ProyectoDTO;
-import com.projexus.ProjeXus.repository.EquipoIntegranteRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.projexus.ProjeXus.repository.InscripcionProyectoRepository;
-import com.projexus.ProjeXus.service.InscripcionProyectoService;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
-import java.util.Map;
-import java.util.Collections;
 
 @Service
 public class ProyectoServiceImpl implements ProyectoService {
@@ -42,10 +22,10 @@ public class ProyectoServiceImpl implements ProyectoService {
     private final CambioProyectoRepository cambioRepo;
     private final ConvocatoriaRepository convocatoriaRepository;
     private final FaseRepository faseRepository;
+    private final ActividadRecienteService actividadRecienteService;
+
     @Autowired
     private InscripcionProyectoRepository inscripcionProyectoRepository;
-
-    private final ActividadRecienteService actividadRecienteService;
 
     @Autowired
     private EquipoIntegranteRepository equipoIntegranteRepository;
@@ -83,13 +63,12 @@ public class ProyectoServiceImpl implements ProyectoService {
         proyecto.setInstitucion(dto.getInstitucion());
         proyecto.setArea_conocimiento(dto.getArea_conocimiento());
         proyecto.setFechaRegistro(dto.getFechaRegistro());
-        proyecto.setCorreo(""); // puedes completarlo desde el contexto del usuario si aplica
+        proyecto.setCorreo("");
         proyecto.setConvocatoria(convocatoria);
         proyecto.setFase(fase);
 
         actividadRecienteService.registrarActividad(
-                "Sistema",
-                "Se creó un nuevo proyecto titulado: " + proyecto.getTitulo());
+                "Sistema", "Se creó un nuevo proyecto titulado: " + proyecto.getTitulo());
 
         return proyectoRepository.save(proyecto);
     }
@@ -98,7 +77,7 @@ public class ProyectoServiceImpl implements ProyectoService {
     public List<ProyectoDTO> obtenerTodos() {
         return proyectoRepository.findAll()
                 .stream()
-                .map(ProyectoDTO::new) // Usa el constructor
+                .map(ProyectoDTO::new)
                 .collect(Collectors.toList());
     }
 
@@ -115,12 +94,9 @@ public class ProyectoServiceImpl implements ProyectoService {
     @Override
     public Map<String, Object> obtenerConvocatoriaMasPopular() {
         List<Object[]> resultados = proyectoRepository.contarProyectosPorConvocatoria();
+        if (resultados.isEmpty()) return Collections.emptyMap();
 
-        if (resultados.isEmpty()) {
-            return Collections.emptyMap();
-        }
-
-        Object[] fila = resultados.get(0); // El primero es el más popular si están ordenados
+        Object[] fila = resultados.get(0);
         Map<String, Object> respuesta = new HashMap<>();
         respuesta.put("convocatoria", fila[0]);
         respuesta.put("cantidad", fila[1]);
@@ -146,9 +122,7 @@ public class ProyectoServiceImpl implements ProyectoService {
     public Proyecto guardar(Proyecto proyecto) {
         if (proyecto.getId() != null) {
             Proyecto original = proyectoRepository.findById(proyecto.getId()).orElse(null);
-            if (original != null) {
-                registrarCambios(original, proyecto);
-            }
+            if (original != null) registrarCambios(original, proyecto);
         }
         return proyectoRepository.save(proyecto);
     }
@@ -156,12 +130,10 @@ public class ProyectoServiceImpl implements ProyectoService {
     private void registrarCambios(Proyecto original, Proyecto nuevo) {
         List<CambioProyecto> cambios = new ArrayList<>();
 
-        if (!Objects.equals(original.getTitulo(), nuevo.getTitulo())) {
+        if (!Objects.equals(original.getTitulo(), nuevo.getTitulo()))
             cambios.add(nuevoCambio("titulo", original.getTitulo(), nuevo.getTitulo(), original));
-        }
-        if (!Objects.equals(original.getResumen(), nuevo.getResumen())) {
+        if (!Objects.equals(original.getResumen(), nuevo.getResumen()))
             cambios.add(nuevoCambio("resumen", original.getResumen(), nuevo.getResumen(), original));
-        }
 
         cambioRepo.saveAll(cambios);
     }
@@ -203,13 +175,17 @@ public class ProyectoServiceImpl implements ProyectoService {
             dto.setAreaConocimiento(p.getArea_conocimiento());
             dto.setMetodologia(p.getMetodologia());
             dto.setImpactoSocial(p.getImpacto_social());
-            dto.setFaseId(p.getFase() != null ? p.getFase().getId() : null);
-            dto.setFaseNombre(p.getFase() != null ? p.getFase().getNombre() : null);
             dto.setCalificacionRegional(p.getCalificacionRegional());
             dto.setCalificacionEstatal(p.getCalificacionEstatal());
             dto.setCalificacionNacional(p.getCalificacionNacional());
 
-            // 🔽 NUEVO: Obtener modalidad desde convocatoria
+            if (p.getFaseTipo() != null) {
+                dto.setFaseTipo(new FaseTipoDTO(
+                        p.getFaseTipo().getId(),
+                        p.getFaseTipo().getNombre()
+                ));
+            }
+
             String modalidad = p.getConvocatoria() != null ? p.getConvocatoria().getModalidad() : "EQUIPO";
             dto.setModalidad(modalidad);
 
@@ -217,8 +193,7 @@ public class ProyectoServiceImpl implements ProyectoService {
                 if (p.getEquipo() != null) {
                     Long equipoId = p.getEquipo().getId();
                     List<EquipoIntegrante> integrantes = equipoIntegranteRepository.findByEquipoId(equipoId)
-                            .stream()
-                            .filter(i -> "ACTIVO".equalsIgnoreCase(i.getStatus()))
+                            .stream().filter(i -> "ACTIVO".equalsIgnoreCase(i.getStatus()))
                             .collect(Collectors.toList());
 
                     dto.setIntegrantes(integrantes.size());
@@ -228,9 +203,7 @@ public class ProyectoServiceImpl implements ProyectoService {
                             .findFirst()
                             .ifPresent(lider -> {
                                 Usuario u = lider.getUsuario();
-                                if (u != null) {
-                                    dto.setLider(u.getNombres() + " " + u.getApellidoPaterno());
-                                }
+                                if (u != null) dto.setLider(u.getNombres() + " " + u.getApellidoPaterno());
                             });
                 }
             } else if ("INDIVIDUAL".equalsIgnoreCase(modalidad)) {
@@ -249,37 +222,39 @@ public class ProyectoServiceImpl implements ProyectoService {
 
     @Override
     public List<ProyectoDTO> listarProyectosDeUsuario(Long usuarioId) {
-        // 1. Trae todas las inscripciones del usuario
         List<InscripcionProyecto> inscripciones = inscripcionProyectoRepository.findByUsuario_Id(usuarioId);
 
-        // 2. De cada inscripción, trae el proyecto y haz el mapping a DTO
-        return inscripciones.stream()
-                .map(insc -> {
-                    Proyecto p = insc.getProyecto();
-                    ProyectoDTO dto = new ProyectoDTO();
-                    dto.setId(p.getId());
-                    dto.setTitulo(p.getTitulo());
-                    dto.setResumen(p.getResumen());
-                    dto.setCategoria(p.getCategoria());
-                    dto.setImpacto(p.getImpacto());
-                    dto.setEquipoId(p.getEquipo() != null ? p.getEquipo().getId() : null);
-                    dto.setInstitucion(p.getInstitucion());
-                    dto.setEstado(p.getEstado());
-                    dto.setFechaRegistro(p.getFechaRegistro());
-                    dto.setPalabrasClave(p.getPalabrasClave());
-                    dto.setConvocatoria(p.getConvocatoria() != null ? p.getConvocatoria().getNombre() : null);
-                    dto.setConvocatoriaId(p.getConvocatoria() != null ? p.getConvocatoria().getId() : null);
-                    dto.setAreaConocimiento(p.getArea_conocimiento());
-                    dto.setMetodologia(p.getMetodologia());
-                    dto.setImpactoSocial(p.getImpacto_social());
-                    dto.setFaseId(p.getFase() != null ? p.getFase().getId() : null);
-                    dto.setFaseNombre(p.getFase() != null ? p.getFase().getNombre() : null);
-                    dto.setCalificacionRegional(p.getCalificacionRegional());
-                    dto.setCalificacionEstatal(p.getCalificacionEstatal());
-                    dto.setCalificacionNacional(p.getCalificacionNacional());
-                    return dto;
-                })
-                .collect(Collectors.toList());
-    }
+        return inscripciones.stream().map(insc -> {
+            Proyecto p = insc.getProyecto();
+            ProyectoDTO dto = new ProyectoDTO();
 
-}
+            dto.setId(p.getId());
+            dto.setTitulo(p.getTitulo());
+            dto.setResumen(p.getResumen());
+            dto.setCategoria(p.getCategoria());
+            dto.setImpacto(p.getImpacto());
+            dto.setEquipoId(p.getEquipo() != null ? p.getEquipo().getId() : null);
+            dto.setInstitucion(p.getInstitucion());
+            dto.setEstado(p.getEstado());
+            dto.setFechaRegistro(p.getFechaRegistro());
+            dto.setPalabrasClave(p.getPalabrasClave());
+            dto.setConvocatoria(p.getConvocatoria() != null ? p.getConvocatoria().getNombre() : null);
+            dto.setConvocatoriaId(p.getConvocatoria() != null ? p.getConvocatoria().getId() : null);
+            dto.setAreaConocimiento(p.getArea_conocimiento());
+            dto.setMetodologia(p.getMetodologia());
+            dto.setImpactoSocial(p.getImpacto_social());
+            dto.setCalificacionRegional(p.getCalificacionRegional());
+            dto.setCalificacionEstatal(p.getCalificacionEstatal());
+            dto.setCalificacionNacional(p.getCalificacionNacional());
+
+            if (p.getFaseTipo() != null) {
+                dto.setFaseTipo(new FaseTipoDTO(
+                        p.getFaseTipo().getId(),
+                        p.getFaseTipo().getNombre()
+                ));
+            }
+
+            return dto;
+        }).collect(Collectors.toList());
+    }
+} 

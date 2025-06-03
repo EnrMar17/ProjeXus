@@ -4,6 +4,7 @@ import com.projexus.ProjeXus.dto.EvaluacionDTO;
 import com.projexus.ProjeXus.dto.CriterioEvaluacionDTO;
 import com.projexus.ProjeXus.model.*;
 import com.projexus.ProjeXus.repository.*;
+
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -30,6 +32,11 @@ public class EvaluacionProyectoController {
     private final InvestigadorRepository investigadorRepo;
     private final FaseRepository faseRepo;
     private final InscripcionProyectoRepository inscripcionProyectoRepository;
+    private final EvaluacionTotalJuezRepository evaluacionTotalJuezRepository;
+    private final ConvocatoriaInvestigadorRepository convocatoriaInvestigadorRepository;
+    
+
+
 
     @PostMapping
     public ResponseEntity<?> evaluarProyecto(@RequestBody EvaluacionDTO dto) {
@@ -59,6 +66,8 @@ public class EvaluacionProyectoController {
             evaluacion.setPuntaje(criterio.getPuntaje());
             evaluacion.setObservaciones(criterio.getObservaciones());
             evaluacionRepo.save(evaluacion);
+            // Guardar la evaluación total del juez en la nueva tabla
+            
         }
 
         double promedio = evaluacionRepo
@@ -67,15 +76,39 @@ public class EvaluacionProyectoController {
                 .mapToDouble(EvaluacionProyecto::getPuntaje)
                 .sum();
 
+        EvaluacionTotalJuez evaluacionTotal = new EvaluacionTotalJuez();
+           evaluacionTotal.setProyectoId(proyecto.getId().longValue()); // ✅ Long
+            evaluacionTotal.setJuezId(juez.getUsuarioId());
+            evaluacionTotal.setFaseTipoId(proyecto.getFaseTipo().getId());
+            evaluacionTotal.setCalificacionTotal(promedio);
+            evaluacionTotalJuezRepository.save(evaluacionTotal);
+            // Recontar evaluaciones realizadas
+        List<EvaluacionTotalJuez> evaluacionesActuales = evaluacionTotalJuezRepository
+            .findByProyectoIdAndFaseTipoId(proyecto.getId(), proyecto.getFaseTipo().getId());
+                proyecto.setEvaluacionesRealizadas(evaluacionesActuales.size());
+
+
         // Guardar promedio en el campo correcto según la fase
-        Long faseId = dto.getFaseId();
-        if (faseId == 1) {
-            proyecto.setCalificacionRegional(promedio);
-        } else if (faseId == 2) {
-            proyecto.setCalificacionEstatal(promedio);
-        } else if (faseId == 3) {
-            proyecto.setCalificacionNacional(promedio);
-        }
+        Long faseTipoId = proyecto.getFaseTipo().getId();
+
+// Obtener todas las evaluaciones totales del proyecto en esa fase
+List<EvaluacionTotalJuez> evaluaciones = evaluacionTotalJuezRepository
+        .findByProyectoIdAndFaseTipoId(proyecto.getId(), faseTipoId);
+
+double sumaFinal = evaluaciones.stream()
+        .mapToDouble(EvaluacionTotalJuez::getCalificacionTotal)
+        .sum();
+        double promedioFinal = sumaFinal / evaluaciones.size(); 
+
+// Guardar la suma final en el campo correspondiente
+if (faseTipoId == 1) {
+    proyecto.setCalificacionRegional(promedioFinal);
+} else if (faseTipoId == 2) {
+    proyecto.setCalificacionEstatal(promedioFinal);
+} else if (faseTipoId == 3) {
+    proyecto.setCalificacionNacional(promedioFinal);
+}
+
 
         // Guardar comentarios generales si se proporcionan
         if (dto.getComentariosGenerales() != null && !dto.getComentariosGenerales().isBlank()) {
@@ -87,45 +120,52 @@ public class EvaluacionProyectoController {
         return ResponseEntity.ok("✅ Evaluación guardada exitosamente con promedio");
     }
 
-    @GetMapping("/proyecto/{proyectoId}/fase/{faseId}")
-    public ResponseEntity<?> obtenerEvaluacionesPorProyectoYFase(
-            @PathVariable Integer proyectoId,
-            @PathVariable Long faseId) {
+   @GetMapping("/proyecto/{proyectoId}/fase-tipo/{faseTipoId}")
+public ResponseEntity<?> obtenerEvaluacionesPorProyectoYFaseTipo(
+        @PathVariable Long proyectoId,
+        @PathVariable Long faseTipoId) {
 
-        Proyecto proyecto = proyectoRepo.findById(proyectoId).orElse(null);
-        Fase fase = faseRepo.findById(faseId).orElse(null);
+    Proyecto proyecto = proyectoRepo.findById(proyectoId).orElse(null);
 
-        if (proyecto == null || fase == null) {
-            return ResponseEntity.badRequest().body("❌ Proyecto o fase no encontrados");
-        }
-
-        List<EvaluacionProyecto> evaluaciones = evaluacionRepo.findByProyectoAndFase(proyecto, fase);
-
-        if (evaluaciones.isEmpty()) {
-            return ResponseEntity.ok("⚠️ Este proyecto aún no ha sido evaluado en esta fase.");
-        }
-
-        // Agrupar por juez para calcular promedios
-        Map<Long, List<EvaluacionProyecto>> evaluacionesPorJuez = evaluaciones.stream()
-                .collect(Collectors.groupingBy(e -> e.getJuez().getUsuarioId()));
-
-        List<Map<String, Object>> resultados = new ArrayList<>();
-
-        for (Map.Entry<Long, List<EvaluacionProyecto>> entry : evaluacionesPorJuez.entrySet()) {
-            List<EvaluacionProyecto> evals = entry.getValue();
-            double promedio = evals.stream()
-                    .mapToDouble(EvaluacionProyecto::getPuntaje)
-                    .sum();
-
-            Map<String, Object> resultado = new HashMap<>();
-            resultado.put("juezId", entry.getKey());
-            resultado.put("evaluaciones", evals);
-            resultado.put("promedio", promedio);
-            resultados.add(resultado);
-        }
-
-        return ResponseEntity.ok(resultados);
+    if (proyecto == null) {
+        return ResponseEntity.badRequest().body("❌ Proyecto no encontrado");
     }
+
+    // Obtener todas las evaluaciones del proyecto
+    List<EvaluacionProyecto> todas = evaluacionRepo.findByProyecto(proyecto);
+
+    // Filtrar por faseTipo.id
+    List<EvaluacionProyecto> filtradas = todas.stream()
+            .filter(e -> e.getFase().getFaseTipo().getId().equals(faseTipoId))
+            .collect(Collectors.toList());
+
+    if (filtradas.isEmpty()) {
+        return ResponseEntity.ok("⚠️ Este proyecto aún no ha sido evaluado en esta fase tipo.");
+    }
+
+    // Agrupar por juez para promedio
+    Map<Long, List<EvaluacionProyecto>> evaluacionesPorJuez = filtradas.stream()
+            .collect(Collectors.groupingBy(e -> e.getJuez().getUsuarioId()));
+
+    List<Map<String, Object>> resultados = new ArrayList<>();
+
+    for (Map.Entry<Long, List<EvaluacionProyecto>> entry : evaluacionesPorJuez.entrySet()) {
+        List<EvaluacionProyecto> evals = entry.getValue();
+        double promedio = evals.stream()
+                .mapToDouble(EvaluacionProyecto::getPuntaje)
+                .sum();
+
+        Map<String, Object> resultado = new HashMap<>();
+        resultado.put("juezId", entry.getKey());
+        resultado.put("evaluaciones", evals);
+        resultado.put("promedio", promedio);
+        resultados.add(resultado);
+    }
+
+    return ResponseEntity.ok(resultados);
+}
+
+
 
     @GetMapping("/proyecto/{proyectoId}/evaluaciones")
     public ResponseEntity<?> obtenerEvaluacionesPorProyecto(@PathVariable Integer proyectoId) {
@@ -159,6 +199,34 @@ public class EvaluacionProyectoController {
         }
 
         return ResponseEntity.ok(resultado);
+    }
+    @GetMapping("/proyecto/{proyectoId}/calificacion-final")
+    public ResponseEntity<?> obtenerCalificacionFinalProyecto(@PathVariable Long proyectoId) {
+        Proyecto proyecto = proyectoRepo.findById(proyectoId).orElse(null);
+
+        if (proyecto == null) {
+            return ResponseEntity.badRequest().body("❌ Proyecto no encontrado");
+        }
+
+        Long faseTipoId = proyecto.getFaseTipo().getId();
+
+        List<EvaluacionTotalJuez> evaluaciones = evaluacionTotalJuezRepository
+                .findByProyectoIdAndFaseTipoId(proyectoId, faseTipoId);
+
+        if (evaluaciones.isEmpty()) {
+            return ResponseEntity.ok("⚠️ Este proyecto aún no tiene evaluaciones totales registradas.");
+        }
+
+        double suma = evaluaciones.stream()
+                .mapToDouble(EvaluacionTotalJuez::getCalificacionTotal)
+                .sum();
+
+        return ResponseEntity.ok(Map.of(
+                "proyectoId", proyectoId,
+                "faseTipoId", faseTipoId,
+                "calificacionTotal", suma,
+                "numeroDeJueces", evaluaciones.size()
+        ));
     }
 
     @GetMapping("/proyecto/{proyectoId}/fase/{faseId}/juez/{juezId}/puntaje-total")
@@ -222,5 +290,51 @@ public class EvaluacionProyectoController {
 
         return ResponseEntity.ok(resultadoFinal);
     }
+        @GetMapping("/proyecto/{proyectoId}/evaluacion-completa")
+        public ResponseEntity<?> verificarEvaluacionCompleta(@PathVariable Long proyectoId) {
+            Proyecto proyecto = proyectoRepo.findById(proyectoId).orElse(null);
+            if (proyecto == null) {
+                return ResponseEntity.badRequest().body("❌ Proyecto no encontrado");
+            }
+
+            Long convocatoriaId = proyecto.getConvocatoria().getId();
+            Long faseTipoId = proyecto.getFaseTipo().getId();
+
+            // 1. Obtener cuántos jueces hay inscritos en la convocatoria
+            // ✅ Usando la tabla intermedia convocatoria_investigador
+            List<ConvocatoriaInvestigador> inscripciones = convocatoriaInvestigadorRepository.findAllByConvocatoria(proyecto.getConvocatoria());
+            List<Investigador> juecesInscritos = inscripciones.stream()
+                .map(ConvocatoriaInvestigador::getInvestigador)
+                .toList();
+
+            int totalJuecesEsperados = juecesInscritos.size();
+
+            // 2. Obtener cuántas evaluaciones totales existen para este proyecto en esta fase
+            List<EvaluacionTotalJuez> evaluaciones = evaluacionTotalJuezRepository
+                    .findByProyectoIdAndFaseTipoId(proyectoId, faseTipoId);
+            int totalEvaluaciones = evaluaciones.size();
+
+            boolean completo = totalJuecesEsperados > 0 && totalEvaluaciones == totalJuecesEsperados;
+
+            return ResponseEntity.ok(Map.of(
+                    "proyectoId", proyectoId,
+                    "faseTipoId", faseTipoId,
+                    "evaluacionesRealizadas", totalEvaluaciones,
+                    "juecesEsperados", totalJuecesEsperados,
+                    "evaluacionCompleta", completo
+            ));
+        }
+        @GetMapping("/evaluacion-total")
+public ResponseEntity<Double> obtenerCalificacionTotal(
+        @RequestParam Long proyectoId,
+        @RequestParam Long juezId,
+        @RequestParam Long faseTipoId
+) {
+    Optional<EvaluacionTotalJuez> evaluacion = evaluacionTotalJuezRepository
+        .findByProyectoIdAndJuezIdAndFaseTipoId(proyectoId, juezId, faseTipoId);
+
+    return ResponseEntity.ok(evaluacion.map(EvaluacionTotalJuez::getCalificacionTotal).orElse(null));
+}
+
 
 }

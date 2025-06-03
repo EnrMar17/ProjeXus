@@ -31,9 +31,9 @@ interface Proyecto {
   categoria: string;
   resumen?: string;
   palabrasClave?: string;
-  fase?: {
-    id: number;
-    nombre: string;
+   faseTipo?: {
+    id: number;         // faseTipoId
+    nombre: string;     // faseTipoNombre
   };
   calificacionRegional?: number; // 🔽 AGREGAR
   calificacionEstatal?: number; // 🔽 AGREGAR
@@ -82,6 +82,7 @@ export default function ProyectosJuez() {
   const [rubricas, setRubricas] = useState<any[]>([]);
   const rubrica = rubricas[indiceRubricaActual];
   const [evaluacion, setEvaluacion] = useState<Record<string, number>>({});
+  const [calificacionesTotales, setCalificacionesTotales] = useState<{ [key: number]: number | null }>({});
   const [observaciones, setObservaciones] = useState<Record<string, string>>(
     {}
   );
@@ -121,10 +122,21 @@ export default function ProyectosJuez() {
       return null;
     }
   };
+  
+  const obtenerCalificacionTotal = async (proyectoId: number, faseTipoId: number, juezId: number) => {
+  try {
+    const res = await fetch(`http://localhost:8080/api/evaluaciones/proyecto/evaluacion-total?proyectoId=${proyectoId}&juezId=${usuarioId}&faseTipoId=${faseTipoId}`);
+    const data = await res.json();
+    return data ?? null;
+  } catch (error) {
+    console.error("Error al obtener calificación total:", error);
+    return null;
+  }
+};
 
   //setEvaluacion(nuevaEvaluacion);
   const handleGuardarEvaluacion = async () => {
-    console.log("Fase del proyecto:", proyectoSeleccionado?.faseId);
+    console.log("Fase del proyecto:", proyectoSeleccionado?.faseTipo?.id);
     console.log("Proyecto seleccionado:", proyectoSeleccionado);
     if (!proyectoSeleccionado || !investigadorId) {
       setModalInfo({
@@ -135,7 +147,7 @@ export default function ProyectosJuez() {
       });
       return;
     }
-    const faseId = proyectoSeleccionado.faseId;
+    const faseId = proyectoSeleccionado.faseTipo?.id;
     if (!faseId) {
       setModalInfo({
         mostrar: true,
@@ -251,6 +263,35 @@ export default function ProyectosJuez() {
       setProyectos([]);
     }
   };
+
+useEffect(() => {
+    const fetchCalificaciones = async () => {
+      const nuevasCalificaciones: Record<number, Record<number, number>> = {};
+
+      for (const p of proyectos) {
+        const proyectoId = p.id;
+        const faseTipoId = p.faseTipo?.id;
+
+        if (!proyectoId || !faseTipoId) continue;
+
+        const res = await fetch(`http://localhost:8080/api/evaluaciones/proyecto/evaluacion-total?proyectoId=${proyectoId}&juezId=${}&faseTipoId=${faseTipoId}`);
+        const calificacion = await res.json();
+
+        if (!nuevasCalificaciones[proyectoId]) {
+          nuevasCalificaciones[proyectoId] = {};
+        }
+
+        nuevasCalificaciones[proyectoId][faseTipoId] = calificacion;
+      }
+
+      setCalificacionesTotales(nuevasCalificaciones);
+    };
+
+    if (proyectos.length > 0) {
+      fetchCalificaciones();
+    }
+  }, [proyectos]);
+
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -444,9 +485,9 @@ export default function ProyectosJuez() {
             )
             .filter((p) => {
               const yaCalificado =
-                (p.faseId === 1 && p.calificacionRegional != null) ||
-                (p.faseId === 2 && p.calificacionEstatal != null) ||
-                (p.faseId === 3 && p.calificacionNacional != null);
+                (p.faseTipo?.id === 1 && p.calificacionRegional != null) ||
+                (p.faseTipo?.id === 2 && p.calificacionEstatal != null) ||
+                (p.faseTipo?.id === 3 && p.calificacionNacional != null);
 
               if (estadoEvaluacionFiltro === "todos") return true;
               if (estadoEvaluacionFiltro === "calificados") return yaCalificado;
@@ -456,7 +497,7 @@ export default function ProyectosJuez() {
             })
             .map((p) => {
               console.log(
-                `Proyecto: ${p.titulo} | Fase ID: ${p.faseId} | calificaciónRegional: ${p.calificacionRegional} | calificaciónEstatal: ${p.calificacionEstatal} | calificaciónNacional: ${p.calificacionNacional}`
+                `Proyecto: ${p.titulo} | Fase ID: ${p.faseTipo?.id} | calificaciónRegional: ${p.calificacionRegional} | calificaciónEstatal: ${p.calificacionEstatal} | calificaciónNacional: ${p.calificacionNacional}`
               );
 
               return (
@@ -510,17 +551,9 @@ export default function ProyectosJuez() {
                       Ver
                     </button>
 
-                    {p.faseId === 1 && p.calificacionRegional != null ? (
+                    {calificacionesTotales[p.id]?.[p.faseTipo?.id] != null ?(
                       <span className="text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full shadow-sm">
-                        Calificación: {p.calificacionRegional.toFixed(2)}
-                      </span>
-                    ) : p.faseId === 2 && p.calificacionEstatal != null ? (
-                      <span className="text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full shadow-sm">
-                        Calificación: {p.calificacionEstatal.toFixed(2)}
-                      </span>
-                    ) : p.faseId === 3 && p.calificacionNacional != null ? (
-                      <span className="text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full shadow-sm">
-                        Calificación: {p.calificacionNacional.toFixed(2)}
+                        Calificación: {calificacionesTotales[p.id][p.faseTipo?.id].toFixed(2)}
                       </span>
                     ) : (
                       <button
@@ -752,7 +785,7 @@ export default function ProyectosJuez() {
 
                   <h4 className="font-semibold mt-6">Fase Actual</h4>
                   <p className="text-gray-600 mt-1">
-                    {proyectoSeleccionado.faseId || "—"}
+                    {proyectoSeleccionado.faseTipo?.id || "—"}
                   </p>
 
                   <h4 className="font-semibold mt-6">Estado del Proyecto</h4>

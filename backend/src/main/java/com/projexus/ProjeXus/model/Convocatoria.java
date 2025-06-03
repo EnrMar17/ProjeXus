@@ -311,5 +311,6 @@ public class Convocatoria {
     public void setImagenUrl(String imagenUrl) {
         this.imagenUrl = imagenUrl;
     }
+    
 
 }

@@ -1,10 +1,6 @@
 package com.projexus.ProjeXus.model;
 
-import java.time.LocalDate;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import jakarta.persistence.*; // u otras según tu configuración
+import jakarta.persistence.*;
 import lombok.Data;
 
 @Entity
@@ -13,6 +9,7 @@ public class Proyecto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
     private String titulo;
     private String categoria;
     private String impacto;
@@ -26,98 +23,104 @@ public class Proyecto {
     private String area_conocimiento;
     private String metodologia;
     private String impacto_social;
+
     @ManyToOne
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "fase_id")
     private Fase fase;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "fase_tipo_id")
+    private FaseTipo faseTipo;
+
     @ManyToOne
     @JoinColumn(name = "convocatoria_id")
     private Convocatoria convocatoria;
+
     @Column(name = "calificacion_regional")
     private Double calificacionRegional;
+
     @Column(name = "calificacion_estatal")
     private Double calificacionEstatal;
+
     @Column(name = "calificacion_nacional")
     private Double calificacionNacional;
+
     @Column(name = "comentarios_generales", columnDefinition = "TEXT")
     private String comentariosGenerales;
 
+    @Column(name = "evaluaciones_realizadas")
+    private Integer evaluacionesRealizadas;
+
+    // Setters adicionales explícitos (opcional si usas Lombok)
     public void setCalificacionRegional(Double c) {
-    this.calificacionRegional = c;
-}
+        this.calificacionRegional = c;
+    }
 
-public void setCalificacionEstatal(Double c) {
-    this.calificacionEstatal = c;
-}
+    public void setCalificacionEstatal(Double c) {
+        this.calificacionEstatal = c;
+    }
 
-public void setCalificacionNacional(Double c) {
-    this.calificacionNacional = c;
-}
+    public void setCalificacionNacional(Double c) {
+        this.calificacionNacional = c;
+    }
 
-public void setComentariosGenerales(String comentarios) {
-    this.comentariosGenerales = comentarios;
-}
-public void setTitulo(String titulo) {
-    this.titulo = titulo;
-}
+    public void setComentariosGenerales(String comentarios) {
+        this.comentariosGenerales = comentarios;
+    }
 
-public void setCategoria(String categoria) {
-    this.categoria = categoria;
-}
+    public void setTitulo(String titulo) {
+        this.titulo = titulo;
+    }
 
-public void setImpacto(String impacto) {
-    this.impacto = impacto;
-}
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
+    }
 
-public void setResumen(String resumen) {
-    this.resumen = resumen;
-}
+    public void setImpacto(String impacto) {
+        this.impacto = impacto;
+    }
 
-public void setPalabrasClave(String palabrasClave) {
-    this.palabrasClave = palabrasClave;
-}
+    public void setResumen(String resumen) {
+        this.resumen = resumen;
+    }
 
-public void setPresupuesto(String presupuesto) {
-    this.presupuesto = presupuesto;
-}
+    public void setPalabrasClave(String palabrasClave) {
+        this.palabrasClave = palabrasClave;
+    }
 
-public void setMetodologia(String metodologia) {
-    this.metodologia = metodologia;
-}
+    public void setPresupuesto(String presupuesto) {
+        this.presupuesto = presupuesto;
+    }
 
-public void setImpacto_social(String impacto_social) {
-    this.impacto_social = impacto_social;
-}
+    public void setMetodologia(String metodologia) {
+        this.metodologia = metodologia;
+    }
 
-public void setCorreo(String correo) {
-    this.correo = correo;
-}
+    public void setImpacto_social(String impacto_social) {
+        this.impacto_social = impacto_social;
+    }
 
-public void setEstado(String estado) {
-    this.estado = estado;
-}
+    public void setCorreo(String correo) {
+        this.correo = correo;
+    }
 
-public void setFechaRegistro(String fechaRegistro) {
-    this.fechaRegistro = fechaRegistro;
-}
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
 
-public void setConvocatoria(Convocatoria convocatoria) {
-    this.convocatoria = convocatoria;
-}
-public Double getCalificacionRegional() {
-    return calificacionRegional;
-}
+    public void setFechaRegistro(String fechaRegistro) {
+        this.fechaRegistro = fechaRegistro;
+    }
 
-public Double getCalificacionEstatal() {
-    return calificacionEstatal;
-}
+    public void setConvocatoria(Convocatoria convocatoria) {
+        this.convocatoria = convocatoria;
+    }
 
-public Double getCalificacionNacional() {
-    return calificacionNacional;
-}
-
-
+    public void setEvaluacionesRealizadas(Integer size) {
+        this.evaluacionesRealizadas = size;
+    }
 }

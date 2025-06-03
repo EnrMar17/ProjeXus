@@ -25,11 +25,12 @@ public class ProyectoDTO {
     private Double calificacionEstatal;
     private Double calificacionNacional;
     private String comentariosGenerales;
-    private Long faseId;
-    private String faseNombre;
     private String lider;
     private int integrantes;
     private String modalidad;
+    private FaseTipoDTO faseTipo;
+
+    
 
     public ProyectoDTO() {
         // constructor por defecto necesario para instancias vacías
@@ -52,12 +53,17 @@ public class ProyectoDTO {
         this.areaConocimiento = proyecto.getArea_conocimiento();
         this.metodologia = proyecto.getMetodologia();
         this.impactoSocial = proyecto.getImpacto_social();
-        this.faseId = proyecto.getFase() != null ? proyecto.getFase().getId() : null;
-        this.faseNombre = proyecto.getFase() != null ? proyecto.getFase().getNombre() : null;
         this.calificacionRegional = proyecto.getCalificacionRegional();
         this.calificacionEstatal = proyecto.getCalificacionEstatal();
         this.calificacionNacional = proyecto.getCalificacionNacional();
         this.comentariosGenerales = proyecto.getComentariosGenerales();
+        if (proyecto.getConvocatoria() != null) {
+    this.faseTipo = new FaseTipoDTO(
+        proyecto.getConvocatoria().getFaseTipoId(),
+        proyecto.getConvocatoria().getFaseNombre()
+    );
+}
+
     }
 
     public Integer getId() {
@@ -180,21 +186,13 @@ public class ProyectoDTO {
         this.impactoSocial = impactoSocial;
     }
 
-    public Long getFaseId() {
-        return faseId;
-    }
+    public FaseTipoDTO getFaseTipo() {
+    return faseTipo;
+}
 
-    public void setFaseId(Long faseId) {
-        this.faseId = faseId;
-    }
-
-    public String getFaseNombre() {
-        return faseNombre;
-    }
-
-    public void setFaseNombre(String faseNombre) {
-        this.faseNombre = faseNombre;
-    }
+public void setFaseTipo(FaseTipoDTO faseTipo) {
+    this.faseTipo = faseTipo;
+}
 
     public Double getCalificacionRegional() {
         return calificacionRegional;

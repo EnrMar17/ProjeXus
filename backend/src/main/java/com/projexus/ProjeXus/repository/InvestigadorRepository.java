@@ -13,4 +13,6 @@ public interface InvestigadorRepository extends JpaRepository<Investigador, Long
     List<Investigador> findByEstatusValidacionFalse();
     List<Investigador> findByEstatusValidacionTrue();
 
+    
+
 }
