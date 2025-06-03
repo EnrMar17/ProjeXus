@@ -25,11 +25,12 @@ public class ProyectoDTO {
     private Double calificacionEstatal;
     private Double calificacionNacional;
     private String comentariosGenerales;
-    private Long faseId;
+    //private Long faseId;
     private String faseNombre;
     private String lider;
     private int integrantes;
     private String modalidad;
+    private String documentoPdfUrl;
 
     public ProyectoDTO() {
         // constructor por defecto necesario para instancias vacías
@@ -52,8 +53,6 @@ public class ProyectoDTO {
         this.areaConocimiento = proyecto.getArea_conocimiento();
         this.metodologia = proyecto.getMetodologia();
         this.impactoSocial = proyecto.getImpacto_social();
-        this.faseId = proyecto.getFase() != null ? proyecto.getFase().getId() : null;
-        this.faseNombre = proyecto.getFase() != null ? proyecto.getFase().getNombre() : null;
         this.calificacionRegional = proyecto.getCalificacionRegional();
         this.calificacionEstatal = proyecto.getCalificacionEstatal();
         this.calificacionNacional = proyecto.getCalificacionNacional();
@@ -180,13 +179,13 @@ public class ProyectoDTO {
         this.impactoSocial = impactoSocial;
     }
 
-    public Long getFaseId() {
+    /*public Long getFaseId() {
         return faseId;
     }
 
     public void setFaseId(Long faseId) {
         this.faseId = faseId;
-    }
+    }*/
 
     public String getFaseNombre() {
         return faseNombre;

@@ -6,6 +6,7 @@ import {jwtDecode} from "jwt-decode";
 import ModalInfo from "@/components/ui/ModalInfo";
 import InputIcon from "@/components/ui/InputIcon";
 import TextareaIcon from "@/components/ui/TextareaIcon";
+import {supabase} from "@/lib/supabase";
 
 import {
     Home,
@@ -118,16 +119,16 @@ export default function ProyectoParticipante() {
     const [proyectoExpandidoId, setProyectoExpandidoId] = useState<number | null>(null);
     const [mostrarPrevisualizacion, setMostrarPrevisualizacion] = useState(false);
     const [editandoProyectoId, setEditandoProyectoId] = useState<number | null>(null);
-  const [modalInfo, setModalInfo] = useState({
-    mostrar: false,
-    titulo: "",
-    descripcion: "",
-  });
-  const [modalConfirm, setModalConfirm] = useState({
-    mostrar: false,
-    mensaje: "",
-    onConfirm: () => {},
-  });
+    const [modalInfo, setModalInfo] = useState({
+        mostrar: false,
+        titulo: "",
+        descripcion: "",
+    });
+    const [modalConfirm, setModalConfirm] = useState({
+        mostrar: false,
+        mensaje: "",
+        onConfirm: () => {},
+    });
     const [modalidadPreseleccionada, setModalidadPreseleccionada] = useState<string | null>(null);
     const [bloquearConvocatoria, setBloquearConvocatoria] = useState(false);
     const [proyectoId, setProyectoId] = useState(null);
@@ -146,6 +147,8 @@ export default function ProyectoParticipante() {
     const [mostrarModal, setMostrarModal] = useState(false);
     const [tituloModal, setTituloModal] = useState("");
     const [descripcionModal, setDescripcionModal] = useState("");
+    const [archivoPDF, setArchivoPDF] = useState<File | null>(null);
+    const [pdfURL, setPdfURL] = useState<string | null>(null);
 
     const obtenerHistorial = async (idProyecto) => {
         try {
@@ -161,14 +164,37 @@ export default function ProyectoParticipante() {
     const handleIntentarAgregar = () => {
         if (proyectosUsuario.length > 0) {
             setModalInfo({
-        mostrar: true,
-        titulo: "Ya tienes un proyecto registrado",
-        descripcion: "Solo puedes registrar un proyecto por convocatoria.",
-      });
+                mostrar: true,
+                titulo: "Ya tienes un proyecto registrado",
+                descripcion: "Solo puedes registrar un proyecto por convocatoria.",
+            });
             return;
         }
 
         setFormularioVisible(true);
+    };
+
+    const subirPDFyObtenerURL = async () => {
+        if (!archivoPDF) return null;
+        // Usa user.correo o un ID único para evitar colisiones
+        const nombreArchivo = `proyectos/${user.correo}_${Date.now()}.pdf`;
+        const {data, error} = await supabase.storage
+        .from("proyectos") // <--- Asegúrate que el bucket se llame así
+        .upload(nombreArchivo, archivoPDF, {cacheControl: "3600", upsert: false});
+
+        if (error) {
+            setModalInfo({
+                mostrar: true,
+                titulo: "Error al subir PDF",
+                descripcion: "No se pudo subir el archivo PDF: " + error.message,
+            });
+            return null;
+        }
+
+        // Obtiene la URL pública
+        const {data: urlData} = supabase.storage.from("proyectos").getPublicUrl(nombreArchivo);
+
+        return urlData?.publicUrl || null;
     };
 
     /*type InputIconProps = {
@@ -296,17 +322,16 @@ export default function ProyectoParticipante() {
             setEditandoProyectoId(null);
             setNuevoProyecto({});
             setModalInfo({
-        mostrar: true,
-        titulo: "Proyecto guardado como borrador",
-        descripcion: "Tu proyecto se ha guardado correctamente.",
-      });
+                mostrar: true,
+                titulo: "Proyecto guardado como borrador",
+                descripcion: "Tu proyecto se ha guardado correctamente.",
+            });
         } catch (error) {
             setModalInfo({
-        mostrar: true,
-              titulo: "Error al guardar",
-        descripcion:
-          "Ocurrió un problema al intentar guardar tu borrador. Intenta de nuevo.",
-      });
+                mostrar: true,
+                titulo: "Error al guardar",
+                descripcion: "Ocurrió un problema al intentar guardar tu borrador. Intenta de nuevo.",
+            });
         }
     };
 
@@ -461,22 +486,57 @@ export default function ProyectoParticipante() {
     const handleGuardar = async () => {
         if (!user) return;
 
-        // ✅ Verificar inscripción a la convocatoria seleccionada
+        // Verificar inscripción a la convocatoria seleccionada
         const inscrito = convocatoriasInscrito.some((conv) => conv.nombre === nuevoProyecto.convocatoria?.nombre);
-
         if (!inscrito) {
             alert("No estás inscrito en esta convocatoria. Debes inscribirte primero.");
             return;
         }
 
+        // 🚩 Verifica que hayas subido el archivo
+        if (!archivoPDF) {
+            alert("Por favor, adjunta el archivo PDF del proyecto.");
+            return;
+        }
+
+        let urlPDF = "";
+        try {
+            // 1. Subir el PDF a Supabase Storage
+            const nombreArchivo = `${user.correo.replace(/[^a-zA-Z0-9]/g, "_")}_${Date.now()}.pdf`;
+            const {data, error} = await supabase.storage
+            .from("proyectos-pdfs")
+            .upload(nombreArchivo, archivoPDF, {contentType: "application/pdf"});
+
+            if (error) throw error;
+
+            // 2. Obtener URL pública
+            const {data: publicUrlData} = supabase.storage.from("proyectos-pdfs").getPublicUrl(nombreArchivo);
+
+            urlPDF = publicUrlData?.publicUrl;
+            if (!urlPDF) throw new Error("No se pudo obtener la URL pública del PDF.");
+        } catch (err) {
+            alert("❌ Error al subir el PDF: " + (err?.message || err));
+            return;
+        }
+
+        const convocatoriaSeleccionada = convocatoriasInscrito.find(
+            (c) => c.id === (nuevoProyecto.convocatoria?.id || nuevoProyecto.convocatoria)
+        );
+
+        console.log("Convocatoria seleccionada:", convocatoriaSeleccionada);
+
         const proyectoCompleto = {
             ...nuevoProyecto,
-            convocatoriaId: convocatoriasInscrito.find((c) => c.nombre === nuevoProyecto.convocatoria?.nombre)?.id,
+            convocatoriaId: convocatoriaSeleccionada?.id,
+            faseTipoId: convocatoriaSeleccionada?.faseTipoId, // <-- Aquí lo garantizas
             institucion: nuevoProyecto.institucion || "Sin institución",
             fechaRegistro: new Date().toLocaleDateString(),
-            estado: convocatorias.find((c) => c.nombre === nuevoProyecto.convocatoria?.nombre)?.estado || "Sin estado",
+            estado: convocatoriaSeleccionada?.estado || "Sin estado",
             correo: user?.correo || "",
+            documentoPdfUrl: urlPDF,
         };
+
+        console.log("proyectoCompleto a enviar:", proyectoCompleto);
 
         try {
             const token = localStorage.getItem("token");
@@ -502,16 +562,13 @@ export default function ProyectoParticipante() {
             setProyectosUsuario([...proyectosUsuario, proyectoGuardado]);
             setFormularioVisible(false);
 
-            // ✅ Guardar el ID del proyecto y el máximo de integrantes en localStorage
+            // Guardar el ID del proyecto y el máximo de integrantes en localStorage
             localStorage.setItem("proyectoIdEquipo", proyectoGuardado.id.toString());
             const maxIntegrantes =
                 convocatorias.find((c) => c.nombre === proyectoGuardado.convocatoria)?.maximoIntegrantes || 4;
             localStorage.setItem("maximoIntegrantesConvocatoria", maxIntegrantes.toString());
 
-            // ✅ Opcional: dejar el ID disponible en el estado también si lo necesitas más adelante
-            // setProyectoId(proyectoGuardado.id);
-
-            // ✅ Confirmar y redireccionar
+            // Confirmar y redireccionar
             alert("¡Proyecto registrado exitosamente! Ahora crea tu equipo.");
             router.push("/dashboards/participante/equipo");
         } catch (error) {
@@ -827,13 +884,8 @@ export default function ProyectoParticipante() {
                             <SelectIcon
                                 icon={<Layers />}
                                 value={nuevoProyecto.area_conocimiento || ""}
-                                onChange={(v) =>
-                                    setNuevoProyecto((prev) => ({
-                                        ...prev,
-                                        area_conocimiento: v,
-                                    }))
-                                }
-                                options={["Ingeniería", "Ciencias Sociales", "Salud"]}
+                                onChange={(v) => setNuevoProyecto((prev) => ({...prev, area_conocimiento: v}))}
+                                options={areasConocimiento.map((area) => ({value: area, label: area}))}
                                 placeholder="Área de conocimiento"
                             />
                             <InputIcon
@@ -918,6 +970,36 @@ export default function ProyectoParticipante() {
                                 value={nuevoProyecto.impacto_social || ""}
                                 onChange={(v) => setNuevoProyecto((prev) => ({...prev, impacto_social: v}))}
                             />
+                        </div>
+
+                        <div className="mt-10">
+                            <label className="font-semibold text-[#4FA2D4] block mb-2">
+                                📄 Archivo PDF del Proyecto <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="file"
+                                accept="application/pdf"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0] || null;
+                                    setArchivoPDF(file);
+                                    setPdfURL(null);
+                                }}
+                                className="block w-full text-gray-700 bg-white border border-gray-300 rounded-lg cursor-pointer focus:outline-none"
+                            />
+                            {/* Previsualización */}
+                            {archivoPDF && (
+                                <div className="mt-4">
+                                    <span className="text-green-600 font-medium">
+                                        Archivo seleccionado: {archivoPDF.name}
+                                    </span>
+                                    <div className="mt-3">
+                                        <iframe
+                                            src={URL.createObjectURL(archivoPDF)}
+                                            className="w-full h-64 rounded shadow"
+                                        />
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* Botones */}
@@ -1034,21 +1116,25 @@ export default function ProyectoParticipante() {
                                 </div>
                             </div>
 
+                            {(archivoPDF || pdfURL) && (
+                                <div className="mt-6">
+                                    <h4 className="text-[#175A8B] font-semibold">Vista previa del PDF:</h4>
+                                    <iframe
+                                        src={archivoPDF ? URL.createObjectURL(archivoPDF) : pdfURL!}
+                                        className="w-full h-64 rounded shadow"
+                                    />
+                                </div>
+                            )}
+
                             {/* Botones */}
 
                             <div className="flex justify-end gap-4 mt-8">
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        if (validarCampos()) {
-                                            setMostrarPrevisualizacion(true);
-                                        } else {
-                                            setMostrarAdvertencia(true);
-                                        }
-                                    }}
+                                    onClick={handleGuardar} // ✅
                                     className="bg-yellow-500 text-white px-5 py-2.5 rounded hover:bg-yellow-600 cursor-pointer transition"
                                 >
-                                    Confirmar y Enviar{" "}
+                                    Confirmar y Enviar
                                 </button>
 
                                 <button

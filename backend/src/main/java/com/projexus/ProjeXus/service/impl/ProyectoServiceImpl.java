@@ -68,8 +68,21 @@ public class ProyectoServiceImpl implements ProyectoService {
         Convocatoria convocatoria = convocatoriaRepository.findById(dto.getConvocatoriaId())
                 .orElseThrow(() -> new RuntimeException("Convocatoria no encontrada"));
 
-        Fase fase = faseRepository.findByConvocatoriaId(convocatoria.getId())
-                .orElseThrow(() -> new RuntimeException("No hay fase registrada para esta convocatoria"));
+        // Si tu DTO manda faseId, busca la Fase, si no, puedes mantener la lógica
+        // anterior
+        /*
+         * Fase fase = null;
+         * if (dto.getFaseId() != null) {
+         * fase = faseRepository.findById(dto.getFaseId())
+         * .orElseThrow(() -> new
+         * RuntimeException("No hay fase registrada para esta convocatoria"));
+         * } else {
+         * // Por si quieres seguir trayendo la fase desde la convocatoria como antes
+         * fase = faseRepository.findByConvocatoriaId(convocatoria.getId())
+         * .orElseThrow(() -> new
+         * RuntimeException("No hay fase registrada para esta convocatoria"));
+         * }
+         */
 
         Proyecto proyecto = new Proyecto();
         proyecto.setTitulo(dto.getTitulo());
@@ -79,19 +92,27 @@ public class ProyectoServiceImpl implements ProyectoService {
         proyecto.setPalabrasClave(dto.getPalabrasClave());
         proyecto.setPresupuesto(dto.getPresupuesto());
         proyecto.setMetodologia(dto.getMetodologia());
-        proyecto.setImpacto_social(dto.getImpacto_social());
+        proyecto.setImpacto_social(dto.getImpactoSocial());
         proyecto.setInstitucion(dto.getInstitucion());
         proyecto.setArea_conocimiento(dto.getArea_conocimiento());
         proyecto.setFechaRegistro(dto.getFechaRegistro());
-        proyecto.setCorreo(""); // puedes completarlo desde el contexto del usuario si aplica
+
+        proyecto.setCorreo(dto.getCorreo() != null ? dto.getCorreo() : "");
+        proyecto.setDocumentos(dto.getDocumentoPdfUrl());
+        proyecto.setEstado(dto.getEstado());
+        proyecto.setEvaluacionesRealizadas(
+                dto.getEvaluacionesRealizadas() != null ? dto.getEvaluacionesRealizadas() : 0);
+
         proyecto.setConvocatoria(convocatoria);
-        proyecto.setFase(fase);
+
+        proyecto.setFaseTipoId(dto.getFaseTipoId());
 
         actividadRecienteService.registrarActividad(
                 "Sistema",
                 "Se creó un nuevo proyecto titulado: " + proyecto.getTitulo());
 
         return proyectoRepository.save(proyecto);
+
     }
 
     @Override
@@ -203,8 +224,6 @@ public class ProyectoServiceImpl implements ProyectoService {
             dto.setAreaConocimiento(p.getArea_conocimiento());
             dto.setMetodologia(p.getMetodologia());
             dto.setImpactoSocial(p.getImpacto_social());
-            dto.setFaseId(p.getFase() != null ? p.getFase().getId() : null);
-            dto.setFaseNombre(p.getFase() != null ? p.getFase().getNombre() : null);
             dto.setCalificacionRegional(p.getCalificacionRegional());
             dto.setCalificacionEstatal(p.getCalificacionEstatal());
             dto.setCalificacionNacional(p.getCalificacionNacional());
@@ -234,7 +253,8 @@ public class ProyectoServiceImpl implements ProyectoService {
                             });
                 }
             } else if ("INDIVIDUAL".equalsIgnoreCase(modalidad)) {
-                List<InscripcionProyecto> inscripciones = inscripcionProyectoRepository.findByProyectoId(p.getId().longValue());
+                List<InscripcionProyecto> inscripciones = inscripcionProyectoRepository
+                        .findByProyectoId(p.getId().longValue());
                 dto.setIntegrantes(inscripciones.size());
 
                 if (!inscripciones.isEmpty()) {
@@ -272,8 +292,7 @@ public class ProyectoServiceImpl implements ProyectoService {
                     dto.setAreaConocimiento(p.getArea_conocimiento());
                     dto.setMetodologia(p.getMetodologia());
                     dto.setImpactoSocial(p.getImpacto_social());
-                    dto.setFaseId(p.getFase() != null ? p.getFase().getId() : null);
-                    dto.setFaseNombre(p.getFase() != null ? p.getFase().getNombre() : null);
+
                     dto.setCalificacionRegional(p.getCalificacionRegional());
                     dto.setCalificacionEstatal(p.getCalificacionEstatal());
                     dto.setCalificacionNacional(p.getCalificacionNacional());

@@ -89,31 +89,20 @@ public class ProyectoController {
             // Verificar inscripción en la convocatoria
             boolean estaInscrito = inscripcionService.estaInscrito(correo, dto.getConvocatoriaId().longValue());
             if (!estaInscrito) {
-                // Si no está inscrito lo inscribimos automáticamente:
                 Usuario usuario = usuarioRepository.findByCorreo(correo);
                 inscripcionService.inscribir(usuario.getId(), dto.getConvocatoriaId().longValue());
             }
 
-            // Buscar el nombre de la convocatoria
-            Convocatoria convocatoria = convocatoriaRepository.findById(dto.getConvocatoriaId().longValue())
-                    .orElseThrow(() -> new IllegalArgumentException("Convocatoria no encontrada"));
+            // Asigna el correo al DTO (así en el service se guarda correctamente)
+            dto.setCorreo(correo);
 
-            // Crear el proyecto
-            Proyecto proyecto = new Proyecto();
-            proyecto.setTitulo(dto.getTitulo());
-            proyecto.setCategoria(dto.getCategoria());
-            proyecto.setImpacto(dto.getImpacto());
-            proyecto.setResumen(dto.getResumen());
-            proyecto.setPalabrasClave(dto.getPalabrasClave());
-            proyecto.setPresupuesto(dto.getPresupuesto());
-            proyecto.setMetodologia(dto.getMetodologia());
-            proyecto.setImpacto_social(dto.getImpacto_social());
-            proyecto.setConvocatoria(convocatoria);
-            proyecto.setCorreo(correo);
-            proyecto.setEstado("En revisión");
-            proyecto.setFechaRegistro(dto.getFechaRegistro());
+            // Por buenas prácticas, siempre asegúrate que evaluacionesRealizadas llegue en
+            // 0 (aunque el frontend lo mande)
+            dto.setEvaluacionesRealizadas(0);
 
-            Proyecto guardado = proyectoService.guardar(proyecto);
+            // Llama al service (el service hace toda la lógica y guarda el PDF,
+            // evaluaciones, etc)
+            Proyecto guardado = proyectoService.crearProyectoDesdeDTO(dto);
 
             // Inscribe automáticamente al usuario en el proyecto
             Usuario usuario = usuarioRepository.findByCorreo(correo);
@@ -125,28 +114,26 @@ public class ProyectoController {
         }
     }
 
-       @DeleteMapping("/{id}")
-public ResponseEntity<?> eliminarProyecto(@PathVariable Integer id) {
-    try {
-        // Verifica si el proyecto existe
-        if (!proyectoRepository.existsById(id)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("❌ Proyecto no encontrado");
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> eliminarProyecto(@PathVariable Integer id) {
+        try {
+            // Verifica si el proyecto existe
+            if (!proyectoRepository.existsById(id)) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("❌ Proyecto no encontrado");
+            }
+
+            // Convierte Integer → Long para usar en el repositorio de inscripciones
+            inscripcionProyectoRepository.deleteByProyectoId(id.longValue());
+
+            // Elimina el proyecto
+            proyectoRepository.deleteById(id);
+
+            return ResponseEntity.ok("✅ Proyecto eliminado correctamente");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("❌ Error interno al eliminar el proyecto: " + e.getMessage());
         }
-
-        // Convierte Integer → Long para usar en el repositorio de inscripciones
-        inscripcionProyectoRepository.deleteByProyectoId(id.longValue());
-
-        // Elimina el proyecto
-        proyectoRepository.deleteById(id);
-
-        return ResponseEntity.ok("✅ Proyecto eliminado correctamente");
-    } catch (Exception e) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("❌ Error interno al eliminar el proyecto: " + e.getMessage());
     }
-}
-
-
 
     @PutMapping("/{id}")
     public ResponseEntity<Proyecto> actualizarProyecto(@PathVariable Integer id, @RequestBody Proyecto proyecto) {
