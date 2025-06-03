@@ -61,7 +61,24 @@ export default function JuezDashboard() {
     proyectosDestacados: "",
     documentosRequeridos: "",
   });
-
+  const obtenerEstatusValidacion = async (usuarioId: number) => {
+    try {
+      const res = await fetch(
+          `http://localhost:8080/api/investigador/${usuarioId}`
+        );
+      if (res.ok) {
+        const investigador = await res.json();
+        setUser((prev) => ({
+          ...prev!,
+          estatusValidacion: investigador.estatusValidacion,
+        }));
+      } else {
+        console.error("No se pudo obtener el estatus de validación");
+      }
+    } catch (error) {
+      console.error("Error al obtener estatus de validación:", error);
+    }
+  };
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -115,12 +132,19 @@ export default function JuezDashboard() {
         )
           .then((res) => res.json())
           .then((completo) => {
-            if (!completo) setMostrarFormulario(true);
+            if (!completo) {
+            setMostrarFormulario(true);
+          } else {
+            // ✅ Llamamos a la función separada
+            obtenerEstatusValidacion(decoded.id);
+          }
+
           })
           .catch((err) =>
             console.error("Error al verificar investigador:", err)
           );
-      } catch (err) {
+      } 
+      catch (err) {
         console.error("Token inválido", err);
         logout();
       }
@@ -185,6 +209,26 @@ export default function JuezDashboard() {
       logout();
     }
   }, []);
+
+  if (!mostrarFormulario && user?.estatusValidacion === false) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-yellow-50 text-yellow-800 font-medium text-center p-10">
+      <div className="max-w-md bg-white border border-yellow-200 shadow-lg rounded-lg p-6">
+        <h2 className="text-xl font-bold mb-2">Validación pendiente</h2>
+        <p>
+          Has completado tu registro correctamente. Ahora debes esperar a que el comité valide tu información.
+        </p>
+        <button
+          className="mt-6 px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600"
+          onClick={logout}
+        >
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+  );
+}
+
 
   return (
     <div className="min-h-screen flex font-sans">
@@ -285,6 +329,14 @@ export default function JuezDashboard() {
                     setInvestigadorId(result.usuarioId);
                     setMostrarFormulario(false); // ⬅️ Cerrar el modal actual
                     setMostrarSubida(true); // ⬅️ Mostrar el nuevo formulario
+                    const validacionRes = await fetch(`http://localhost:8080/api/investigador/${investigadorId}`);
+                    if (validacionRes.ok) {
+                      const investigador = await validacionRes.json();
+                      setUser((prev) => ({
+                        ...prev!,
+                        estatusValidacion: investigador.estatusValidacion,
+                      }));
+                    }
                   } else {
                     setModalInfo({
                       mostrar: true,
@@ -402,6 +454,7 @@ export default function JuezDashboard() {
           </div>
         </div>
       )}
+      
 
       {/* Contenido principal */}
       <div className="flex-1 p-8">

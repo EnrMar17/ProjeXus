@@ -169,4 +169,19 @@ public class InvestigadorController {
         }
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<?> obtenerInvestigadorPorId(@PathVariable Long id) {
+        Optional<Investigador> investigadorOpt = investigadorRepository.findById(id);
+        if (investigadorOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Investigador no encontrado");
+        }
+
+        Investigador investigador = investigadorOpt.get();
+        return ResponseEntity.ok(Map.of(
+            "usuarioId", investigador.getUsuarioId(),
+            "estatusValidacion", investigador.getEstatusValidacion()
+        ));
+    }
+
+
 }
