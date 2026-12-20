@@ -1,45 +1,39 @@
 package com.projexus.ProjeXus.util;
 
 import com.projexus.ProjeXus.model.Usuario;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
 
 @Component
 public class JwtUtil {
 
-    private static final String SECRET_KEY = "gA8Xz9F5qY2mV1tR4cB7hL0eT6jPz3Nd";
+    private static final long EXPIRACION_MS = 86_400_000L; // 1 día
 
-    public String generarTokenConDatos(Usuario usuario) {
-        Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
+    private final Key key;
 
-        // ✅ Claims personalizados
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("id", usuario.getId()); // 👈 AÑADE ESTA LÍNEA
-        claims.put("rol", usuario.getRol());
-        claims.put("nombres", usuario.getNombres());
-        claims.put("apellidoPaterno", usuario.getApellidoPaterno());
-        claims.put("apellidoMaterno", usuario.getApellidoMaterno());
-
-        return Jwts.builder()
-                .setClaims(claims)
-                .setSubject(usuario.getCorreo()) // Se guarda como 'sub'
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 86400000)) // 1 día
-                .signWith(key, SignatureAlgorithm.HS256)
-                .compact();
+    /**
+     * El secreto viene de la propiedad jwt.secret (variable JWT_SECRET).
+     * Si falta o es corto, la aplicación no arranca: nunca se usa un valor por defecto.
+     */
+    public JwtUtil(@Value("${jwt.secret:}") String secret) {
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException(
+                    "jwt.secret no está configurado o tiene menos de 32 caracteres. "
+                            + "Define JWT_SECRET en application-local.properties o como variable de entorno.");
+        }
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
     public String generarTokenConClaims(Usuario usuario) {
-        Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
-
         return Jwts.builder()
                 .setSubject(usuario.getCorreo())
                 .claim("id", usuario.getId())
@@ -48,19 +42,35 @@ public class JwtUtil {
                 .claim("apellidoPaterno", usuario.getApellidoPaterno())
                 .claim("apellidoMaterno", usuario.getApellidoMaterno())
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 86400000)) // 1 día
+                .setExpiration(new Date(System.currentTimeMillis() + EXPIRACION_MS))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
     }
 
+    /** Mismo contenido que generarTokenConClaims; se conserva por compatibilidad. */
+    public String generarTokenConDatos(Usuario usuario) {
+        return generarTokenConClaims(usuario);
+    }
+
+    /** Devuelve los claims si el token es válido y no ha expirado; si no, null. */
+    public Claims validarToken(String token) {
+        try {
+            return Jwts.parserBuilder()
+                    .setSigningKey(key)
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody();
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     public String extraerCorreo(String token) {
-        Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
         return Jwts.parserBuilder()
                 .setSigningKey(key)
                 .build()
                 .parseClaimsJws(token)
                 .getBody()
-                .getSubject(); // <- este es el correo que pusiste con .setSubject()
+                .getSubject();
     }
-
 }

@@ -274,7 +274,7 @@ export default function EquipoParticipante() {
     }, []);
 
     useEffect(() => {
-        fetch("http://localhost:8080/api/instituciones")
+        fetch("http://localhost:8080/api/instituciones/resumen")
         .then((res) => res.json())
         .then((data) => setInstituciones(data))
         .catch((err) => console.error("Error al cargar instituciones:", err));

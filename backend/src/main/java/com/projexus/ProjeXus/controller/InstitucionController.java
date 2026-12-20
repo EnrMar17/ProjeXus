@@ -20,6 +20,12 @@ public class InstitucionController {
         return ResponseEntity.ok(institucionService.obtenerTodas());
     }
 
+    /** Lista liviana (id y nombre) para los selectores; es pública porque el registro la necesita. */
+    @GetMapping("/resumen")
+    public ResponseEntity<List<com.projexus.ProjeXus.dto.InstitucionResumenDTO>> obtenerResumen() {
+        return ResponseEntity.ok(institucionService.obtenerResumen());
+    }
+
     @PostMapping
     public ResponseEntity<Institucion> crearInstitucion(@RequestBody Institucion institucion) {
         return ResponseEntity.ok(institucionService.guardar(institucion));

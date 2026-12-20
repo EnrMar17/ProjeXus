@@ -175,7 +175,7 @@ export default function RegistroParticipante() {
         });
     }
 
-    fetch("http://localhost:8080/api/instituciones")
+    fetch("http://localhost:8080/api/instituciones/resumen")
       .then((res) => res.json())
       .then((data) => setInstituciones(data))
       .catch(() => {

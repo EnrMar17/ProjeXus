@@ -20,6 +20,11 @@ public class InstitucionServiceImpl implements InstitucionService {
     }
 
     @Override
+    public List<com.projexus.ProjeXus.dto.InstitucionResumenDTO> obtenerResumen() {
+        return institucionRepository.findResumen();
+    }
+
+    @Override
     public Institucion guardar(Institucion institucion) {
         return institucionRepository.save(institucion);
     }

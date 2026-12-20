@@ -5,3 +5,7 @@ DB_PASSWORD=
 MAIL_PASSWORD=
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_SERVICE_KEY=
+# Genera uno aleatorio de 32+ caracteres (nunca reutilices el de otro entorno)
+JWT_SECRET=
+# Origenes del frontend permitidos por CORS, separados por coma (opcional)
+# CORS_ORIGINS=http://localhost:3000

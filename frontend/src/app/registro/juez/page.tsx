@@ -156,7 +156,7 @@ export default function RegistroJuez() {
 
     const fetchInstituciones = async () => {
       try {
-        const res = await fetch("http://localhost:8080/api/instituciones");
+        const res = await fetch("http://localhost:8080/api/instituciones/resumen");
         const data = await res.json();
         setInstituciones(data);
       } catch (error) {
