@@ -61,7 +61,7 @@ public class EquipoController {
     // usuario/proyecto)
     @GetMapping
     public List<EquipoDTO> obtenerTodosActivos() {
-        List<Equipo> equipos = equipoRepository.findByActivoTrue();
+        List<Equipo> equipos = equipoRepository.findActivosConDetalle();
         return equipos.stream().map(EquipoDTO::new).toList();
     }
 
