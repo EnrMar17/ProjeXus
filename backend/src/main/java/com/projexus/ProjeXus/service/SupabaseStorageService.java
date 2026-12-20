@@ -1,6 +1,6 @@
 package com.projexus.ProjeXus.service;
 
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -12,11 +12,16 @@ import java.net.http.HttpResponse;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class SupabaseStorageService {
 
-    private final String SUPABASE_URL = "https://wxmqrexolodspxqojkgi.supabase.co";
-    private final String SUPABASE_API_KEY = "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind4bXFyZXhvbG9kc3B4cW9qa2dpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0Mjk1NzMyOCwiZXhwIjoyMDU4NTMzMzI4fQ.tR5UK03h2WNvyTtebc66hrDtAxOcFHCFn5K8JTdB_ks";
+    private final String SUPABASE_URL;
+    private final String SUPABASE_API_KEY;
+
+    public SupabaseStorageService(@Value("${supabase.url}") String supabaseUrl,
+                                  @Value("${supabase.key}") String serviceKey) {
+        this.SUPABASE_URL = supabaseUrl;
+        this.SUPABASE_API_KEY = "Bearer " + serviceKey;
+    }
 
     /**
      * Sube un archivo a un bucket específico en Supabase.

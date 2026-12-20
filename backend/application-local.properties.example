@@ -1,0 +1,7 @@
+# Plantilla. Copia a application-local.properties y llena los valores reales.
+DB_URL=jdbc:postgresql://<host-pooler>.pooler.supabase.com:5432/postgres
+DB_USERNAME=postgres.<project-ref>
+DB_PASSWORD=
+MAIL_PASSWORD=
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_SERVICE_KEY=
