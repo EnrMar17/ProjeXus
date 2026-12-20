@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -102,7 +103,7 @@ export default function EquiposPage() {
     setIntegrantesEquipo([]); // Limpiar antes de cargar nuevos
     try {
       const response = await fetch(
-        `http://localhost:8080/api/equipos/${equipoId}/integrantes-lista`
+        `${API_URL}/api/equipos/${equipoId}/integrantes-lista`
       );
       const data = await response.json();
       setIntegrantesEquipo(Array.isArray(data) ? data : []);
@@ -113,7 +114,7 @@ export default function EquiposPage() {
 
   const fetchEquipos = async () => {
     try {
-      const resEquipos = await fetch("http://localhost:8080/api/equipos");
+      const resEquipos = await fetch(`${API_URL}/api/equipos`);
       const dataEquipos = await resEquipos.json();
       setEquipos(dataEquipos);
 
@@ -126,14 +127,14 @@ export default function EquiposPage() {
         dataEquipos.map(async (eq: Equipo) => {
           // Integrantes
           const resInt = await fetch(
-            `http://localhost:8080/api/equipos/${eq.id}/integrantes`
+            `${API_URL}/api/equipos/${eq.id}/integrantes`
           );
           const dataInt = await resInt.json();
           counts[eq.id] = Array.isArray(dataInt) ? dataInt.length : 0;
 
           // Proyecto relacionado (ajusta endpoint si tuyo es diferente)
           const resProy = await fetch(
-            `http://localhost:8080/api/equipos/${eq.id}/proyectos-lista`
+            `${API_URL}/api/equipos/${eq.id}/proyectos-lista`
           );
           if (resProy.ok) {
             const dataProy = await resProy.json();
@@ -155,7 +156,7 @@ export default function EquiposPage() {
   const desactivarEquipo = async (equipoId: number) => {
     try {
       const response = await fetch(
-        `http://localhost:8080/api/equipos/${equipoId}/desactivar`,
+        `${API_URL}/api/equipos/${equipoId}/desactivar`,
         {
           method: "PUT",
         }
@@ -192,7 +193,7 @@ export default function EquiposPage() {
   const editarNombreEquipo = async (equipoId: number, nuevoNombre: string) => {
     try {
       const response = await fetch(
-        `http://localhost:8080/api/equipos/${equipoId}/editar-nombre`,
+        `${API_URL}/api/equipos/${equipoId}/editar-nombre`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -466,7 +467,7 @@ export default function EquiposPage() {
 
                   try {
                     const res = await fetch(
-                      `http://localhost:8080/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
+                      `${API_URL}/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
                       {
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },

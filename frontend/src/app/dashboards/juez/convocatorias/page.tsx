@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -95,7 +96,7 @@ export default function ConcocatoriasPage() {
 
   const fetchConvocatorias = async () => {
     try {
-      const res = await fetch("http://localhost:8080/api/convocatorias");
+      const res = await fetch(`${API_URL}/api/convocatorias`);
       const data = await res.json();
       setConvocatorias(data);
     } catch (err) {
@@ -133,7 +134,7 @@ export default function ConcocatoriasPage() {
   const verificarInscripcionJuez = async (convocatoriaId: number) => {
     try {
       const res = await fetch(
-        `http://localhost:8080/api/convocatorias/${convocatoriaId}/verificar-inscripcion-juez`,
+        `${API_URL}/api/convocatorias/${convocatoriaId}/verificar-inscripcion-juez`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -159,7 +160,7 @@ export default function ConcocatoriasPage() {
     const verificarRegistro = async () => {
       try {
         const res = await fetch(
-          `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}/verificar-inscripcion-juez`,
+          `${API_URL}/api/convocatorias/${selectedConvocatoria.id}/verificar-inscripcion-juez`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -506,7 +507,7 @@ export default function ConcocatoriasPage() {
                         if (selectedConvocatoria.maximoJueces === 0) return;
                         try {
                           const res = await fetch(
-                            `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}/registrar-juez`,
+                            `${API_URL}/api/convocatorias/${selectedConvocatoria.id}/registrar-juez`,
                             {
                               method: "POST",
                               headers: {

@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Home, ClipboardList, FileText, UserCircle, Bell, Settings } from "lucide-react";
@@ -55,7 +56,7 @@ export default function ProyectosJuez() {
 
   const fetchProyectos = async () => {
     try {
-      const res = await fetch("http://localhost:8080/api/proyectos");
+      const res = await fetch(`${API_URL}/api/proyectos`);
       const data = await res.json();
       setProyectos(data);
     } catch (err) {

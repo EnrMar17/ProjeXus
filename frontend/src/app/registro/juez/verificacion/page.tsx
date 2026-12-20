@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useUser } from "@/context/UserContext";
@@ -53,7 +54,7 @@ export default function VerificacionPage() {
 
     try {
       const response = await fetch(
-        "http://localhost:8080/api/usuarios/documento-temporal",
+        `${API_URL}/api/usuarios/documento-temporal`,
         {
           method: "POST",
           body: formData,

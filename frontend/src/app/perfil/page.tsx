@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -106,7 +107,7 @@ export default function PerfilPage() {
       const correo = decoded.sub || decoded.correo;
 
       axios
-        .get(`http://localhost:8080/api/usuarios/perfil?correo=${correo}`)
+        .get(`${API_URL}/api/usuarios/perfil?correo=${correo}`)
         .then((res) => {
           setUser(res.data);
         })
@@ -121,7 +122,7 @@ export default function PerfilPage() {
       const correo = user?.correo;
       const activo = checked;
       await axios.put(
-        `http://localhost:8080/api/usuarios/verificacion-dos-pasos/${correo}`,
+        `${API_URL}/api/usuarios/verificacion-dos-pasos/${correo}`,
         { activo }
       );
       setUser((prev) =>
@@ -152,7 +153,7 @@ export default function PerfilPage() {
 
     // Puedes cambiar el endpoint a donde lo mandes
     const res = await fetch(
-      `http://localhost:8080/api/usuarios/subir-avatar/${perfilEdit?.id}`,
+      `${API_URL}/api/usuarios/subir-avatar/${perfilEdit?.id}`,
       {
         method: "POST",
         body: formData,
@@ -196,7 +197,7 @@ export default function PerfilPage() {
       const payload = { ...perfilEdit };
 
       const res = await fetch(
-        `http://localhost:8080/api/usuarios/actualizar-perfil/${perfilEdit?.id}`,
+        `${API_URL}/api/usuarios/actualizar-perfil/${perfilEdit?.id}`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -445,7 +446,7 @@ export default function PerfilPage() {
 
                       try {
                         await axios.put(
-                          "http://localhost:8080/api/usuarios/cambiar-contrasena",
+                          `${API_URL}/api/usuarios/cambiar-contrasena`,
                           {
                             correo: user?.correo,
                             contrasenaActual,

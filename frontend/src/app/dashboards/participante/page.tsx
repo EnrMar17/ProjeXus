@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { jwtDecode } from "jwt-decode";
@@ -97,7 +98,7 @@ export default function UsuarioDashboard() {
 
       // 🔹 Obtener perfil
       axios
-        .get(`http://localhost:8080/api/usuarios/perfil?correo=${correo}`)
+        .get(`${API_URL}/api/usuarios/perfil?correo=${correo}`)
         .then((res) => {
           const {
             correo,
@@ -125,7 +126,7 @@ export default function UsuarioDashboard() {
       // 🔹 Obtener convocatorias inscritas
       axios
         .get(
-          `http://localhost:8080/api/usuarios/convocatoria-asignada?correo=${correo}`
+          `${API_URL}/api/usuarios/convocatoria-asignada?correo=${correo}`
         )
         .then((convRes) => {
           console.log("📦 Convocatorias recibidas:", convRes.data);

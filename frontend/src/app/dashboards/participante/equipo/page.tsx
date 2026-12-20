@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import {useEffect, useState, useRef} from "react";
 import {useRouter} from "next/navigation";
 import {
@@ -112,7 +113,7 @@ export default function EquipoParticipante() {
         const token = localStorage.getItem("token");
         if (token) {
             const decoded: any = jwtDecode(token);
-            fetch(`http://localhost:8080/api/usuarios/perfil?correo=${decoded.sub}`)
+            fetch(`${API_URL}/api/usuarios/perfil?correo=${decoded.sub}`)
             .then((res) => res.json())
             .then((data) => {
                 setUser({
@@ -136,7 +137,7 @@ export default function EquipoParticipante() {
         const token = localStorage.getItem("token");
         if (!token) return;
         const decoded: any = jwtDecode(token);
-        fetch(`http://localhost:8080/api/proyectos?correo=${decoded.sub}`)
+        fetch(`${API_URL}/api/proyectos?correo=${decoded.sub}`)
         .then((res) => res.json())
         .then((data) => {
             const proyectosDisponibles = data.filter(
@@ -160,7 +161,7 @@ export default function EquipoParticipante() {
         }
 
         try {
-            const response = await fetch("http://localhost:8080/api/equipos/transferir-liderazgo", {
+            const response = await fetch(`${API_URL}/api/equipos/transferir-liderazgo`, {
                 method: "PUT",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
@@ -193,7 +194,7 @@ export default function EquipoParticipante() {
         if (!token || !user) return;
 
         try {
-            const response = await fetch("http://localhost:8080/api/equipos", {
+            const response = await fetch(`${API_URL}/api/equipos`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
@@ -223,7 +224,7 @@ export default function EquipoParticipante() {
     const abandonarEquipoConfirmado = async () => {
         const {equipoId, integranteId} = modalConfirm;
         try {
-            const response = await fetch("http://localhost:8080/api/equipos/abandonar", {
+            const response = await fetch(`${API_URL}/api/equipos/abandonar`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({equipoId, integranteId}),
@@ -254,11 +255,11 @@ export default function EquipoParticipante() {
         const decoded: any = jwtDecode(token);
         const usuarioId = decoded.id;
         try {
-            const res = await fetch(`http://localhost:8080/api/equipos/usuario/${usuarioId}`);
+            const res = await fetch(`${API_URL}/api/equipos/usuario/${usuarioId}`);
             const equiposBackend = await res.json();
             // Carga integrantes para cada equipo
             for (let equipo of equiposBackend) {
-                const ints = await fetch(`http://localhost:8080/api/equipos/${equipo.id}/integrantes`).then((r) =>
+                const ints = await fetch(`${API_URL}/api/equipos/${equipo.id}/integrantes`).then((r) =>
                     r.json()
                 );
                 equipo.integrantes = ints;
@@ -274,7 +275,7 @@ export default function EquipoParticipante() {
     }, []);
 
     useEffect(() => {
-        fetch("http://localhost:8080/api/instituciones/resumen")
+        fetch(`${API_URL}/api/instituciones/resumen`)
         .then((res) => res.json())
         .then((data) => setInstituciones(data))
         .catch((err) => console.error("Error al cargar instituciones:", err));
@@ -287,7 +288,7 @@ export default function EquipoParticipante() {
         }
 
         try {
-            const res = await fetch(`http://localhost:8080/api/equipos/${equipoId}/puedeEliminar`);
+            const res = await fetch(`${API_URL}/api/equipos/${equipoId}/puedeEliminar`);
             const text = await res.text();
 
             let puedeEliminar = false;
@@ -321,7 +322,7 @@ export default function EquipoParticipante() {
 
         try {
             // 1️⃣ Consultar si puede eliminarse
-            const checkRes = await fetch(`http://localhost:8080/api/equipos/${equipoId}/puedeEliminar`);
+            const checkRes = await fetch(`${API_URL}/api/equipos/${equipoId}/puedeEliminar`);
             const checkText = await checkRes.text();
 
             let puedeEliminar;
@@ -340,7 +341,7 @@ export default function EquipoParticipante() {
             }
 
             // 2️⃣ Si sí se puede, ahora sí eliminar
-            const deleteRes = await fetch(`http://localhost:8080/api/equipos/${equipoId}`, {
+            const deleteRes = await fetch(`${API_URL}/api/equipos/${equipoId}`, {
                 method: "DELETE",
             });
 
@@ -366,7 +367,7 @@ export default function EquipoParticipante() {
         if (!integranteId) return;
 
         try {
-            const response = await fetch(`http://localhost:8080/api/equipos/eliminar-integrante`, {
+            const response = await fetch(`${API_URL}/api/equipos/eliminar-integrante`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -402,7 +403,7 @@ export default function EquipoParticipante() {
         }
 
         try {
-            const response = await fetch("http://localhost:8080/api/correo/invitar", {
+            const response = await fetch(`${API_URL}/api/correo/invitar`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -435,7 +436,7 @@ export default function EquipoParticipante() {
         const usuarioId = decoded.id;
 
         try {
-            const response = await fetch(`http://localhost:8080/api/usuarios/${usuarioId}/equipo`, {
+            const response = await fetch(`${API_URL}/api/usuarios/${usuarioId}/equipo`, {
                 headers: {
                     "Content-Type": "application/json",
                 },
@@ -473,7 +474,7 @@ export default function EquipoParticipante() {
         }
 
         try {
-            const response = await fetch("http://localhost:8080/api/equipos/invitar", {
+            const response = await fetch(`${API_URL}/api/equipos/invitar`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
@@ -501,7 +502,7 @@ export default function EquipoParticipante() {
         if (!window.confirm("¿Seguro que deseas expulsar a este integrante?")) return;
 
         try {
-            const response = await fetch("http://localhost:8080/api/equipos/expulsar-integrante", {
+            const response = await fetch(`${API_URL}/api/equipos/expulsar-integrante`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
@@ -547,7 +548,7 @@ export default function EquipoParticipante() {
         if (!token || !user) return;
 
         try {
-            const response = await fetch("http://localhost:8080/api/equipos/unirse", {
+            const response = await fetch(`${API_URL}/api/equipos/unirse`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
@@ -583,7 +584,7 @@ export default function EquipoParticipante() {
 
     const obtenerIntegrantes = async (equipoId: number) => {
         try {
-            const response = await fetch(`http://localhost:8080/api/equipos/${equipoId}/integrantes`);
+            const response = await fetch(`${API_URL}/api/equipos/${equipoId}/integrantes`);
             const text = await response.text();
 
             console.log("Respuesta cruda del backend:", text);
@@ -639,7 +640,7 @@ export default function EquipoParticipante() {
     useEffect(() => {
         // Si el usuario ya está seteado pero no tiene institucionId, hacemos fetch al backend
         if (user && !user.institucionId && idUsuario) {
-            fetch(`http://localhost:8080/api/usuarios/${idUsuario}`)
+            fetch(`${API_URL}/api/usuarios/${idUsuario}`)
             .then((res) => res.json())
             .then((data) => {
                 if (data && data.institucionId) {

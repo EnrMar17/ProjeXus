@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { jwtDecode } from "jwt-decode";
@@ -105,7 +106,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     // Función para traer la actividad reciente
     const fetchActividad = () => {
-      fetch("http://localhost:8080/api/actividad/recientes?limite=8")
+      fetch(`${API_URL}/api/actividad/recientes?limite=8`)
         .then((res) => res.json())
         .then((data) => setActividadReciente(data))
         .catch((err) => console.error("Error obteniendo actividad:", err));
@@ -122,14 +123,14 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/convocatorias/eventos-proximos?limite=5")
+    fetch(`${API_URL}/api/convocatorias/eventos-proximos?limite=5`)
       .then((res) => res.json())
       .then((data) => setEventosProximos(data))
       .catch((err) => console.error("Error obteniendo eventos:", err));
   }, []);
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/convocatorias/recientes")
+    fetch(`${API_URL}/api/convocatorias/recientes`)
       .then((res) => res.json())
       .then((data) => setConvocatoriasRecientes(data))
       .catch((err) =>
@@ -195,16 +196,16 @@ export default function AdminDashboard() {
     async function fetchKPIs() {
       try {
         const [usuarios, jueces, proyectos, convocatorias] = await Promise.all([
-          fetch("http://localhost:8080/api/dashboard/usuarios/count").then(
+          fetch(`${API_URL}/api/dashboard/usuarios/count`).then(
             (res) => res.json()
           ),
-          fetch("http://localhost:8080/api/dashboard/jueces/count").then(
+          fetch(`${API_URL}/api/dashboard/jueces/count`).then(
             (res) => res.json()
           ),
-          fetch("http://localhost:8080/api/dashboard/proyectos/count").then(
+          fetch(`${API_URL}/api/dashboard/proyectos/count`).then(
             (res) => res.json()
           ),
-          fetch("http://localhost:8080/api/dashboard/convocatorias/count").then(
+          fetch(`${API_URL}/api/dashboard/convocatorias/count`).then(
             (res) => res.json()
           ),
         ]);

@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -201,7 +202,7 @@ export default function ProyectosPage() {
 
   const fetchProyectos = async () => {
     try {
-      const res = await fetch("http://localhost:8080/api/proyectos");
+      const res = await fetch(`${API_URL}/api/proyectos`);
       const data = await res.json();
       console.log("Proyectos recibidos:", data);
       setProyectos(Array.isArray(data) ? data : []);
@@ -269,7 +270,7 @@ export default function ProyectosPage() {
 
   const fetchConvocatorias = async () => {
     try {
-      const res = await fetch("http://localhost:8080/api/convocatorias");
+      const res = await fetch(`${API_URL}/api/convocatorias`);
       const data = await res.json();
       const dataConEstado = data.map((conv: Convocatoria) => ({
         ...conv,
@@ -329,7 +330,7 @@ export default function ProyectosPage() {
   const handleEliminarProyecto = async (id) => {
     if (window.confirm("¿Seguro que quieres eliminar este proyecto?")) {
       try {
-        const res = await fetch(`http://localhost:8080/api/proyectos/${id}`, {
+        const res = await fetch(`${API_URL}/api/proyectos/${id}`, {
           method: "DELETE",
         });
         if (res.ok) {
@@ -515,7 +516,7 @@ export default function ProyectosPage() {
 
                   try {
                     const res = await fetch(
-                      `http://localhost:8080/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
+                      `${API_URL}/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
                       {
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },

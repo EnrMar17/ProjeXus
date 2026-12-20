@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -64,7 +65,7 @@ export default function JuezDashboard() {
   const obtenerEstatusValidacion = async (usuarioId: number) => {
     try {
       const res = await fetch(
-        `http://localhost:8080/api/investigador/${usuarioId}`
+        `${API_URL}/api/investigador/${usuarioId}`
       );
       if (res.ok) {
         const investigador = await res.json();
@@ -118,7 +119,7 @@ export default function JuezDashboard() {
           apellidoMaterno: decoded.apellidoMaterno,
           institucion: decoded.institucion,
         });
-        fetch(`http://localhost:8080/api/usuarios/${decoded.id}/institucion`)
+        fetch(`${API_URL}/api/usuarios/${decoded.id}/institucion`)
           .then((res) => res.text())
           .then((nombre) => {
             setNombreInstitucion(nombre);
@@ -128,7 +129,7 @@ export default function JuezDashboard() {
           });
         // Verifica si ya registró sus datos como investigador
         fetch(
-          `http://localhost:8080/api/investigador/verificar-registro?correo=${decoded.sub}`
+          `${API_URL}/api/investigador/verificar-registro?correo=${decoded.sub}`
         )
           .then((res) => res.json())
           .then((completo) => {
@@ -184,7 +185,7 @@ export default function JuezDashboard() {
           apellidoMaterno: decoded.apellidoMaterno,
           institucion: decoded.institucion,
         });
-        fetch(`http://localhost:8080/api/usuarios/${decoded.id}/institucion`)
+        fetch(`${API_URL}/api/usuarios/${decoded.id}/institucion`)
           .then((res) => res.text())
           .then((nombre) => setNombreInstitucion(nombre))
           .catch((err) =>
@@ -192,7 +193,7 @@ export default function JuezDashboard() {
           );
 
         fetch(
-          `http://localhost:8080/api/investigador/verificar-registro?correo=${decoded.sub}`
+          `${API_URL}/api/investigador/verificar-registro?correo=${decoded.sub}`
         )
           .then((res) => res.json())
           .then((completo) => {
@@ -306,7 +307,7 @@ export default function JuezDashboard() {
                   };
 
                   const res = await fetch(
-                    "http://localhost:8080/api/investigador/guardar-datos",
+                    `${API_URL}/api/investigador/guardar-datos`,
                     {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
@@ -326,7 +327,7 @@ export default function JuezDashboard() {
                     setInvestigadorId(result.usuarioId);
                     setMostrarFormulario(false); // ⬅️ Cerrar el modal actual
                     setMostrarSubida(true); // ⬅️ Mostrar el nuevo formulario
-                    const validacionRes = await fetch(`http://localhost:8080/api/investigador/${investigadorId}`);
+                    const validacionRes = await fetch(`${API_URL}/api/investigador/${investigadorId}`);
                     if (validacionRes.ok) {
                       const investigador = await validacionRes.json();
                       setUser((prev) => ({

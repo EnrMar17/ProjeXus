@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useEffect, useState } from "react";
 
 export default function SubidaDocumentos({
@@ -29,7 +30,7 @@ export default function SubidaDocumentos({
 
     try {
       setSubiendo(true);
-      const res = await fetch("http://localhost:8080/api/investigador/subir-documento", {
+      const res = await fetch(`${API_URL}/api/investigador/subir-documento`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
@@ -57,7 +58,7 @@ export default function SubidaDocumentos({
   const cargarDocumentos = async () => {
     try {
       const res = await fetch(
-        `http://localhost:8080/api/investigador/documentos/${investigadorId}`,
+        `${API_URL}/api/investigador/documentos/${investigadorId}`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token") || ""}`,

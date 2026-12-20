@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { jwtDecode } from "jwt-decode";
@@ -49,7 +50,7 @@ export default function CrearEquipoPage() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:8080/api/equipos", {
+      const response = await fetch(`${API_URL}/api/equipos`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

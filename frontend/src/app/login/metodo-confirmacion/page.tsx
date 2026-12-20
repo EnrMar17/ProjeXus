@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import {useState, useEffect} from "react";
 import {useRouter} from "next/navigation";
 import axios from "axios";
@@ -24,7 +25,7 @@ export default function VerificarCodigoPage() {
         e.preventDefault();
 
         try {
-            const response = await axios.post("http://localhost:8080/api/usuarios/verificar-codigo", {
+            const response = await axios.post(`${API_URL}/api/usuarios/verificar-codigo`, {
                 correo,
                 codigo,
             });

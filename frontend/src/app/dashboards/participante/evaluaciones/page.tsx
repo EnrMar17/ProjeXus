@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { jwtDecode } from "jwt-decode";
@@ -78,7 +79,7 @@ export default function EvaluacionesParticipante() {
     setRubricaCargando(true);
     try {
       const res = await fetch(
-        `http://localhost:8080/api/rubricas/${rubricaId}`
+        `${API_URL}/api/rubricas/${rubricaId}`
       );
       const data = await res.json();
       setRubrica(data);
@@ -141,7 +142,7 @@ export default function EvaluacionesParticipante() {
     if (!user?.id) return;
 
     fetch(
-      `http://localhost:8080/api/evaluaciones/proyecto/usuario/${user.id}/evaluaciones`
+      `${API_URL}/api/evaluaciones/proyecto/usuario/${user.id}/evaluaciones`
     )
       .then((res) => res.json())
       .then((data) => {
@@ -348,7 +349,7 @@ export default function EvaluacionesParticipante() {
                   try {
                     // Paso 1: Obtener ID de la convocatoria por título
                     const convocatoriaRes = await fetch(
-                      `http://localhost:8080/api/proyectos/convocatoria-id-por-titulo?titulo=${encodeURIComponent(
+                      `${API_URL}/api/proyectos/convocatoria-id-por-titulo?titulo=${encodeURIComponent(
                         tituloProyecto
                       )}`
                     );
@@ -367,7 +368,7 @@ export default function EvaluacionesParticipante() {
 
                     // Paso 2: Generar y descargar el reconocimiento en un solo paso
                     const response = await fetch(
-                      `http://localhost:8080/api/reconocimientos/generar-y-descargar?convocatoriaId=${convocatoriaId}&usuarioId=${usuarioId}`,
+                      `${API_URL}/api/reconocimientos/generar-y-descargar?convocatoriaId=${convocatoriaId}&usuarioId=${usuarioId}`,
                       {
                         method: "POST",
                         headers: {

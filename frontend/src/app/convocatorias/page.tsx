@@ -1,6 +1,7 @@
 // app/convocatorias/page.tsx
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -35,7 +36,7 @@ export default function ConvocatoriasPage() {
   useEffect(() => {
     const fetchConvocatorias = async () => {
       try {
-        const res = await fetch("http://localhost:8080/api/convocatorias");
+        const res = await fetch(`${API_URL}/api/convocatorias`);
         const data = await res.json();
         setConvocatorias(data);
       } catch (err) {

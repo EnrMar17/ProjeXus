@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -40,7 +41,7 @@ export default function RegistroPage() {
 
     try {
       const res = await fetch(
-        `http://localhost:8080/api/usuarios/existe?correo=${correoInput}`
+        `${API_URL}/api/usuarios/existe?correo=${correoInput}`
       );
       const yaExiste = await res.json();
 

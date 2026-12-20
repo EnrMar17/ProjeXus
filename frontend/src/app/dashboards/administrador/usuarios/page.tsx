@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -106,7 +107,7 @@ export default function UsuariosPage() {
 
   const fetchUsuarios = async () => {
     try {
-      const res = await fetch("http://localhost:8080/api/usuarios/estudiantes");
+      const res = await fetch(`${API_URL}/api/usuarios/estudiantes`);
       const data = await res.json();
       setUsuarios(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -196,7 +197,7 @@ export default function UsuariosPage() {
 
     try {
       const res = await fetch(
-        `http://localhost:8080/api/usuarios/actualizar-perfil/${perfilEdit.id}`,
+        `${API_URL}/api/usuarios/actualizar-perfil/${perfilEdit.id}`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -257,7 +258,7 @@ export default function UsuariosPage() {
     setActualizandoPerfil(true);
     try {
       const res = await fetch(
-        `http://localhost:8080/api/usuarios/actualizar-perfil/${perfilEdit.id}`,
+        `${API_URL}/api/usuarios/actualizar-perfil/${perfilEdit.id}`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -295,7 +296,7 @@ export default function UsuariosPage() {
   const obtenerPerfilUsuario = async (correo: string) => {
     try {
       const res = await fetch(
-        `http://localhost:8080/api/usuarios/perfil?correo=${correo}`
+        `${API_URL}/api/usuarios/perfil?correo=${correo}`
       );
       if (res.ok) {
         const data = await res.json();
@@ -313,7 +314,7 @@ export default function UsuariosPage() {
     setSelectedUser(null); // Limpia mientras carga
     try {
       const res = await fetch(
-        `http://localhost:8080/api/usuarios/perfil?correo=${user.correo}`
+        `${API_URL}/api/usuarios/perfil?correo=${user.correo}`
       );
       if (res.ok) {
         const data = await res.json();
@@ -527,7 +528,7 @@ export default function UsuariosPage() {
 
                   try {
                     const res = await fetch(
-                      `http://localhost:8080/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
+                      `${API_URL}/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
                       {
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },

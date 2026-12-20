@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -264,7 +265,7 @@ export default function ConcocatoriasPage() {
 
         try {
           await fetch(
-            `http://localhost:8080/api/convocatorias/actualizar-fase/${f.id}`,
+            `${API_URL}/api/convocatorias/actualizar-fase/${f.id}`,
             {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
@@ -374,7 +375,7 @@ export default function ConcocatoriasPage() {
   useEffect(() => {
     const cargarFases = async () => {
       try {
-        const res = await fetch("http://localhost:8080/api/fase-tipos");
+        const res = await fetch(`${API_URL}/api/fase-tipos`);
         const data = await res.json();
 
         if (Array.isArray(data)) {
@@ -405,7 +406,7 @@ export default function ConcocatoriasPage() {
 
   const cargarRubricas = async () => {
     try {
-      const res = await fetch("http://localhost:8080/api/rubricas");
+      const res = await fetch(`${API_URL}/api/rubricas`);
       const data = await res.json();
       setRubricas(data);
     } catch (e) {
@@ -449,8 +450,8 @@ export default function ConcocatoriasPage() {
       };
 
       const url = rubricaAEditar
-        ? `http://localhost:8080/api/rubricas/${rubricaAEditar.id}`
-        : "http://localhost:8080/api/rubricas";
+        ? `${API_URL}/api/rubricas/${rubricaAEditar.id}`
+        : `${API_URL}/api/rubricas`;
 
       const method = rubricaAEditar ? "PUT" : "POST";
 
@@ -500,7 +501,7 @@ export default function ConcocatoriasPage() {
   };
   const refrescarConvocatoria = async () => {
     const res = await fetch(
-      `http://localhost:8080/api/convocatorias/${selectedConvocatoria.id}`
+      `${API_URL}/api/convocatorias/${selectedConvocatoria.id}`
     );
     const actualizada = await res.json();
     setSelectedConvocatoria(actualizada);
@@ -516,7 +517,7 @@ export default function ConcocatoriasPage() {
 
     try {
       await fetch(
-        `http://localhost:8080/api/convocatorias/actualizar-fase/${selectedConvocatoria.id}`,
+        `${API_URL}/api/convocatorias/actualizar-fase/${selectedConvocatoria.id}`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -590,7 +591,7 @@ export default function ConcocatoriasPage() {
 
   const fetchConvocatorias = async () => {
     try {
-      const res = await fetch("http://localhost:8080/api/convocatorias");
+      const res = await fetch(`${API_URL}/api/convocatorias`);
       const data = await res.json();
 
       const dataConEstado = data.map((conv: Convocatoria) => ({
@@ -604,7 +605,7 @@ export default function ConcocatoriasPage() {
       await Promise.all(
         dataConEstado.map(async (conv) => {
           try {
-            const res = await fetch(`http://localhost:8080/api/convocatorias/${conv.id}/inscritos/count`);
+            const res = await fetch(`${API_URL}/api/convocatorias/${conv.id}/inscritos/count`);
             const json = await res.json();
             conteos[conv.id] = json.count;
           } catch (e) {
@@ -623,7 +624,7 @@ export default function ConcocatoriasPage() {
   useEffect(() => {
     const cargarRubricas = async () => {
       try {
-        const res = await fetch("http://localhost:8080/api/rubricas");
+        const res = await fetch(`${API_URL}/api/rubricas`);
         const data = await res.json();
         setRubricas(data);
       } catch (e) {
@@ -637,7 +638,7 @@ export default function ConcocatoriasPage() {
   useEffect(() => {
     const cargarRubricas = async () => {
       try {
-        const res = await fetch("http://localhost:8080/api/rubricas");
+        const res = await fetch(`${API_URL}/api/rubricas`);
         const data = await res.json();
         setRubricas(data);
       } catch (e) {
@@ -888,7 +889,7 @@ export default function ConcocatoriasPage() {
               setVistaPreviaPDF(null);
               setArchivoPDF(null);
               try {
-                const res = await fetch("http://localhost:8080/api/fase-tipos");
+                const res = await fetch(`${API_URL}/api/fase-tipos`);
                 const data = await res.json();
                 setFasesDisponibles(data);
               } catch (e) {
@@ -1028,7 +1029,7 @@ export default function ConcocatoriasPage() {
                       handleSeleccionarConvocatoria(convocatoria);
                       try {
                         const res = await fetch(
-                          `http://localhost:8080/api/convocatorias/${convocatoria.id}/inscritos`,
+                          `${API_URL}/api/convocatorias/${convocatoria.id}/inscritos`,
                           {
                             headers: {
                               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -1095,7 +1096,7 @@ export default function ConcocatoriasPage() {
 
                           try {
                             const res = await fetch(
-                              `http://localhost:8080/api/convocatorias/${convocatoria.id}`,
+                              `${API_URL}/api/convocatorias/${convocatoria.id}`,
                               { method: "DELETE" }
                             );
                             if (res.ok) {
@@ -1555,8 +1556,8 @@ export default function ConcocatoriasPage() {
                     className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
                     onClick={async () => {
                       const url = rubricaAEditar
-                        ? `http://localhost:8080/api/rubricas/${rubricaAEditar.id}`
-                        : "http://localhost:8080/api/rubricas";
+                        ? `${API_URL}/api/rubricas/${rubricaAEditar.id}`
+                        : `${API_URL}/api/rubricas`;
                       const method = rubricaAEditar ? "PUT" : "POST";
 
                       const res = await fetch(url, {
@@ -2318,8 +2319,8 @@ export default function ConcocatoriasPage() {
                       }
 
                       const url = modoEdicion
-                        ? `http://localhost:8080/api/convocatorias/${nuevaConvocatoria.id}`
-                        : "http://localhost:8080/api/convocatorias";
+                        ? `${API_URL}/api/convocatorias/${nuevaConvocatoria.id}`
+                        : `${API_URL}/api/convocatorias`;
                       const method = modoEdicion ? "PUT" : "POST";
 
                       const res = await fetch(url, {

@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
@@ -102,7 +103,7 @@ export default function RegistroContraseña() {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/usuarios?recaptchaToken=${token}`,
+        `${API_URL}/api/usuarios?recaptchaToken=${token}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

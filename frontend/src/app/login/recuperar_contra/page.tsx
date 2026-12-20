@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -13,7 +14,7 @@ export default function RecuperarContraPage() {
     setError("");
 
     try {
-      await axios.post("http://localhost:8080/api/usuarios/recuperar-contrasena", {
+      await axios.post(`${API_URL}/api/usuarios/recuperar-contrasena`, {
         correo,
       });
 

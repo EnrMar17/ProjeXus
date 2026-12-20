@@ -1,3 +1,4 @@
+import { API_URL } from "@/lib/api";
 import Certificado from "./Certificado";
 import { notFound } from "next/navigation";
 
@@ -14,7 +15,7 @@ export async function generateMetadata({
 async function getDatos(clave: string) {
   try {
     const res = await fetch(
-      `http://localhost:8080/api/reconocimientos/verificar/${clave}`,
+      `${API_URL}/api/reconocimientos/verificar/${clave}`,
       { cache: "no-store" }
     );
     if (!res.ok) return null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -77,7 +78,7 @@ export default function JuecesPage() {
     const fetchPadron = async () => {
         setLoading(true);
         try {
-            const res = await fetch("http://localhost:8080/api/admin/investigador/padron");
+            const res = await fetch(`${API_URL}/api/admin/investigador/padron`);
             const data = await res.json();
             setPadron(data);
         } catch (err) {
@@ -89,7 +90,7 @@ export default function JuecesPage() {
 
     const fetchJueces = async () => {
         try {
-            const res = await fetch("http://localhost:8080/api/admin/investigador/pendientes");
+            const res = await fetch(`${API_URL}/api/admin/investigador/pendientes`);
             const data = await res.json();
             setJueces(data);
         } catch (err) {
@@ -275,7 +276,7 @@ export default function JuecesPage() {
 
                                     try {
                                         const res = await fetch(
-                                            `http://localhost:8080/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
+                                            `${API_URL}/api/usuarios/actualizarContraseña/${selectedUser.correo}`,
                                             {
                                                 method: "PUT",
                                                 headers: { "Content-Type": "application/json" },
@@ -367,7 +368,7 @@ export default function JuecesPage() {
                         <button
                             className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 ml-4"
                             onClick={() => {
-                                window.open("http://localhost:8080/api/admin/investigador/padron/pdf", "_blank");
+                                window.open(`${API_URL}/api/admin/investigador/padron/pdf`, "_blank");
                             }}
                         >
                             Descargar PDF del Padrón
@@ -594,7 +595,7 @@ export default function JuecesPage() {
                                                     "¿Por qué darás de baja a este investigador?"
                                                 );
                                                 if (!motivo) return;
-                                                await fetch("http://localhost:8080/api/admin/investigador/validar", {
+                                                await fetch(`${API_URL}/api/admin/investigador/validar`, {
                                                     method: "POST",
                                                     headers: { "Content-Type": "application/json" },
                                                     body: JSON.stringify({
@@ -619,7 +620,7 @@ export default function JuecesPage() {
                                             className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
                                             onClick={async () => {
                                                 if (!window.confirm("¿Seguro que deseas ACEPTAR a este juez?")) return;
-                                                await fetch("http://localhost:8080/api/admin/investigador/validar", {
+                                                await fetch(`${API_URL}/api/admin/investigador/validar`, {
                                                     method: "POST",
                                                     headers: { "Content-Type": "application/json" },
                                                     body: JSON.stringify({
@@ -639,7 +640,7 @@ export default function JuecesPage() {
                                             onClick={async () => {
                                                 const motivo = window.prompt("¿Por qué rechazas a este juez?");
                                                 if (!motivo) return;
-                                                await fetch("http://localhost:8080/api/admin/investigador/validar", {
+                                                await fetch(`${API_URL}/api/admin/investigador/validar`, {
                                                     method: "POST",
                                                     headers: { "Content-Type": "application/json" },
                                                     body: JSON.stringify({

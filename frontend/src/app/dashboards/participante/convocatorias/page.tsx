@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import ModalInfo from "@/components/ui/ModalInfo";
 import Image from "next/image";
 import {useRouter} from "next/navigation";
@@ -94,7 +95,7 @@ export default function ConcocatoriasPage() {
         const token = localStorage.getItem("token");
         if (!token) return [];
         try {
-            const res = await fetch("http://localhost:8080/api/proyectos/mis-proyectos", {
+            const res = await fetch(`${API_URL}/api/proyectos/mis-proyectos`, {
                 headers: {Authorization: `Bearer ${token}`},
             });
             if (!res.ok) throw new Error("Error al obtener proyectos");
@@ -118,7 +119,7 @@ export default function ConcocatoriasPage() {
 
     const fetchConvocatorias = async () => {
         try {
-            const res = await fetch("http://localhost:8080/api/convocatorias");
+            const res = await fetch(`${API_URL}/api/convocatorias`);
             const data = await res.json();
 
             const abiertas = data
@@ -133,7 +134,7 @@ export default function ConcocatoriasPage() {
             // 👇 Cargar inscritos EN PARALELO
             const promises = abiertas.map(
                 (conv) =>
-                    fetch(`http://localhost:8080/api/convocatorias/${conv.id}/inscritos/count`)
+                    fetch(`${API_URL}/api/convocatorias/${conv.id}/inscritos/count`)
                     .then((res) => res.json())
                     .then((data) => ({id: conv.id, count: data.count}))
                     .catch(() => ({id: conv.id, count: 0})) // En caso de error
@@ -161,7 +162,7 @@ export default function ConcocatoriasPage() {
         if (!token) return;
 
         try {
-            const res = await fetch("http://localhost:8080/api/convocatorias/mis-inscripciones", {
+            const res = await fetch(`${API_URL}/api/convocatorias/mis-inscripciones`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -239,7 +240,7 @@ export default function ConcocatoriasPage() {
         }
 
         try {
-            const res = await fetch(`http://localhost:8080/api/convocatorias/${id}/inscripcion`, {
+            const res = await fetch(`${API_URL}/api/convocatorias/${id}/inscripcion`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${token}`,

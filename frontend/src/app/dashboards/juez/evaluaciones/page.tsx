@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -108,7 +109,7 @@ export default function ProyectosJuez() {
 
     try {
       const res = await fetch(
-        `http://localhost:8080/api/proyectos/${proyectoId}`
+        `${API_URL}/api/proyectos/${proyectoId}`
       );
       if (!res.ok) throw new Error("Error al obtener fase del proyecto");
 
@@ -125,7 +126,7 @@ export default function ProyectosJuez() {
   
   const obtenerCalificacionTotal = async (proyectoId: number, faseTipoId: number, juezId: number) => {
   try {
-    const res = await fetch(`http://localhost:8080/api/evaluaciones/proyecto/evaluacion-total?proyectoId=${proyectoId}&juezId=${usuarioId}&faseTipoId=${faseTipoId}`);
+    const res = await fetch(`${API_URL}/api/evaluaciones/proyecto/evaluacion-total?proyectoId=${proyectoId}&juezId=${usuarioId}&faseTipoId=${faseTipoId}`);
     const data = await res.json();
     return data ?? null;
   } catch (error) {
@@ -174,7 +175,7 @@ export default function ProyectosJuez() {
       console.log("Payload enviado:", payload);
 
       const response = await fetch(
-        "http://localhost:8080/api/evaluaciones/proyecto",
+        `${API_URL}/api/evaluaciones/proyecto`,
         {
           method: "POST",
           headers: {
@@ -205,7 +206,7 @@ export default function ProyectosJuez() {
   const fetchCriteriosDeRubrica = async (rubricaId: number) => {
     try {
       const res = await fetch(
-        `http://localhost:8080/api/rubricas/criterios/${rubricaId}`
+        `${API_URL}/api/rubricas/criterios/${rubricaId}`
       );
       if (!res.ok) throw new Error("No se pudieron obtener los criterios");
 
@@ -218,7 +219,7 @@ export default function ProyectosJuez() {
   };
   const cargarRubricas = async () => {
     try {
-      const res = await fetch("http://localhost:8080/api/rubricas");
+      const res = await fetch(`${API_URL}/api/rubricas`);
       const data = await res.json();
       setRubricas(data);
     } catch (e) {
@@ -243,7 +244,7 @@ export default function ProyectosJuez() {
   const fetchProyectos = async (id: number) => {
     try {
       const res = await fetch(
-        `http://localhost:8080/api/proyectos/proyectos-asignados/${id}`
+        `${API_URL}/api/proyectos/proyectos-asignados/${id}`
       );
       const data = await res.json();
       console.log("Respuesta de backend completa:", data);
@@ -274,7 +275,7 @@ useEffect(() => {
 
         if (!proyectoId || !faseTipoId) continue;
 
-        const res = await fetch(`http://localhost:8080/api/evaluaciones/proyecto/evaluacion-total?proyectoId=${proyectoId}&juezId=${investigadorId}&faseTipoId=${faseTipoId}`);
+        const res = await fetch(`${API_URL}/api/evaluaciones/proyecto/evaluacion-total?proyectoId=${proyectoId}&juezId=${investigadorId}&faseTipoId=${faseTipoId}`);
 
         const calificacion = await res.json();
         console.log("Solicitando evaluación total con parámetros:", {
@@ -577,7 +578,7 @@ useEffect(() => {
                           }
                           try {
                             const res = await fetch(
-                              `http://localhost:8080/api/convocatorias/${p.convocatoriaId}`
+                              `${API_URL}/api/convocatorias/${p.convocatoriaId}`
                             );
                             if (!res.ok)
                               throw new Error(
@@ -600,7 +601,7 @@ useEffect(() => {
                             }
 
                             const criteriosRes = await fetch(
-                              `http://localhost:8080/api/rubricas/criterios/${rubricaId}`
+                              `${API_URL}/api/rubricas/criterios/${rubricaId}`
                             );
                             if (!criteriosRes.ok)
                               throw new Error(

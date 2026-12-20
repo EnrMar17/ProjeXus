@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { jwtDecode } from "jwt-decode";
@@ -211,7 +212,7 @@ export default function ProyectoParticipante() {
     setProyectoExpandidoId(id);
     try {
       const response = await fetch(
-        `http://localhost:8080/api/proyectos/${id}/detalle`
+        `${API_URL}/api/proyectos/${id}/detalle`
       );
       if (!response.ok) throw new Error("Error al obtener detalle");
       const data = await response.json();
@@ -232,7 +233,7 @@ export default function ProyectoParticipante() {
   const handleEditarProyecto = async (proyectoId: number) => {
     try {
       const response = await fetch(
-        `http://localhost:8080/api/proyectos/${proyectoId}/detalle`
+        `${API_URL}/api/proyectos/${proyectoId}/detalle`
       );
       if (!response.ok) throw new Error("Error al obtener detalle");
       const detalle = await response.json();
@@ -271,7 +272,7 @@ export default function ProyectoParticipante() {
   const obtenerHistorial = async (idProyecto) => {
     try {
       const response = await fetch(
-        `http://localhost:8080/api/proyectos/${idProyecto}/historial`
+        `${API_URL}/api/proyectos/${idProyecto}/historial`
       );
       const data = await response.json();
       setHistorialCambios(data);
@@ -423,7 +424,7 @@ export default function ProyectoParticipante() {
       if (editandoProyectoId) {
         // 🔁 Actualizar proyecto existente
         response = await fetch(
-          `http://localhost:8080/api/proyectos/${editandoProyectoId}`,
+          `${API_URL}/api/proyectos/${editandoProyectoId}`,
           {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
@@ -433,7 +434,7 @@ export default function ProyectoParticipante() {
       } else {
         // 🆕 Crear nuevo borrador
         const token = localStorage.getItem("token");
-        response = await fetch("http://localhost:8080/api/proyectos", {
+        response = await fetch(`${API_URL}/api/proyectos`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -488,7 +489,7 @@ export default function ProyectoParticipante() {
       console.log("🧪 Enviando token:", token);
 
       const response = await fetch(
-        "http://localhost:8080/api/convocatorias/mis-inscripciones",
+        `${API_URL}/api/convocatorias/mis-inscripciones`,
         {
           method: "GET",
           headers: {
@@ -534,7 +535,7 @@ export default function ProyectoParticipante() {
     if (!usuarioId) return;
     console.log("Usuario ID: ", usuarioId);
     fetch(
-      `http://localhost:8080/api/usuarios/institucion-por-usuario/${usuarioId}`
+      `${API_URL}/api/usuarios/institucion-por-usuario/${usuarioId}`
     )
       .then((res) => res.text())
       .then((nombreInstitucion) => {
@@ -609,7 +610,7 @@ export default function ProyectoParticipante() {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/proyectos/${editandoProyectoId}`,
+        `${API_URL}/api/proyectos/${editandoProyectoId}`,
         {
           method: "PUT",
           headers: {
@@ -737,7 +738,7 @@ export default function ProyectoParticipante() {
     try {
       const token = localStorage.getItem("token");
 
-      const response = await fetch("http://localhost:8080/api/proyectos", {
+      const response = await fetch(`${API_URL}/api/proyectos`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -829,12 +830,12 @@ export default function ProyectoParticipante() {
 
     obtenerConvocatoriasInscrito();
 
-    fetch("http://localhost:8080/api/convocatorias")
+    fetch(`${API_URL}/api/convocatorias`)
       .then((res) => res.json())
       .then((data) => setConvocatorias(data))
       .catch((err) => console.error("Error al cargar convocatorias", err));
 
-    fetch("http://localhost:8080/api/instituciones/resumen")
+    fetch(`${API_URL}/api/instituciones/resumen`)
       .then((res) => res.json())
       .then((data) => setInstituciones(data))
       .catch((err) => console.error("Error al cargar instituciones", err));
@@ -842,7 +843,7 @@ export default function ProyectoParticipante() {
 
   useEffect(() => {
     if (usuarioId) {
-      fetch(`http://localhost:8080/api/proyectos/usuario/${usuarioId}`)
+      fetch(`${API_URL}/api/proyectos/usuario/${usuarioId}`)
         .then((res) => res.json())
         .then((proyectos) => {
           if (Array.isArray(proyectos)) {
@@ -1669,7 +1670,7 @@ export default function ProyectoParticipante() {
                   try {
                     const token = localStorage.getItem("token");
                     const res = await fetch(
-                      `http://localhost:8080/api/proyectos/${proyectoAEliminar}`,
+                      `${API_URL}/api/proyectos/${proyectoAEliminar}`,
                       {
                         method: "DELETE",
                         headers: {
@@ -1694,7 +1695,7 @@ export default function ProyectoParticipante() {
 
                     // Recargar proyectos actualizados
                     const proyectosRes = await fetch(
-                      `http://localhost:8080/api/proyectos?correo=${user?.correo}`
+                      `${API_URL}/api/proyectos?correo=${user?.correo}`
                     );
                     const proyectosActualizados = await proyectosRes.json();
                     setProyectosUsuario(proyectosActualizados);

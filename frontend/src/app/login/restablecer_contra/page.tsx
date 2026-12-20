@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { API_URL } from "@/lib/api";
+import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
 
-export default function RestablecerContraPage() {
+function RestablecerContraForm() {
   const [nuevaContra, setNuevaContra] = useState("");
   const [confirmar, setConfirmar] = useState("");
   const [error, setError] = useState("");
@@ -27,7 +28,7 @@ export default function RestablecerContraPage() {
     }
 
     try {
-      await axios.post("http://localhost:8080/api/usuarios/restablecer-contrasena", {
+      await axios.post(`${API_URL}/api/usuarios/restablecer-contrasena`, {
         token,
         nuevaContrasena: nuevaContra,
       });
@@ -94,3 +95,11 @@ export default function RestablecerContraPage() {
   );
 }
 
+// useSearchParams exige un límite de Suspense para poder prerenderizar la página.
+export default function RestablecerContraPage() {
+  return (
+    <Suspense fallback={null}>
+      <RestablecerContraForm />
+    </Suspense>
+  );
+}

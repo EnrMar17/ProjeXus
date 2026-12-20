@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,7 +19,7 @@ export default function LoginPage() {
 
     try {
       const response = await axios.post(
-        "http://localhost:8080/api/usuarios/login",
+        `${API_URL}/api/usuarios/login`,
         {
           correo,
           contrasena,
@@ -32,7 +33,7 @@ export default function LoginPage() {
         router.push("/login/metodo-confirmacion");
       } else {
         const tokenResponse = await axios.post(
-          "http://localhost:8080/api/usuarios/verificar-codigo-directo",
+          `${API_URL}/api/usuarios/verificar-codigo-directo`,
           {
             correo,
             contrasena,

@@ -3,7 +3,7 @@
 // y manda al login si el backend responde 401 (token ausente, inválido o vencido).
 import axios from "axios";
 
-const API_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080").replace(/\/$/, "");
+import { API_URL } from "@/lib/api";
 
 // Rutas donde un 401 es una respuesta normal (credenciales incorrectas, etc.): no redirigir.
 const RUTAS_SIN_REDIRECCION = [

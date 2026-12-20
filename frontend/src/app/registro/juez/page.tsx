@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
@@ -144,7 +145,7 @@ export default function RegistroJuez() {
       setCorreo(session.user.email || "");
 
       fetch(
-        `http://localhost:8080/api/usuarios/verificar-registro?correo=${session.user.email}`
+        `${API_URL}/api/usuarios/verificar-registro?correo=${session.user.email}`
       )
         .then((res) => res.text())
         .then((estado) => {
@@ -156,7 +157,7 @@ export default function RegistroJuez() {
 
     const fetchInstituciones = async () => {
       try {
-        const res = await fetch("http://localhost:8080/api/instituciones/resumen");
+        const res = await fetch(`${API_URL}/api/instituciones/resumen`);
         const data = await res.json();
         setInstituciones(data);
       } catch (error) {
@@ -218,9 +219,11 @@ export default function RegistroJuez() {
     router.push("/registro/juez/verificacion"); // Cambiar si el juez tiene otra ruta
   };
 
-  const datosManual = JSON.parse(
-    sessionStorage.getItem("registroManual") || "{}"
-  );
+  // sessionStorage solo existe en el navegador: se lee en un efecto, no al renderizar.
+  const [datosManual, setDatosManual] = useState<any>({});
+  useEffect(() => {
+    setDatosManual(JSON.parse(sessionStorage.getItem("registroManual") || "{}"));
+  }, []);
 
   const nombreCompleto = datosManual?.nombres
     ? `${datosManual.nombres} ${datosManual.apellidoPaterno} ${datosManual.apellidoMaterno}`

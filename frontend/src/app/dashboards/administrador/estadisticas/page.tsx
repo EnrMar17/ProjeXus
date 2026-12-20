@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import {
   BarChart,
   Bar,
@@ -109,13 +110,13 @@ export default function EstadisticasPage() {
   useEffect(() => {
     const token = localStorage.getItem("token");
 
-    fetch("http://localhost:8080/api/estadisticas/evaluaciones/completadas", {
+    fetch(`${API_URL}/api/estadisticas/evaluaciones/completadas`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
       .then((data) => setEvaluacionesCompletadas(data));
 
-    fetch("http://localhost:8080/api/estadisticas/convocatorias/finalizadas", {
+    fetch(`${API_URL}/api/estadisticas/convocatorias/finalizadas`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -141,20 +142,20 @@ export default function EstadisticasPage() {
           masPopularRes,
           evaluacionesRes, // ✅ nuevo
         ] = await Promise.all([
-          fetch("http://localhost:8080/api/usuarios/activos"),
-          fetch("http://localhost:8080/api/proyectos/count"),
-          fetch("http://localhost:8080/api/investigadores/count"),
-          fetch("http://localhost:8080/api/usuarios/participantes/hombres"),
-          fetch("http://localhost:8080/api/usuarios/participantes/mujeres"),
-          fetch("http://localhost:8080/api/usuarios/participantes/otro"),
-          fetch("http://localhost:8080/api/convocatorias/abiertas"),
-          fetch("http://localhost:8080/api/convocatorias/cerradas"),
-          fetch("http://localhost:8080/api/convocatorias/finalizadas"),
-          fetch("http://localhost:8080/api/inscripciones/total"),
-          fetch("http://localhost:8080/api/equipos/count"),
-          fetch("http://localhost:8080/api/proyectos/por-convocatoria"),
-          fetch("http://localhost:8080/api/proyectos/convocatoria/mas-popular"),
-          fetch("http://localhost:8080/api/evaluaciones/completadas"), // ✅ nuevo
+          fetch(`${API_URL}/api/usuarios/activos`),
+          fetch(`${API_URL}/api/proyectos/count`),
+          fetch(`${API_URL}/api/investigadores/count`),
+          fetch(`${API_URL}/api/usuarios/participantes/hombres`),
+          fetch(`${API_URL}/api/usuarios/participantes/mujeres`),
+          fetch(`${API_URL}/api/usuarios/participantes/otro`),
+          fetch(`${API_URL}/api/convocatorias/abiertas`),
+          fetch(`${API_URL}/api/convocatorias/cerradas`),
+          fetch(`${API_URL}/api/convocatorias/finalizadas`),
+          fetch(`${API_URL}/api/inscripciones/total`),
+          fetch(`${API_URL}/api/equipos/count`),
+          fetch(`${API_URL}/api/proyectos/por-convocatoria`),
+          fetch(`${API_URL}/api/proyectos/convocatoria/mas-popular`),
+          fetch(`${API_URL}/api/evaluaciones/completadas`), // ✅ nuevo
         ]);
 
         const [

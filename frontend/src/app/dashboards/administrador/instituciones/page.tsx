@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import {
   Plus,
@@ -167,7 +168,7 @@ export default function InstitucionesPage() {
   };
 
   const fetchInstituciones = async () => {
-    const res = await fetch("http://localhost:8080/api/instituciones");
+    const res = await fetch(`${API_URL}/api/instituciones`);
     const data = await res.json();
     setInstituciones(data);
   };
@@ -210,8 +211,8 @@ export default function InstitucionesPage() {
     };
 
     const url = editando
-      ? `http://localhost:8080/api/instituciones/${editando.id}`
-      : "http://localhost:8080/api/instituciones";
+      ? `${API_URL}/api/instituciones/${editando.id}`
+      : `${API_URL}/api/instituciones`;
 
     const method = editando ? "PUT" : "POST";
 
@@ -242,7 +243,7 @@ export default function InstitucionesPage() {
     );
     if (!confirmacion) return;
 
-    await fetch(`http://localhost:8080/api/instituciones/${id}`, {
+    await fetch(`${API_URL}/api/instituciones/${id}`, {
       method: "DELETE",
     });
     fetchInstituciones();

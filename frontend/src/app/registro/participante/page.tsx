@@ -1,4 +1,5 @@
 "use client";
+import { API_URL } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/context/UserContext";
 import { useEffect, useState } from "react";
@@ -165,7 +166,7 @@ export default function RegistroParticipante() {
       //setImagenUrl(session.user.image || "");
 
       fetch(
-        `http://localhost:8080/api/usuarios/verificar-registro?correo=${session.user.email}`
+        `${API_URL}/api/usuarios/verificar-registro?correo=${session.user.email}`
       )
         .then((res) => res.text())
         .then((estado) => {
@@ -175,7 +176,7 @@ export default function RegistroParticipante() {
         });
     }
 
-    fetch("http://localhost:8080/api/instituciones/resumen")
+    fetch(`${API_URL}/api/instituciones/resumen`)
       .then((res) => res.json())
       .then((data) => setInstituciones(data))
       .catch(() => {
@@ -250,9 +251,11 @@ export default function RegistroParticipante() {
     router.push("/registro/participante/contra");
   };
 
-  const datosManual = JSON.parse(
-    sessionStorage.getItem("registroManual") || "{}"
-  );
+  // sessionStorage solo existe en el navegador: se lee en un efecto, no al renderizar.
+  const [datosManual, setDatosManual] = useState<any>({});
+  useEffect(() => {
+    setDatosManual(JSON.parse(sessionStorage.getItem("registroManual") || "{}"));
+  }, []);
 
   const nombreCompleto = datosManual?.nombres
     ? `${datosManual.nombres} ${datosManual.apellidoPaterno} ${datosManual.apellidoMaterno}`

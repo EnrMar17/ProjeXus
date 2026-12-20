@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ModalInfo from "@/components/ui/ModalInfo";
@@ -27,7 +28,7 @@ export default function UnirseEquipoPage() {
 
     setLoading(true);
     try {
-      const response = await fetch(`http://localhost:8080/api/equipos/unirse`, {
+      const response = await fetch(`${API_URL}/api/equipos/unirse`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
