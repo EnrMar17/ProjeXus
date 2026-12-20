@@ -1,0 +1,14 @@
+# Nunca meter secretos ni archivos locales en la imagen
+application-local.properties
+.env*
+
+# Compilación y entorno local
+target/
+.git/
+.idea/
+.vscode/
+*.md
+
+# PDF generados y archivos de fuentes comprimidos (no se usan en ejecución)
+reconocimientos/*.pdf
+reconocimientos/resources/*.zip

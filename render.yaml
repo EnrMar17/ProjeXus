@@ -1,0 +1,32 @@
+# Despliegue del backend (Spring Boot) en Render, plan gratuito.
+# Los valores marcados "sync: false" NO van aquí: Render los pide en su panel al crear el servicio.
+services:
+  - type: web
+    name: projexus-backend
+    runtime: docker
+    plan: free
+    region: virginia # la misma región que la base de datos de Supabase (us-east-1)
+    rootDir: backend
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DDL_AUTO # en producción la aplicación no modifica el esquema de la base
+        value: none
+      - key: JWT_SECRET # Render genera un valor aleatorio
+        generateValue: true
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: FRONTEND_URL # URL pública del frontend en Vercel
+        sync: false
+      - key: BACKEND_URL # URL pública de este servicio en Render
+        sync: false

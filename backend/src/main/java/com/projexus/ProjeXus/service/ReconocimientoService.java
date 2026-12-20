@@ -38,6 +38,9 @@ import java.util.List;
 
 @Service
 public class ReconocimientoService {
+        @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
+        private String frontendUrl;
+
         @Autowired
         private UsuarioRepository usuarioRepository;
 
@@ -72,7 +75,7 @@ public class ReconocimientoService {
                                         "No se encontró el proyecto correspondiente al usuario y convocatoria.");
                 }
 
-                String qrContenido = "http://localhost:3000/verificar/" + r.getClaveUnica();
+                String qrContenido = frontendUrl + "/verificar/" + r.getClaveUnica();
                 String archivoNombre = "reconocimientos/RECONOCIMIENTO_" + r.getUsuario().getNombres().replace(" ", "_")
                                 + ".pdf";
 
@@ -205,7 +208,7 @@ public class ReconocimientoService {
                         throws IOException, DocumentException, WriterException {
                 // String qrContenido = "https://projeXus.com/verificar/" + r.getClaveUnica();
                 // Pa produccion esta madre
-                String qrContenido = "http://localhost:3000/verificar/" + r.getClaveUnica();
+                String qrContenido = frontendUrl + "/verificar/" + r.getClaveUnica();
                 // String qrContenido = "http://192.168.1.74:3000/verificar/" +
                 // r.getClaveUnica(); // Prueba para red
                 // local
@@ -322,7 +325,7 @@ public class ReconocimientoService {
 
         public void generarReconocimientoPDFConTextoExtra(Reconocimiento r, String extraTexto)
                         throws IOException, DocumentException, WriterException {
-                String qrContenido = "http://localhost:3000/verificar/" + r.getClaveUnica();
+                String qrContenido = frontendUrl + "/verificar/" + r.getClaveUnica();
                 // String qrContenido = "http://192.168.159.1:3000/verificar/" +
                 // r.getClaveUnica(); // Prueba para red
                 // local

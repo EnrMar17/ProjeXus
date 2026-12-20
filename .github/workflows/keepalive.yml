@@ -1,0 +1,26 @@
+name: Mantener activos el backend y la base de datos
+
+# El plan gratuito de Render duerme el backend tras 15 minutos sin tráfico (y tarda ~2 min en despertar),
+# y el de Supabase pausa la base tras 7 días sin actividad. Esta llamada periódica evita ambas cosas.
+#
+# Se activa solo si existe la variable de repositorio BACKEND_URL
+# (Settings > Secrets and variables > Actions > Variables), por ejemplo: https://projexus-backend.onrender.com
+#
+# En repositorios PÚBLICOS los minutos de GitHub Actions son gratuitos. Si el repositorio se hace privado,
+# conviene subir el intervalo (por ejemplo "0 */6 * * *") para no gastar los minutos del plan gratuito.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: ${{ vars.BACKEND_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Llamar a /api/health/db (despierta Render y hace una consulta a la base)
+        run: |
+          curl --fail --silent --show-error --max-time 180 \
+               --retry 2 --retry-delay 20 --retry-all-errors \
+               "${{ vars.BACKEND_URL }}/api/health/db"

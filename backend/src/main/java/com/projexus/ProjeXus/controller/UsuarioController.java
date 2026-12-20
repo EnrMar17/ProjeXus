@@ -63,6 +63,12 @@ import org.springframework.http.MediaType;
 @CrossOrigin(origins = "*")
 public class UsuarioController {
 
+    @org.springframework.beans.factory.annotation.Value("${app.frontend-url}")
+    private String frontendUrl;
+
+    @org.springframework.beans.factory.annotation.Value("${app.backend-url}")
+    private String backendUrl;
+
     @Autowired
     private UsuarioRepository usuarioRepository;
 
@@ -193,7 +199,7 @@ public class UsuarioController {
     }
 
     private void enviarCorreoVerificacion(Usuario usuario) {
-        String enlace = "http://localhost:8080/api/usuarios/verificar?token=" + usuario.getTokenVerificacion();
+        String enlace = backendUrl + "/api/usuarios/verificar?token=" + usuario.getTokenVerificacion();
 
         String html;
 
@@ -271,13 +277,13 @@ public class UsuarioController {
         String redireccion;
         switch (usuario.getRol().toLowerCase()) {
             case "juez":
-                redireccion = "http://localhost:3000/dashboard/juez";
+                redireccion = frontendUrl + "/dashboards/juez";
                 break;
             case "participante":
-                redireccion = "http://localhost:3000/dashboards/participante";
+                redireccion = frontendUrl + "/dashboards/participante";
                 break;
             default:
-                redireccion = "http://localhost:3000/login"; // Por si algún rol no previsto
+                redireccion = frontendUrl + "/login"; // Por si algún rol no previsto
                 break;
         }
 
@@ -532,7 +538,7 @@ public class UsuarioController {
         usuarioRepository.save(usuario);
 
         // Enlace para el frontend
-        String enlace = "http://localhost:3000/login/restablecer_contra?token=" + token;
+        String enlace = frontendUrl + "/login/restablecer_contra?token=" + token;
 
         // Enviar el correo
         String html = "<div style='font-family: sans-serif; padding: 20px;'>"

@@ -9,3 +9,6 @@ SUPABASE_SERVICE_KEY=
 JWT_SECRET=
 # Origenes del frontend permitidos por CORS, separados por coma (opcional)
 # CORS_ORIGINS=http://localhost:3000
+# URLs públicas (solo necesarias en producción; en local usan http://localhost:3000 y :8080)
+# FRONTEND_URL=https://tu-proyecto.vercel.app
+# BACKEND_URL=https://projexus-backend.onrender.com

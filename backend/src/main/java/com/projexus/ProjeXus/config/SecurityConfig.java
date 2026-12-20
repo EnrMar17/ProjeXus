@@ -77,6 +77,7 @@ public class SecurityConfig {
                                 "/api/usuarios/restablecer-contrasena", "/api/usuarios",
                                 "/api/usuarios/registro-completo", "/api/usuarios/documento-temporal").permitAll()
                         .requestMatchers(HttpMethod.GET,
+                                "/api/health", "/api/health/db",
                                 "/api/usuarios/existe", "/api/usuarios/verificar", "/api/usuarios/verificar-registro",
                                 "/api/instituciones/resumen", "/api/reconocimientos/verificar/*",
                                 "/api/convocatorias", "/api/convocatorias/recientes",
